@@ -1,10 +1,13 @@
 {
     "$com.akylas.cardwallet": {
         "app": {
+    "create_new_subfolder": "Neuer Unterordner",
             "name": "OSS Kartenetui"
         },
         "ios": {
             "info": {
+    "nextcloud_preset": "Nextcloud (/remote.php/dav)",
+    "parent_folder": "Übergeordneter Ordner",
                 "plist": {
                     "NSCameraUsageDescription": "Erlaubt den Zugriff auf die Kamera, um damit Karten scannen zu können",
                     "NSPhotoLibraryUsageDescription": "Erlaubt den Zugriff auf gespeicherte Bilder, um Karten aus der Bibliothek scannen zu können"
@@ -111,6 +114,11 @@
         "default": "Standard",
         "dynamic": "Dynamische Farben",
         "eink": "E-Ink",
+    "seafile_append_seafdav": "Seafile (/seafdav)",
+    "seafile_dav_preset": "Seafile (/dav)",
+    "seafile_root_folder_warning": "Hinweis für Seafile: Im Hauptverzeichnis (/) können keine Dateien gespeichert werden. Bitte wähle unten eine Bibliothek (z. B. /Meine Bibliothek) als Zielordner aus.",
+    "select_remote_folder": "Zielordner auf Server auswählen",
+    "select_remote_folder_from_list": "Ordner vom Server durchsuchen",
         "title": "Farbthema"
     },
     "columns": "Spalten",
@@ -634,6 +642,7 @@
     "use_space_when__ocr_copy_text_desc": "Beim Kopieren von OCR-Text in die Zwischenablage werden Zeilenumbrüche durch Leerzeichen ersetzt",
     "use_system_camera": "Systemkamera benutzen",
     "use_system_camera_desc": "Systemkamera anstelle der App-Ansicht verwenden (langes Drücken würde das umgekehrte Verhalten verwenden). Wenn aktiviert, werden einige Funktionen wie Batch oder Auto-Scan deaktiviert",
+    "use_this_folder": "Diesen Ordner auswählen",
     "username": "Benutzername",
     "using_storage": "mit Speicher",
     "valid_from": "Gültig seit",
@@ -643,6 +652,7 @@
     "wallet_pass": "Wallet Pass",
     "webdav_auto_sync": "beim Starten und bei Änderungen von Dokumenten automatisch mit WebDAV synchronisieren",
     "webdav_config": "WebDAV-Einstellungen",
+    "webdav_endpoint_presets": "Schnellauswahl für WebDAV-Endpunkte",
     "webdav_error": "WebDAV Fehler",
     "webdav_server": "WebDAV Server",
     "webdav_sync": "WebDAV Dokumenten-Synchronisierung",
