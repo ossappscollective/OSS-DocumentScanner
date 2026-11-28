@@ -2,7 +2,9 @@
  * Pure export-related utilities, kept free of UI/device dependencies so they
  * can be covered by unit tests.
  */
-import { getFormatedDateForFilename } from './utils.common';
+import { ApplicationSettings } from '@nativescript/core';
+import { FILENAME_USE_DOCUMENT_NAME, SETTINGS_FILE_NAME_USE_DOCUMENT_NAME } from './constants';
+import { cleanFilename, getFormatedDateForFilename } from './utils.common';
 
 /**
  * Given an ordered list of filenames that may contain runs of identical
@@ -38,18 +40,34 @@ export function deduplicateFilenames(names: string[]): string[] {
     return result;
 }
 
+export interface ExportImagePage {
+    createdDate: number;
+    documentName?: string;
+    /** position of the page in its document */
+    pageIndex?: number;
+}
+
 /**
  * Builds the final, collision-free list of image filenames used when exporting
  * several pages at once.
  *
- * Each page's creation date is turned into a filename through the user's
- * configured filename format (`getFormatedDateForFilename`, which also strips
- * characters forbidden in filenames), then consecutive duplicates get a
- * numeric suffix so no export overwrites another.
+ * With `useDocumentName` (the "use document name" setting) a page of a named
+ * document is called `<document name>_<page number>`. Otherwise its creation date
+ * goes through the user's configured filename format (`getFormatedDateForFilename`).
+ * Both are cleaned of characters forbidden in filenames, then consecutive
+ * duplicates get a numeric suffix so no export overwrites another.
  *
- * `createdDates` must already be in export order (pages are sorted by creation
- * date before naming) because deduplication only looks at adjacent entries.
+ * `pages` must already be in export order (sorted by creation date) because
+ * deduplication only looks at adjacent entries.
  */
-export function buildExportImageNames(createdDates: number[], dateFormat?: string): string[] {
-    return deduplicateFilenames(createdDates.map((createdDate) => getFormatedDateForFilename(createdDate, dateFormat)));
+export function buildExportImageNames(
+    pages: ExportImagePage[],
+    dateFormat?: string,
+    useDocumentName = ApplicationSettings.getBoolean(SETTINGS_FILE_NAME_USE_DOCUMENT_NAME, FILENAME_USE_DOCUMENT_NAME)
+): string[] {
+    return deduplicateFilenames(
+        pages.map(({ createdDate, documentName, pageIndex = 0 }) =>
+            useDocumentName && documentName ? cleanFilename(documentName) + '_' + (pageIndex + 1) : getFormatedDateForFilename(createdDate, dateFormat)
+        )
+    );
 }
