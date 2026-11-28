@@ -32,6 +32,7 @@
     import { shortcutService } from '~/services/shortcuts';
     import { BOTTOM_BUTTON_OFFSET, CARD_RATIO, DOCUMENT_NAME_FORMAT, QRCODE_RESIZE_THRESHOLD, SETTINGS_DOCUMENT_NAME_FORMAT, SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
     import { appIcon } from '~/utils/appIcons';
+    import { barcodeWidthToDips } from '~/utils/barcodeInput';
     import { optionsToMenuItems } from '~/utils/appMenu';
     import { allowSwipeBack } from '~/utils/swipeBack';
     import { getCardAccent, pickCardColor } from '~/utils/cardColors';
@@ -1111,7 +1112,7 @@
                                             padding="20"
                                             rows="*,auto"
                                             on:tap={onQRCodeTap}>
-                                            <svgview src={item.svg} stretch="aspectFit" />
+                                            <svgview horizontalAlignment="center" src={item.svg} stretch="aspectFit" width={barcodeWidthToDips(item.widthMm) ?? '100%'} />
                                             <label
                                                 color="black"
                                                 fontSize={17}

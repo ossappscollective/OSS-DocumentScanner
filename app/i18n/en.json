@@ -76,6 +76,7 @@
     "backup_restored": "backup restored successfully",
     "balance": "balance",
     "barcode": "barcode",
+    "barcode_width_mm": "width (mm), empty for automatic",
     "barcode_type": "barcode type",
     "barcore_qrcode": "barcode / QRCode",
     "batch_mode": "batch mode",

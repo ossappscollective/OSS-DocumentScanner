@@ -23,6 +23,7 @@
         pageIndex: number;
         original: any;
         text: string;
+        widthMm?: number;
         removed: boolean;
     }
     interface FieldRow {
@@ -47,7 +48,7 @@
     const codes: CodeRow[] = [];
     document.pages.forEach((page, pageIndex) => {
         (page.qrcode || []).forEach((qrcode) => {
-            codes.push({ pageIndex, original: qrcode, text: qrcode.text, removed: false });
+            codes.push({ pageIndex, original: qrcode, text: qrcode.text, widthMm: qrcode.widthMm, removed: false });
         });
     });
     const fields: FieldRow[] = getExtraFields(document.extra).map(({ extra, name: key }) => ({ key, name: key, extra: { ...extra }, removed: false }));
@@ -129,12 +130,12 @@
         try {
             const pagesChanged = new Set<number>();
             codes.forEach((code) => {
-                if (code.removed || code.text !== code.original.text) {
+                if (code.removed || code.text !== code.original.text || code.widthMm !== code.original.widthMm) {
                     pagesChanged.add(code.pageIndex);
                 }
             });
             for (const pageIndex of pagesChanged) {
-                const qrcode = codes.filter((code) => code.pageIndex === pageIndex && !code.removed).map((code) => ({ ...code.original, text: code.text }));
+                const qrcode = codes.filter((code) => code.pageIndex === pageIndex && !code.removed).map((code) => ({ ...code.original, text: code.text, widthMm: code.widthMm }));
                 await document.updatePage(pageIndex, { qrcode }, false, false);
             }
             const extra = { ...(document.extra || {}) };

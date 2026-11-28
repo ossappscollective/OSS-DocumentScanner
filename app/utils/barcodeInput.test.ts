@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BARCODE_FORMATS } from './barcodeFormats';
-import { getBarcodeInputRule, sanitizeBarcodeInput } from './barcodeInput';
+import { barcodeWidthToDips, getBarcodeInputRule, sanitizeBarcodeInput, sanitizeBarcodeWidth } from './barcodeInput';
 
 describe('sanitizeBarcodeInput', () => {
     it('keeps only digits and the length of an EAN-13', () => {
@@ -25,5 +25,33 @@ describe('getBarcodeInputRule', () => {
         expect(getBarcodeInputRule(BARCODE_FORMATS.ITF).numeric).toBe(true);
         expect(getBarcodeInputRule(BARCODE_FORMATS.CODE_128).numeric).toBe(false);
         expect(getBarcodeInputRule('unknown').numeric).toBe(false);
+    });
+});
+
+describe('sanitizeBarcodeWidth', () => {
+    it('reads a width in mm', () => {
+        expect(sanitizeBarcodeWidth('25')).toBe(25);
+    });
+    it('accepts a comma as decimal separator', () => {
+        expect(sanitizeBarcodeWidth('32,5')).toBe(32.5);
+    });
+    it('is undefined (automatic size) when empty or not a number', () => {
+        expect(sanitizeBarcodeWidth('')).toBeUndefined();
+        expect(sanitizeBarcodeWidth(undefined)).toBeUndefined();
+        expect(sanitizeBarcodeWidth('abc')).toBeUndefined();
+    });
+    it('keeps the width between 10 and 100 mm', () => {
+        expect(sanitizeBarcodeWidth('2')).toBe(10);
+        expect(sanitizeBarcodeWidth('500')).toBe(100);
+    });
+});
+
+describe('barcodeWidthToDips', () => {
+    it('converts mm to dips at 160 dips per inch', () => {
+        expect(barcodeWidthToDips(25.4)).toBeCloseTo(160);
+        expect(barcodeWidthToDips(25)).toBeCloseTo(157.48, 1);
+    });
+    it('is undefined without a width', () => {
+        expect(barcodeWidthToDips(undefined)).toBeUndefined();
     });
 });

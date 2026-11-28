@@ -7,9 +7,9 @@
     import SvgView from '~/components/common/SVGView.svelte';
     import CardEditDeleteButton from '~/components/view/CardEditDeleteButton.svelte';
     import { qrcodeService } from '~/services/qrcode';
-    import { getBarcodeInputRule, sanitizeBarcodeInput } from '~/utils/barcodeInput';
+    import { getBarcodeInputRule, sanitizeBarcodeInput, sanitizeBarcodeWidth } from '~/utils/barcodeInput';
 
-    export let code: { original: any; text: string };
+    export let code: { original: any; text: string; widthMm?: number };
     export let onRemove: () => void;
 
     const format: string = code.original.format;
@@ -35,12 +35,16 @@
         code.text = text;
         update(text);
     }
+    function onWidthChange(event: PropertyChangeData) {
+        code.widthMm = sanitizeBarcodeWidth(event.value as string);
+    }
     onMount(() => update(code.text));
 </script>
 
 <!-- the barcode is drawn on the left while it is edited: what is changed or removed is visible -->
-<gridlayout columns="auto,*,auto" margin="0 16" {...$$restProps}>
+<gridlayout columns="auto,*,auto" margin="0 16" rows="auto,auto" {...$$restProps}>
     <SvgView backgroundColor="white" borderRadius={11} height={56} item={{ svg }} margin="{__IOS__ ? 12 : 4} 12 0 0" padding="4" stretch="aspectFit" verticalAlignment="top" width={88} />
     <FormTextField col={1} {error} keyboardType={__IOS__ && rule.numeric ? 'number' : undefined} label={format} margin="0 0 8 0" onChange={onTextChange} text={code.text} />
     <CardEditDeleteButton col={2} on:tap={onRemove} />
+    <FormTextField col={1} colSpan={2} keyboardType="number" label={lc('barcode_width_mm')} margin="0 0 8 0" onChange={onWidthChange} row={1} text={code.widthMm?.toString() ?? ''} />
 </gridlayout>

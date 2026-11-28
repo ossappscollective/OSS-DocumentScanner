@@ -36,6 +36,8 @@ export interface QRCodeSingleData {
     position?: Quad;
     format: string;
     scale?: number;
+    /** the width the code is shown with, in mm: automatic when undefined */
+    widthMm?: number;
 }
 export type QRCodeData = QRCodeSingleData[];
 export type ColorPaletteData = string[];

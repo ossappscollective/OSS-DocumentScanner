@@ -4,6 +4,7 @@ import { QRCodeSingleData, detectQRCodeFromFile, generateQRCodeImage, getSVGFrom
 import { OCRDocument, OCRPage } from '~/models/OCRDocument';
 import { QRCODE_RESIZE_THRESHOLD } from '~/utils/constants';
 import { BARCODE_FORMATS } from '~/utils/barcodeFormats';
+import { barcodeWidthToDips } from '~/utils/barcodeInput';
 import { getBarcodeFormat } from '~/utils/pkpass';
 import { screenWidthDips } from '~/variables';
 
@@ -121,6 +122,7 @@ export class QRCodeService extends Observable {
                     // colorMatrix: [1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 1, 1],
                     margin: '0 10 0 10',
                     scale: qrcode.scale,
+                    width: barcodeWidthToDips(qrcode.widthMm),
                     svg: async () => this.getQRCodeSVG(qrcode, screenWidthDips)
                 })),
                 startPageIndex
