@@ -169,6 +169,7 @@ vi.mock('plugin-nativeprocessor', () => ({
  */
 vi.mock('@nativescript-community/https', () => ({
     request: vi.fn(),
+    cancelRequest: vi.fn(),
     createRequest: vi.fn(),
     setCache: vi.fn(),
     clearCache: vi.fn()

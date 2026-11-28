@@ -1387,7 +1387,7 @@ export function localizedLanguage(key: string, languages: { [k: string]: string 
     return result?.length && result !== key ? result : languages[key];
 }
 
-export function checkOrDownloadOCRLanguages({
+export async function checkOrDownloadOCRLanguages({
     dataType = ocrService.dataType,
     hideLoading: hideLoadingDialog = true,
     languages = ocrService.languagesArray,
@@ -1400,35 +1400,43 @@ export function checkOrDownloadOCRLanguages({
     shouldConfirm?: boolean;
     showAsSnackMessage?: boolean;
 }) {
-    return ocrService.checkOrDownload({
-        dataType,
-        languages: languages.join('+'),
-        onProgress: async (progress) => {
-            if (progress === 100) {
-                if (hideLoadingDialog) {
-                    if (showAsSnackMessage) {
-                        await hideSnackMessage();
-                    } else {
-                        await hideLoading();
-                    }
+    try {
+        return await ocrService.checkOrDownload({
+            dataType,
+            languages: languages.join('+'),
+            onProgress: async (progress, remainingSeconds) => {
+                if (progress === 100) {
+                    return;
                 }
-            } else {
+                const text =
+                    remainingSeconds === undefined
+                        ? l('downloading', progress)
+                        : l('downloading_remaining', progress, `${Math.floor(remainingSeconds / 60)}:${String(remainingSeconds % 60).padStart(2, '0')}`);
                 if (showAsSnackMessage) {
-                    showSnackMessage({ text: l('downloading', progress), progress });
+                    showSnackMessage({ text, progress });
                 } else {
-                    showLoading({ text: l('downloading', progress), progress });
+                    showLoading({ text, progress, onButtonTap: () => ocrService.cancelDownload() });
                 }
+            },
+            confirmDownload: (toDownload) =>
+                shouldConfirm
+                    ? confirm({
+                          message: lc('ocr_missing_languages_download', toDownload.map((l) => localizedLanguage(l, OCRLanguages)).join(',')),
+                          okButtonText: lc('download'),
+                          cancelButtonText: lc('cancel')
+                      })
+                    : Promise.resolve(true)
+        });
+    } finally {
+        // also on failure or cancel: the loading dialog cannot be dismissed by the user
+        if (hideLoadingDialog) {
+            if (showAsSnackMessage) {
+                await hideSnackMessage();
+            } else {
+                await hideLoading();
             }
-        },
-        confirmDownload: (toDownload) =>
-            shouldConfirm
-                ? confirm({
-                      message: lc('ocr_missing_languages_download', toDownload.map((l) => localizedLanguage(l, OCRLanguages)).join(',')),
-                      okButtonText: lc('download'),
-                      cancelButtonText: lc('cancel')
-                  })
-                : Promise.resolve(true)
-    });
+        }
+    }
 }
 
 export async function detectOCROnPage(document: OCRDocument, index: number) {
