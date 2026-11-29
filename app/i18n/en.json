@@ -1,10 +1,15 @@
 {
     "$com.akylas.cardwallet": {
         "app": {
+    "clear": "clear",
+    "custom_text_placeholder": "Custom freetext for {freetext} (optional)",
+    "freetext_label": "Freetext",
             "name": "OSS Card Wallet"
         },
         "ios": {
             "info": {
+    "naming_templates": "Naming templates",
+    "placeholders": "Placeholders",
                 "plist": {
                     "NSCameraUsageDescription": "Allow access to the camera so that you scan cards using the camera",
                     "NSPhotoLibraryUsageDescription": "Allow access to images to scan cards from your library"
@@ -112,6 +117,12 @@
         "default": "default",
         "dynamic": "dynamic colors",
         "eink": "e-ink",
+    "save_as_template": "+ Save as template",
+    "save_naming_template": "Save naming template",
+    "save_naming_template_desc": "Enter a display name for this template:",
+    "tap_placeholder_to_insert": "Tap a placeholder to insert (long-press a template to delete):",
+    "template_pattern_hint": "Template pattern (e.g. YYYY-MM-DD.{freetext}.HH-mm)",
+    "template_pattern_label": "Template pattern",
         "title": "color theme"
     },
     "columns": "columns",

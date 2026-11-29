@@ -1,10 +1,15 @@
 {
     "$com.akylas.cardwallet": {
         "app": {
+    "clear": "leeren",
+    "custom_text_placeholder": "Freetext / Eigener Text für {freetext} (optional)",
+    "freetext_label": "Freitext",
             "name": "OSS Kartenetui"
         },
         "ios": {
             "info": {
+    "naming_templates": "Mehrfach-Benennungen / Vorlagen",
+    "placeholders": "Platzhalter",
                 "plist": {
                     "NSCameraUsageDescription": "Erlaubt den Zugriff auf die Kamera, um damit Karten scannen zu können",
                     "NSPhotoLibraryUsageDescription": "Erlaubt den Zugriff auf gespeicherte Bilder, um Karten aus der Bibliothek scannen zu können"
@@ -111,6 +116,12 @@
         "default": "Standard",
         "dynamic": "Dynamische Farben",
         "eink": "E-Ink",
+    "save_as_template": "+ Als Vorlage speichern",
+    "save_naming_template": "Benennungs-Vorlage speichern",
+    "save_naming_template_desc": "Gib einen Anzeigenamen für diese Vorlage ein:",
+    "tap_placeholder_to_insert": "Tippe auf einen Platzhalter zum Einfügen (lang drücken auf Vorlage zum Löschen):",
+    "template_pattern_hint": "Vorlagen-Muster (z. B. YYYY-MM-DD.{freetext}.HH-mm)",
+    "template_pattern_label": "Vorlagen-Muster",
         "title": "Farbthema"
     },
     "columns": "Spalten",
