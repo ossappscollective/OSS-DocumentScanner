@@ -796,6 +796,7 @@
     async function openEdit(focusName: unknown = false) {
         try {
             const CardEditSheet = (await import('~/components/view/CardEditSheet.svelte')).default;
+            const dismissGuard: { closeForm?: () => boolean } = {};
             const saved = await showBottomSheet({
                 parent: page,
                 view: CardEditSheet,
@@ -804,7 +805,8 @@
                 // landscape: a sheet at the bottom with the width of its content, not a full screen page
                 edgeAttachedInCompactHeight: true,
                 grabber: true,
-                props: { document, focusName: focusName === true }
+                onWillDismiss: () => !dismissGuard.closeForm?.(),
+                props: { document, focusName: focusName === true, dismissGuard }
             });
             if (saved) {
                 await updateQRCodes();

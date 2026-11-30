@@ -23,6 +23,7 @@
         pageIndex: number;
         original: any;
         text: string;
+        format: string;
         widthMm?: number;
         removed: boolean;
     }
@@ -40,6 +41,8 @@
     export let document: OCRDocument;
     /** the keyboard opens on the name once the sheet is shown (rename) */
     export let focusName = false;
+    /** back, a tap outside and a drag down close the form which replaces the sheet (barcode, extra field), not the sheet */
+    export let dismissGuard: { closeForm?: () => boolean } = {};
     let rootView;
     let collectionView: NativeViewElementNode<CollectionView>;
 
@@ -48,7 +51,7 @@
     const codes: CodeRow[] = [];
     document.pages.forEach((page, pageIndex) => {
         (page.qrcode || []).forEach((qrcode) => {
-            codes.push({ pageIndex, original: qrcode, text: qrcode.text, widthMm: qrcode.widthMm, removed: false });
+            codes.push({ pageIndex, original: qrcode, text: qrcode.text, format: qrcode.format, widthMm: qrcode.widthMm, removed: false });
         });
     });
     const fields: FieldRow[] = getExtraFields(document.extra).map(({ extra, name: key }) => ({ key, name: key, extra: { ...extra }, removed: false }));
@@ -121,6 +124,30 @@
         }
         rebuild();
     }
+    // the editor of a barcode replaces the content of this sheet too
+    let barcodeForm: { code: CodeRow; BarcodeEditor: any } = null;
+    async function editBarcode(code: CodeRow) {
+        try {
+            const BarcodeEditor = (await import('~/components/qrcode/BarcodeEditor.svelte')).default;
+            barcodeForm = { code, BarcodeEditor };
+        } catch (error) {
+            showError(error);
+        }
+    }
+    dismissGuard.closeForm = () => {
+        const formOpen = !!(barcodeForm || fieldForm);
+        barcodeForm = null;
+        fieldForm = null;
+        return formOpen;
+    };
+    function onBarcodeFormClose(result?: { format: string; text: string; widthMm?: number }) {
+        const code = barcodeForm?.code;
+        barcodeForm = null;
+        if (code && result) {
+            Object.assign(code, result);
+            rebuild();
+        }
+    }
     function removeField(field: FieldRow) {
         field.removed = true;
         rebuild();
@@ -130,12 +157,12 @@
         try {
             const pagesChanged = new Set<number>();
             codes.forEach((code) => {
-                if (code.removed || code.text !== code.original.text || code.widthMm !== code.original.widthMm) {
+                if (code.removed || code.text !== code.original.text || code.format !== code.original.format || code.widthMm !== code.original.widthMm) {
                     pagesChanged.add(code.pageIndex);
                 }
             });
             for (const pageIndex of pagesChanged) {
-                const qrcode = codes.filter((code) => code.pageIndex === pageIndex && !code.removed).map((code) => ({ ...code.original, text: code.text, widthMm: code.widthMm }));
+                const qrcode = codes.filter((code) => code.pageIndex === pageIndex && !code.removed).map((code) => ({ ...code.original, text: code.text, format: code.format, widthMm: code.widthMm }));
                 await document.updatePage(pageIndex, { qrcode }, false, false);
             }
             const extra = { ...(document.extra || {}) };
@@ -160,6 +187,9 @@
 </script>
 
 <gesturerootview bind:this={rootView} horizontalAlignment="center" rows="auto,*" width={$isLandscape ? EDIT_SHEET_LANDSCAPE_WIDTH : undefined}>
+    {#if barcodeForm}
+        <svelte:component this={barcodeForm.BarcodeEditor} format={barcodeForm.code.format} onClose={onBarcodeFormClose} rowSpan={2} text={barcodeForm.code.text} widthMm={barcodeForm.code.widthMm} />
+    {/if}
     {#if fieldForm}
         <svelte:component this={fieldForm.ExtraFieldPicker} name={fieldForm.field?.name} editing={!!fieldForm.field} onClose={onFieldFormClose} rowSpan={2} {...fieldForm.field?.extra || {}} />
     {/if}
@@ -171,8 +201,8 @@
         onCancel={() => close(false)}
         onDone={save}
         title={lc('edit')}
-        visibility={fieldForm ? 'collapse' : 'visible'} />
-    <collectionview bind:this={collectionView} {itemTemplateSelector} items={listItems} paddingBottom={24} row={1} visibility={fieldForm ? 'collapse' : 'visible'}>
+        visibility={fieldForm || barcodeForm ? 'collapse' : 'visible'} />
+    <collectionview bind:this={collectionView} {itemTemplateSelector} items={listItems} paddingBottom={24} row={1} visibility={fieldForm || barcodeForm ? 'collapse' : 'visible'}>
         <Template key="name" let:item>
             <FormTextField id="nameField" label={lc('name')} margin="0 16 8 16" bind:text={name} />
         </Template>
@@ -189,7 +219,7 @@
         </Template>
 
         <Template key="code" let:item>
-            <CardEditCodeRow code={item.code} onRemove={() => removeCode(item.code)} />
+            <CardEditCodeRow code={item.code} onEdit={() => editBarcode(item.code)} onRemove={() => removeCode(item.code)} />
         </Template>
 
         <Template key="field" let:item>
