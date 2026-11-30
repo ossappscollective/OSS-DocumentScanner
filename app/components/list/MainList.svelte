@@ -96,6 +96,7 @@
         deleteDocumentsWithConfirm,
         deleteOriginalImages,
         detectOCR,
+        getExportMenu,
         goToDocumentView,
         goToFolderView,
         importAndScanImage,
@@ -103,6 +104,7 @@
         onBackButton,
         pickColor,
         promptForText,
+        recompressImages,
         showImagePopoverMenu,
         showPDFPopoverMenu,
         showSettings,
@@ -1017,16 +1019,22 @@
         }
         // Main actions that appear in the toolbar (configurable, default 4)
         return [
-            { icon: 'mdi-file-pdf-box', id: 'pdf', name: lc('export_pdf') },
-            { icon: 'mdi-share-variant', id: 'share', name: lc('share_images') },
-            { icon: 'mdi-auto-fix', id: 'transform', name: lc('transform_images') },
-            { icon: 'mdi-text-recognition', id: 'ocr', name: lc('ocr_document') },
+            // one export menu gives all the PDF and images actions, like in the document view
+            ...(CARD_APP
+                ? [
+                      { icon: 'mdi-file-pdf-box', id: 'pdf', name: lc('export_pdf') },
+                      { icon: 'mdi-share-variant', id: 'share', name: lc('share_images') }
+                  ]
+                : [{ icon: 'mdi-export', id: 'export', name: lc('export') }]),
             { id: 'select_all', name: lc('select_all'), icon: 'mdi-select-all' },
+            { icon: 'mdi-text-recognition', id: 'ocr', name: lc('ocr_document') },
             { color: colorError, icon: 'mdi-delete', id: 'delete', name: lc('delete') },
             ...(withRename ? [{ icon: 'mdi-rename', id: 'rename', name: lc('rename') }] : []),
             { icon: 'mdi-star', id: 'favorite', name: lc('toggle_favorite') },
             { icon: 'mdi-folder-swap', id: 'move_folder', name: lc('move_folder') },
             { icon: 'mdi-fullscreen', id: 'fullscreen', name: lc('show_fullscreen_images') },
+            { icon: 'mdi-auto-fix', id: 'transform', name: lc('transform_images') },
+            { icon: 'mdi-image-size-select-small', id: 'recompress_images', name: lc('recompress_images') },
             { icon: 'mdi-image-remove', id: 'delete_originals', name: lc('delete_original_images') }
         ];
     }
@@ -1040,6 +1048,7 @@
                 share: async () => showImagePopoverMenu((await getSelectedPagesAndPossibleSingleDocument())[0], event.object, { vertPos: VerticalPosition.ABOVE }),
                 ocr: async () => detectOCR({ documents: await getSelectedDocuments() }),
                 transform: async () => transformPages({ documents: await getSelectedDocuments() }),
+                recompress_images: async () => recompressImages({ documents: await getSelectedDocuments() }),
                 delete_originals: async () => deleteOriginalImages({ documents: await getSelectedDocuments() }),
                 delete: deleteSelectedDocuments,
                 restore: restoreSelectedDocuments,
@@ -1163,7 +1172,7 @@
         if (isTrash) {
             return ['select_all', 'restore', 'delete_permanently'];
         }
-        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : ['pdf', 'share', 'delete'];
+        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : __IOS__ ? ['export', 'ocr', 'delete'] : ['export', 'delete'];
     }
     function splitSelectionOptions(options: OptionType[]) {
         const toolbarIds = getSelectionActionIds();
@@ -1173,6 +1182,12 @@
         };
     }
     const onSelectionAction = (option: OptionType) => handleSelectionAction({ object: collectionView?.nativeView }, option);
+    // computed when the menu opens: a selected folder expands to its documents
+    async function getSelectionExportMenu() {
+        const [pages, document, documents] = await getSelectedPagesAndPossibleSingleDocument();
+        return getExportMenu({ pages, document, documents });
+    }
+    const getSelectionActionProps = (option: OptionType) => (option.id === 'export' ? { menu: getSelectionExportMenu } : { onTap: () => onSelectionAction(option) });
     // Android: the actions are in the top bar while selecting, iOS: in the bottom toolbar
     $: selectionOptions = nbSelected > 0 ? splitSelectionOptions(getSelectionToolbarOptions()) : { main: [], more: [] };
     $: selectionMoreMenu = optionsToMenuItems(selectionOptions.more, onSelectionAction);
@@ -1180,18 +1195,10 @@
         if (__ANDROID__) {
             return [];
         }
-        const items: any[] = main.flatMap((option) => [{ spacer: true }, { text: option.name, icon: appIcon(option.id), color: option.color, onTap: () => onSelectionAction(option) }]);
-        if (more.length) {
-            items.push(
-                { spacer: true },
-                {
-                    text: lc('more_options'),
-                    icon: appIcon('more'),
-                    menu: optionsToMenuItems(more, onSelectionAction)
-                }
-            );
-        }
-        return items.concat({ spacer: true });
+        const toolbarItem = (option: OptionType): any[] => [{ spacer: true }, { text: option.name, icon: appIcon(option.id), color: option.color, ...getSelectionActionProps(option) }];
+        // like the document view: export, ocr, more, delete
+        const moreItems = more.length ? [{ spacer: true }, { text: lc('more_options'), icon: appIcon('more'), menu: optionsToMenuItems(more, onSelectionAction) }] : [];
+        return [...main.filter((option) => option.id !== 'delete').flatMap(toolbarItem), ...moreItems, ...main.filter((option) => option.id === 'delete').flatMap(toolbarItem), { spacer: true }];
     }
     $: bottomItems = selecting
         ? getSelectionBottomItems(selectionOptions)
@@ -1226,12 +1233,17 @@
     }
     const iosRight = { 'ios.position': 'right' };
     // the items at the right of the bar, in order: `onTap` is the tap listener, `key` is only for the {#each}
-    let appBarItems: { key: string; icon?: string; text?: string; menu?: MenuItem[]; prominent?: boolean; onTap?: (event) => void; 'ios.position'?: string }[] = [];
+    let appBarItems: { key: string; icon?: string; text?: string; menu?: MenuItem[] | (() => Promise<MenuItem[]>); prominent?: boolean; onTap?: (event) => void; 'ios.position'?: string }[] = [];
     $: if (selecting) {
         appBarItems = __IOS__
             ? [{ key: 'cancel', ...iosRight, prominent: true, text: lc('cancel'), onTap: unselectAll }]
             : [
-                  ...selectionOptions.main.map((option) => ({ key: option.id, icon: appIcon(option.id), text: option.name, onTap: () => onSelectionAction(option) })),
+                  ...selectionOptions.main.map((option) => ({
+                      key: option.id,
+                      icon: appIcon(option.id),
+                      text: option.name,
+                      ...getSelectionActionProps(option)
+                  })),
                   ...(selectionMoreMenu.length ? [{ key: 'selection_more', icon: appIcon('more'), menu: selectionMoreMenu }] : [])
               ];
     } else if (isTrash) {
@@ -1304,13 +1316,16 @@
         {#if (__ANDROID__ && selecting) || modal || (__ANDROID__ && canGoBack)}
             <navigationButton {...{ 'android.systemIcon': selecting ? 'ic_menu_close_clear_cancel' : 'ic_menu_back' }} on:tap={selecting ? unselectAll : actionBarOnGoBack} />
         {/if}
-        {#each appBarItems as { key, onTap, ...props } (key)}
-            {#if onTap}
-                <appBarItem {...props} on:tap={onTap} />
-            {:else}
-                <appBarItem {...props} />
-            {/if}
-        {/each}
+        <!-- the items are added in the order they are made: all of them are made again when the selection starts, or the new ones come in reverse order -->
+        {#key selecting}
+            {#each appBarItems as { key, onTap, ...props } (key)}
+                {#if onTap}
+                    <appBarItem {...props} on:tap={onTap} />
+                {:else}
+                    <appBarItem {...props} />
+                {/if}
+            {/each}
+        {/key}
     </appBar>
     <gridlayout class="pageContent" rows="auto,auto,*">
         <slot name="abovecollectionview" />

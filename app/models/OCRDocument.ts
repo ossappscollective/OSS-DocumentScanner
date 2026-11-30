@@ -15,6 +15,7 @@ import type {
     FolderUpdatedEventData
 } from '~/services/documents';
 import type { MatricesTypes, Matrix } from '~/utils/color_matrix';
+import { recycleImages } from '~/utils/images.common';
 import { canFillFirstPage } from '~/utils/pageFill';
 import { getFormatedDateForFilename } from '~/utils/utils.common';
 import {
@@ -432,6 +433,53 @@ export class OCRDocument extends Observable implements Document {
         DEV_LOG && console.log('deletePageOriginal', this.id, pageIndex, page.sourceImagePath, freedSize);
         await this.updatePage(pageIndex, { sourceImagePath: null, sourceSize: 0 }, false);
         return freedSize;
+    }
+
+    /**
+     * Re-encodes the processed image of a page with the given JPEG quality.
+     * The file is only replaced when the result is smaller.
+     * Returns the number of freed bytes.
+     */
+    async recompressPage(pageIndex: number, quality: number) {
+        const page = this.pages[pageIndex];
+        if (!page?.imagePath || !File.exists(page.imagePath)) {
+            return 0;
+        }
+        const file = File.fromPath(page.imagePath);
+        const oldSize = file.size;
+        const fileName = file.name;
+        const tempPath = path.join(file.parent.path, 'recompressed_' + fileName);
+        const backupName = 'backup_' + fileName;
+        const backupPath = path.join(file.parent.path, backupName);
+        const imageSource = await ImageSource.fromFile(page.imagePath);
+        try {
+            // iOS resolves false instead of rejecting when the encode or the write fails
+            const saved = await imageSource.saveToFileAsync(tempPath, 'jpeg', quality);
+            const newSize = saved && File.exists(tempPath) ? File.fromPath(tempPath).size : 0;
+            if (newSize === 0 || newSize >= oldSize) {
+                return 0;
+            }
+            // the original is only removed once the new image is in place
+            await file.rename(backupName);
+            try {
+                await File.fromPath(tempPath).rename(fileName);
+            } catch (error) {
+                await File.fromPath(backupPath).rename(fileName);
+                throw error;
+            }
+            await File.fromPath(backupPath).remove();
+            // the pages can have been reordered or deleted while encoding
+            const currentIndex = this.pages.findIndex((current) => current.id === page.id);
+            if (currentIndex !== -1) {
+                await this.updatePage(currentIndex, { size: newSize }, true);
+            }
+            return oldSize - newSize;
+        } finally {
+            recycleImages(imageSource);
+            if (File.exists(tempPath)) {
+                await File.fromPath(tempPath).remove();
+            }
+        }
     }
 
     async deletePage(pageIndex: number) {

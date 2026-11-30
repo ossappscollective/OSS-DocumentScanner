@@ -51,3 +51,8 @@ export function hasOriginalImage(page?: PageWithOriginal): boolean {
 export function filterPagesWithOriginal<T extends { page: PageWithOriginal }>(items: T[]): T[] {
     return items.filter((item) => hasOriginalImage(item.page));
 }
+
+/** Keeps only the entries whose processed image is a JPEG: the only format a quality setting applies to. */
+export function filterRecompressablePages<T extends { page: { imagePath?: string } }>(items: T[]): T[] {
+    return items.filter((item) => /\.jpe?g$/i.test(item.page.imagePath ?? ''));
+}

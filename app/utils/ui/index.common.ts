@@ -93,7 +93,7 @@ import {
     getImageExportSettings
 } from '~/utils/constants';
 import { recycleImages } from '~/utils/images';
-import { StorageSizes, filterPagesWithOriginal } from '~/utils/originals';
+import { StorageSizes, filterPagesWithOriginal, filterRecompressablePages } from '~/utils/originals';
 import { buildPassArchive, getStoredPassFormat } from '~/utils/pkpass';
 import { importPKPassFiles } from '~/utils/pkpass-import';
 import { showToast } from '~/utils/ui';
@@ -1585,6 +1585,36 @@ export async function deleteOriginalImages({ documents, pages }: { documents?: O
     const freedSizes = await doInBatch<PageTransformData, number>(pagesWithOriginal, (pageData) => pageData.document.deletePageOriginal(pageData.pageIndex));
     const freedSize = freedSizes.reduce((acc, size) => acc + size, 0);
     showSnack({ message: lc('original_images_deleted', filesize(freedSize, { output: 'string' })) });
+    return true;
+}
+export async function recompressImages({ documents, pages }: { documents?: OCRDocument[]; pages?: PageTransformData[] }) {
+    if (!pages && documents) {
+        pages = getPagesFromDocuments(documents);
+    }
+    const recompressablePages = filterRecompressablePages(pages);
+    if (!recompressablePages.length) {
+        showSnack({ message: lc('no_image_to_recompress') });
+        return;
+    }
+    const result = await promptForText({
+        title: lc('recompress_images'),
+        message: lcp('confirm_recompress_images', recompressablePages.length),
+        hintText: lc('image_quality') + ' (10-100)',
+        defaultText: getImageExportSettings().imageQuality + '',
+        textFieldProperties: { keyboardType: 'integer', variant: 'outline' }
+    });
+    const quality = Math.max(10, Math.min(100, parseInt(result?.text, 10)));
+    if (!result?.result || isNaN(quality)) {
+        return;
+    }
+    const freedSizes = await doInBatch<PageTransformData, number>(
+        recompressablePages,
+        (pageData) => pageData.document.recompressPage(pageData.pageIndex, quality),
+        // the full resolution images are decoded: one at a time to stay within the memory
+        1
+    );
+    const freedSize = freedSizes.reduce((acc, size) => acc + size, 0);
+    showSnack({ message: freedSize ? lc('image_size_reduced', filesize(freedSize, { output: 'string' })) : lc('no_image_size_reduced') });
     return true;
 }
 export async function transformPages({ documents, pages }: { documents?: OCRDocument[]; pages?: PageTransformData[] }) {

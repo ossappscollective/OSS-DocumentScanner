@@ -51,6 +51,7 @@
         importAndScanImage,
         importImageFromCamera,
         onBackButton,
+        recompressImages,
         showLoading,
         showOCRData,
         transformPages,
@@ -127,6 +128,7 @@
                 { id: 'ocr', name: lc('ocr_document') },
                 { id: 'show_ocr', name: lc('show_ocr_text') },
                 { id: 'transform', name: lc('transform_images') },
+                { id: 'recompress_images', name: lc('recompress_images') },
                 ...(withOriginals ? [{ id: 'delete_originals', name: lc('delete_original_images') }] : []),
                 { id: 'delete', name: lc('delete') }
             ],
@@ -139,6 +141,7 @@
                 { id: 'select_all', name: lc('select_all') },
                 { id: 'show_ocr', name: lc('show_ocr_text') },
                 { id: 'transform', name: lc('transform_images') },
+                { id: 'recompress_images', name: lc('recompress_images') },
                 ...(withOriginals ? [{ id: 'delete_originals', name: lc('delete_original_images') }] : [])
             ],
             (option) => runSelectionOption(option.id)
@@ -507,6 +510,9 @@
                 case 'transform':
                     await transformPages({ documents: [document] });
                     break;
+                case 'recompress_images':
+                    await recompressImages({ documents: [document] });
+                    break;
                 case 'delete_originals':
                     await deleteOriginalImages({ documents: [document] });
                     break;
@@ -533,6 +539,9 @@
                     break;
                 case 'transform':
                     result = await transformPages({ pages: getSelectedPages(items, document) });
+                    break;
+                case 'recompress_images':
+                    result = await recompressImages({ pages: getSelectedPages(items, document) });
                     break;
                 case 'delete_originals':
                     result = await deleteOriginalImages({ pages: getSelectedPages(items, document) });
