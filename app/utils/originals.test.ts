@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { computeStorageSizes, filterPagesWithOriginal, hasOriginalImage } from './originals';
+import { computeStorageSizes, filterPagesWithOriginal, filterRecompressablePages, hasOriginalImage } from './originals';
 
 // hasOriginalImage
 
@@ -61,4 +61,22 @@ test('computeStorageSizes ignores undefined sizes', () => {
 test('computeStorageSizes returns zeros for no page', () => {
     expect(computeStorageSizes([])).toEqual({ size: 0, sourceSize: 0, total: 0 });
     expect(computeStorageSizes(undefined)).toEqual({ size: 0, sourceSize: 0, total: 0 });
+});
+
+// filterRecompressablePages
+
+test('filterRecompressablePages keeps only entries with a jpeg image', () => {
+    const items = [
+        { page: { imagePath: '/data/a/image.jpg' } },
+        { page: { imagePath: '/data/b/image.JPEG' } },
+        { page: { imagePath: '/data/c/image.png' } },
+        { page: { imagePath: '' } },
+        { page: {} }
+    ];
+    expect(filterRecompressablePages(items)).toEqual([{ page: { imagePath: '/data/a/image.jpg' } }, { page: { imagePath: '/data/b/image.JPEG' } }]);
+});
+
+test('filterRecompressablePages keeps the other entry properties untouched', () => {
+    const items = [{ page: { imagePath: '/data/a/image.jpg' }, pageIndex: 2, document: { id: 'doc' } }];
+    expect(filterRecompressablePages(items)).toEqual(items);
 });

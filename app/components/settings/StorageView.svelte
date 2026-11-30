@@ -18,7 +18,7 @@
     import { getCardVariant } from '~/utils/cardCell';
     import { updateRowPositions } from '~/utils/groupedRows';
     import { StorageSizes, computeStorageSizes } from '~/utils/originals';
-    import { deleteDocumentsWithConfirm, deleteOriginalImages, goToDocumentView } from '~/utils/ui';
+    import { deleteDocumentsWithConfirm, deleteOriginalImages, goToDocumentView, recompressImages } from '~/utils/ui';
     import { colors, isLandscape, windowInset } from '~/variables';
 
     interface StorageItem extends Item {
@@ -108,6 +108,7 @@
 
     const selectionOptions = [
         { id: 'select_all', name: lc('select_all') },
+        { id: 'recompress_images', name: lc('recompress_images') },
         { id: 'delete_originals', name: lc('delete_original_images') },
         { id: 'delete', name: lc('delete'), color: colorError }
     ];
@@ -119,6 +120,11 @@
                         unselectAll();
                     } else {
                         selectAll();
+                    }
+                    break;
+                case 'recompress_images':
+                    if (await recompressImages({ documents: getSelectedDocuments() })) {
+                        await refresh();
                     }
                     break;
                 case 'delete_originals':

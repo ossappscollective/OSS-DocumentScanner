@@ -15,6 +15,7 @@ import type {
     FolderUpdatedEventData
 } from '~/services/documents';
 import type { MatricesTypes, Matrix } from '~/utils/color_matrix';
+import { recycleImages } from '~/utils/images.common';
 import { canFillFirstPage } from '~/utils/pageFill';
 import { getFormatedDateForFilename } from '~/utils/utils.common';
 import {
@@ -432,6 +433,38 @@ export class OCRDocument extends Observable implements Document {
         DEV_LOG && console.log('deletePageOriginal', this.id, pageIndex, page.sourceImagePath, freedSize);
         await this.updatePage(pageIndex, { sourceImagePath: null, sourceSize: 0 }, false);
         return freedSize;
+    }
+
+    /**
+     * Re-encodes the processed image of a page with the given JPEG quality.
+     * The file is only replaced when the result is smaller.
+     * Returns the number of freed bytes.
+     */
+    async recompressPage(pageIndex: number, quality: number) {
+        const page = this.pages[pageIndex];
+        if (!page?.imagePath || !File.exists(page.imagePath)) {
+            return 0;
+        }
+        const file = File.fromPath(page.imagePath);
+        const oldSize = file.size;
+        const tempPath = path.join(file.parent.path, 'recompressed_' + file.name);
+        const imageSource = await ImageSource.fromFile(page.imagePath);
+        try {
+            await imageSource.saveToFileAsync(tempPath, 'jpeg', quality);
+        } finally {
+            recycleImages(imageSource);
+        }
+        const tempFile = File.fromPath(tempPath);
+        const newSize = tempFile.size;
+        if (newSize >= oldSize) {
+            await tempFile.remove();
+            return 0;
+        }
+        const fileName = file.name;
+        await file.remove();
+        await tempFile.rename(fileName);
+        await this.updatePage(pageIndex, { size: newSize }, true);
+        return oldSize - newSize;
     }
 
     async deletePage(pageIndex: number) {
