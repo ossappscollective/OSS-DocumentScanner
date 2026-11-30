@@ -56,41 +56,66 @@ describe('buildExportImageNames', () => {
     // format they collide, which is exactly what the suffixing exists to solve.
     const FIRST = new Date(2024, 2, 15, 10, 30, 0).getTime();
     const SECOND = FIRST + 400;
+    const pagesAt = (...dates: number[]) => dates.map((createdDate) => ({ createdDate }));
 
     it('formats each creation date with the given format', () => {
-        expect(buildExportImageNames([FIRST], 'YYYY-MM-DD')).toEqual(['2024-03-15']);
+        expect(buildExportImageNames(pagesAt(FIRST), 'YYYY-MM-DD', false)).toEqual(['2024-03-15']);
     });
 
     it('suffixes pages that collide after formatting', () => {
-        expect(buildExportImageNames([FIRST, SECOND], 'YYYY-MM-DD')).toEqual(['2024-03-15', '2024-03-15_001']);
+        expect(buildExportImageNames(pagesAt(FIRST, SECOND), 'YYYY-MM-DD', false)).toEqual(['2024-03-15', '2024-03-15_001']);
     });
 
     it('keeps distinct dates untouched', () => {
         const nextDay = FIRST + 24 * 3600 * 1000;
-        expect(buildExportImageNames([FIRST, nextDay], 'YYYY-MM-DD')).toEqual(['2024-03-15', '2024-03-16']);
+        expect(buildExportImageNames(pagesAt(FIRST, nextDay), 'YYYY-MM-DD', false)).toEqual(['2024-03-15', '2024-03-16']);
     });
 
     it('sanitises characters the format would otherwise put in a filename', () => {
         // A format containing ':' and ' ' must never reach the filesystem raw.
-        const [name] = buildExportImageNames([FIRST], 'YYYY-MM-DD HH:mm');
+        const [name] = buildExportImageNames(pagesAt(FIRST), 'YYYY-MM-DD HH:mm', false);
         expect(name).not.toMatch(/[:\s]/);
         expect(name).toBe('2024-03-15_10_30');
     });
 
     it('never produces two identical names for a batch of same-second pages', () => {
         const dates = [FIRST, FIRST + 1, FIRST + 2, FIRST + 3];
-        const names = buildExportImageNames(dates, 'YYYY-MM-DD_HH-mm-ss');
+        const names = buildExportImageNames(pagesAt(...dates), 'YYYY-MM-DD_HH-mm-ss', false);
         expect(new Set(names).size).toBe(dates.length);
     });
 
     it('falls back to the stored "timestamp" format when none is given', () => {
         // ApplicationSettings is mocked to return defaults, so the configured
         // format resolves to FILENAME_DATE_FORMAT ('timestamp').
-        expect(buildExportImageNames([FIRST])).toEqual([String(FIRST)]);
+        expect(buildExportImageNames(pagesAt(FIRST), undefined, false)).toEqual([String(FIRST)]);
     });
 
     it('returns an empty list for an empty export', () => {
         expect(buildExportImageNames([])).toEqual([]);
+    });
+
+    it('names pages after their document and 1-based page index', () => {
+        const pages = [
+            { createdDate: FIRST, documentName: 'Invoice', pageIndex: 0 },
+            { createdDate: SECOND, documentName: 'Invoice', pageIndex: 1 }
+        ];
+        expect(buildExportImageNames(pages, 'YYYY-MM-DD', true)).toEqual(['Invoice_1', 'Invoice_2']);
+    });
+
+    it('sanitises the document name', () => {
+        expect(buildExportImageNames([{ createdDate: FIRST, documentName: 'Invoice: Q1/2024', pageIndex: 2 }], 'YYYY-MM-DD', true)).toEqual(['Invoice__Q1_2024_3']);
+    });
+
+    it('falls back to the date for a document without name', () => {
+        expect(buildExportImageNames([{ createdDate: FIRST, documentName: '', pageIndex: 0 }], 'YYYY-MM-DD', true)).toEqual(['2024-03-15']);
+    });
+
+    it('ignores the document name when the setting is off', () => {
+        expect(buildExportImageNames([{ createdDate: FIRST, documentName: 'Invoice', pageIndex: 0 }], 'YYYY-MM-DD', false)).toEqual(['2024-03-15']);
+    });
+
+    it('uses the stored setting (default: use document name) when not given', () => {
+        expect(buildExportImageNames([{ createdDate: FIRST, documentName: 'Invoice', pageIndex: 0 }], 'YYYY-MM-DD')).toEqual(['Invoice_1']);
     });
 });
 

@@ -874,7 +874,7 @@ async function exportImages(pages: { page: OCRPage; document: OCRDocument }[], e
         const result = await prompt({
             okButtonText: lc('ok'),
             cancelButtonText: lc('cancel'),
-            defaultText: getFileNameForDocument() + '.' + imageExportSettings.imageFormat,
+            defaultText: getFileNameForDocument(sortedPages[0].document) + '.' + imageExportSettings.imageFormat,
             hintText: lc('image_filename'),
             view: createView(Label, {
                 padding: '10 20 0 20',
@@ -888,7 +888,9 @@ async function exportImages(pages: { page: OCRPage; document: OCRDocument }[], e
         }
         outputImageNames.push(result.text);
     } else {
-        outputImageNames = buildExportImageNames(sortedPages.map((page) => page.page.createdDate));
+        outputImageNames = buildExportImageNames(
+            sortedPages.map(({ page, document }) => ({ createdDate: page.createdDate, documentName: document?.name, pageIndex: document?.pages?.findIndex((docPage) => docPage.id === page.id) }))
+        );
     }
     DEV_LOG && console.log('exporting images', imageExportSettings.imageFormat, imageExportSettings.imageQuality, exportDirectory, sortedPages.length, outputImageNames);
     showLoading(lc('exporting'));
