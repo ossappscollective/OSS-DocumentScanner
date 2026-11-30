@@ -1009,7 +1009,6 @@
         contextMenuItems.set(view, event.bindingContext);
     }
 
-    // iOS photos app style toolbar: the menu is filled with the selection, see `selectionExportMenu`
     const hasExportMenu = __IOS__ && !CARD_APP;
     function getSelectionToolbarOptions(withRename = nbSelected === 1) {
         if (isTrash) {
@@ -1190,15 +1189,22 @@
     // the export menu of the selected documents: they are fetched asynchronously, a folder expands to its documents
     let selectionExportMenu: MenuItem[] = [];
     let selectionExportMenuRequest = 0;
-    async function updateSelectionExportMenu() {
+    const updateSelectionExportMenu = tryCatchFunction(async () => {
         const request = ++selectionExportMenuRequest;
+        // the menu of the previous selection must not export the wrong documents while this one loads
+        selectionExportMenu = [];
         const [pages, document, docs] = await getSelectedPagesAndPossibleSingleDocument();
         if (request === selectionExportMenuRequest) {
             selectionExportMenu = getExportMenu({ pages, document, documents: docs });
         }
-    }
-    $: if (hasExportMenu && !isTrash && nbSelected > 0) {
-        updateSelectionExportMenu();
+    });
+    $: if (hasExportMenu && !isTrash) {
+        if (nbSelected > 0) {
+            updateSelectionExportMenu();
+        } else {
+            selectionExportMenuRequest++;
+            selectionExportMenu = [];
+        }
     }
     function getSelectionBottomItems({ main, more }: { main: OptionType[]; more: OptionType[] }, exportMenu: MenuItem[]) {
         if (__ANDROID__) {
