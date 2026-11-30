@@ -189,7 +189,7 @@
     $: folderAccent = folder?.color && !isEInk ? getCardAccent(folder.color, isDarkTheme(), colorPrimary) : null;
     $: folderTitle = getFolderFormattedTitle(folder, colorOnSurfaceVariant);
 
-    let syncRunning = false;
+    let syncRunning = syncService.syncRunning;
     $: DEV_LOG && console.log('syncEnabled', syncEnabled);
     const trashEnabled = ApplicationSettings.getBoolean(SETTINGS_TRASH_ENABLED, DEFAULT_TRASH_ENABLED);
 
@@ -1366,7 +1366,7 @@
             </Template>
             <slot />
         </collectionView>
-        <progress backgroundColor="transparent" busy={true} indeterminate={true} row={2} verticalAlignment="top" visibility={loading ? 'visible' : 'hidden'} />
+        <progress backgroundColor="transparent" busy={true} indeterminate={true} row={2} verticalAlignment="top" visibility={loading || syncRunning ? 'visible' : 'hidden'} />
         {#if showNoDocument && !isTrash && !searching}
             <CardsEmpty
                 actionText={CARD_APP ? lc('scan_card') : lc('scan_document')}
