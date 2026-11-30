@@ -32,6 +32,7 @@
     import { shortcutService } from '~/services/shortcuts';
     import { BOTTOM_BUTTON_OFFSET, CARD_RATIO, DOCUMENT_NAME_FORMAT, QRCODE_RESIZE_THRESHOLD, SETTINGS_DOCUMENT_NAME_FORMAT, SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
     import { appIcon } from '~/utils/appIcons';
+    import { barcodeWidthToDips } from '~/utils/barcodeInput';
     import { optionsToMenuItems } from '~/utils/appMenu';
     import { allowSwipeBack } from '~/utils/swipeBack';
     import { getCardAccent, pickCardColor } from '~/utils/cardColors';
@@ -795,6 +796,7 @@
     async function openEdit(focusName: unknown = false) {
         try {
             const CardEditSheet = (await import('~/components/view/CardEditSheet.svelte')).default;
+            const dismissGuard: { closeForm?: () => boolean } = {};
             const saved = await showBottomSheet({
                 parent: page,
                 view: CardEditSheet,
@@ -803,7 +805,8 @@
                 // landscape: a sheet at the bottom with the width of its content, not a full screen page
                 edgeAttachedInCompactHeight: true,
                 grabber: true,
-                props: { document, focusName: focusName === true }
+                onWillDismiss: () => !dismissGuard.closeForm?.(),
+                props: { document, focusName: focusName === true, dismissGuard }
             });
             if (saved) {
                 await updateQRCodes();
@@ -918,7 +921,8 @@
                 qrcodes.map((q) => ({
                     text: q.text,
                     format: q.format,
-                    position: q.position
+                    position: q.position,
+                    widthMm: q.widthMm
                 }))
             )
         });
@@ -1111,7 +1115,7 @@
                                             padding="20"
                                             rows="*,auto"
                                             on:tap={onQRCodeTap}>
-                                            <svgview src={item.svg} stretch="aspectFit" />
+                                            <svgview horizontalAlignment="center" src={item.svg} stretch="aspectFit" width={barcodeWidthToDips(item.widthMm) ?? '100%'} />
                                             <label
                                                 color="black"
                                                 fontSize={17}

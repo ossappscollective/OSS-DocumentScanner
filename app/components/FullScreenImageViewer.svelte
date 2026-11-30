@@ -26,7 +26,7 @@
     export let backgroundColor = isEInk ? 'white' : 'black';
     export let labelColor = isEInk ? 'black' : 'white';
     export let statusBarStyle: any = isEInk ? 'light' : 'dark';
-    export let images: { image?; ocrData?; subtitle?; sharedTransitionTag?; colorMatrix?; colorType?; margin?; rotation?; svg?; scale?; stretch? }[];
+    export let images: { image?; ocrData?; subtitle?; sharedTransitionTag?; colorMatrix?; colorType?; margin?; rotation?; svg?; scale?; stretch?; width? }[];
     let pager: NativeViewElementNode<Pager>;
     let imageFunctionArg = Application.orientation();
 
@@ -90,12 +90,14 @@
             <Template key="svg" let:item>
                 <gridlayout rows="*,auto" width="100%">
                     <svgview
+                        horizontalAlignment={item.width ? 'center' : 'stretch'}
                         margin={item.margin}
                         scaleX={item.scale ?? 1}
                         scaleY={item.scale ?? 1}
                         sharedTransitionTag={item.sharedTransitionTag}
                         src={item.svg}
-                        stretch={item.stretch ?? 'aspectFit'} />
+                        stretch={item.stretch ?? 'aspectFit'}
+                        width={item.width} />
                     <label
                         color={labelColor}
                         fontSize={30}

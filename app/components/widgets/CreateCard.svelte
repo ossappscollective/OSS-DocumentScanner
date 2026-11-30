@@ -2,13 +2,11 @@
     import { lc } from '@nativescript-community/l';
     import { SilentError } from '@akylas/nativescript-app-utils/error';
     import { showError } from '@shared/utils/showError';
-    import { BARCODE_FORMATS, getBarcodeFallbackString, qrcodeService } from '~/services/qrcode';
-    import { getBarcodeInputRule, sanitizeBarcodeInput } from '~/utils/barcodeInput';
-    import { pickColor, showPopoverMenu } from '~/utils/ui';
+    import { pickColor } from '~/utils/ui';
     import { colors } from '~/variables';
+    import CardEditCodeRow from '~/components/view/CardEditCodeRow.svelte';
     import FormTextField from '~/components/common/FormTextField.svelte';
     import SheetHeader from '../common/SheetHeader.svelte';
-    import SvgView from '../common/SVGView.svelte';
 </script>
 
 <script lang="ts">
@@ -17,11 +15,12 @@
 
     export let name = null;
     export let color = colorPrimary;
-    let code;
-    let codeFormat = BARCODE_FORMATS.QR_CODE;
+    /** back, a tap outside and a drag down close the barcode editor which replaces the sheet, not the sheet */
+    export let dismissGuard: { closeForm?: () => boolean } = {};
+    // the barcode is optional: a card can be only a name and a color
+    let barcode: { original: object; text: string; format: string; widthMm?: number } = null;
+    let barcodeEditor: any = null;
     let rootView;
-    let svg: string;
-    let validCode = true;
 
     function close() {
         rootView.nativeView.bindingContext.closeCallback();
@@ -34,8 +33,9 @@
             }
             rootView.nativeView.bindingContext.closeCallback({
                 name,
-                code,
-                codeFormat,
+                code: barcode?.text,
+                codeFormat: barcode?.format,
+                widthMm: barcode?.widthMm,
                 color
             });
         } catch (error) {
@@ -43,44 +43,33 @@
         }
     }
 
-    async function selectBarcodeFormat(event) {
+    // the sheet is small for the name and the color: the editor of the barcode needs all the height
+    function closeBarcodeEditor() {
+        barcodeEditor = null;
+        rootView?.nativeView?.setBottomSheetDetentIndex(0);
+    }
+    async function editBarcode() {
         try {
-            DEV_LOG && console.log('selectBarcodeFormat');
-            // const OptionSelect = (await import('~/components/OptionSelect.svelte')).default;
-            const options = Object.keys(BARCODE_FORMATS).map((k) => ({ name: lc(BARCODE_FORMATS[k]), id: k }));
-            await showPopoverMenu({
-                options,
-                anchor: event.object,
-                onClose: (item) => {
-                    codeFormat = BARCODE_FORMATS[item.id];
-                    code = sanitizeBarcodeInput(codeFormat, code);
-                    updateSvg();
-                }
-            });
+            barcodeEditor = (await import('~/components/qrcode/BarcodeEditor.svelte')).default;
+            rootView?.nativeView?.setBottomSheetDetentIndex(1);
         } catch (error) {
             showError(error);
         }
     }
+    function onBarcodeEditorClose(result?: { format: string; text: string; widthMm?: number }) {
+        closeBarcodeEditor();
+        if (result) {
+            barcode = { original: {}, ...result };
+        }
+    }
+    dismissGuard.closeForm = () => {
+        const formOpen = !!barcodeEditor;
+        if (formOpen) {
+            closeBarcodeEditor();
+        }
+        return formOpen;
+    };
 
-    async function updateSvg() {
-        try {
-            svg = await qrcodeService.getQRCodeSVG({ format: codeFormat, text: code || '' }, 200, 'black', {
-                fallbackText: getBarcodeFallbackString(codeFormat),
-                fallbackColor: '#aaaaaa'
-            });
-            validCode = !/#aaaaaa/.test(svg);
-        } catch (error) {
-            console.error(codeFormat, code, error);
-            return null;
-        }
-    }
-    function onCodeTextChange(e) {
-        code = sanitizeBarcodeInput(codeFormat, e.value);
-        if (code !== e.value) {
-            e.object.text = code;
-        }
-        updateSvg();
-    }
     async function changeColor(event) {
         try {
             color = (await pickColor(color, { anchor: event.object }))?.hex;
@@ -90,25 +79,21 @@
     }
 </script>
 
-<gesturerootview bind:this={rootView} rows="auto,auto">
-    <SheetHeader doneEnabled={name?.length > 0} doneText={lc('add')} onCancel={close} onDone={add} title={lc('create')} />
-    <gridlayout columns="*,auto" padding="0 16 16 16" row={1} rows="auto,auto,auto,auto,auto,auto">
+<gesturerootview bind:this={rootView} rows="auto,*">
+    {#if barcodeEditor}
+        <svelte:component this={barcodeEditor} format={barcode?.format} onClose={onBarcodeEditorClose} rowSpan={2} text={barcode?.text} widthMm={barcode?.widthMm} />
+    {/if}
+    <SheetHeader doneEnabled={name?.length > 0} doneText={lc('add')} onCancel={close} onDone={add} title={lc('create')} visibility={barcodeEditor ? 'collapse' : 'visible'} />
+    <gridlayout columns="*,auto" padding="0 16 16 16" row={1} rows="auto,auto,auto" visibility={barcodeEditor ? 'collapse' : 'visible'}>
         <FormTextField colSpan={2} label={lc('name')} bind:text={name} />
-        <FormTextField colSpan={2} keyboardType={getBarcodeInputRule(codeFormat).numeric ? 'number' : undefined} label={lc('barcode')} onChange={onCodeTextChange} row={1} text={code} />
-        <FormTextField colSpan={2} editable={false} label={lc('barcode_type')} onTap={(e) => selectBarcodeFormat(e)} row={2} text={codeFormat} textTransform="uppercase" />
-        <gridlayout class="formRow" colSpan={2} columns="*,auto" row={3} on:tap={changeColor}>
+        <gridlayout class="formRow" colSpan={2} columns="*,auto" row={1} on:tap={changeColor}>
             <label color={colorOnBackground} fontSize={17} margin="0 4" text={lc('color')} verticalAlignment="center" />
             <absolutelayout backgroundColor={color} borderColor={colorOutline} borderRadius="50%" borderWidth={2} col={1} height={40} verticalAlignment="center" width={40} />
         </gridlayout>
-        <SvgView backgroundColor="white" borderRadius={12} colSpan={2} height={100} item={{ svg }} row={4} stretch="aspectFit" visibility={code?.length ? 'visible' : 'collapse'} />
-        <label
-            colSpan={2}
-            fontSize={20}
-            fontWeight="bold"
-            row={4}
-            text={lc('invalid')}
-            textAlignment="center"
-            verticalAlignment="center"
-            visibility={code?.length && !validCode ? 'visible' : 'collapse'} />
+        {#if barcode}
+            <CardEditCodeRow code={barcode} colSpan={2} margin="8 0 0 0" onEdit={editBarcode} onRemove={() => (barcode = null)} row={2} />
+        {:else}
+            <uibutton colSpan={2} height={44} margin="8 0 0 0" row={2} text={lc('create_barcode')} variant="outline" on:tap={editBarcode} />
+        {/if}
     </gridlayout>
 </gesturerootview>

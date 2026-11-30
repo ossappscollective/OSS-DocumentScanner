@@ -46,3 +46,18 @@ export function sanitizeBarcodeInput(format: BARCODE_FORMATS | string, text: str
     }
     return rule.maxLength ? result.slice(0, rule.maxLength) : result;
 }
+
+const MIN_BARCODE_WIDTH_MM = 10;
+const MAX_BARCODE_WIDTH_MM = 100;
+const DIPS_PER_INCH = 160;
+const MM_PER_INCH = 25.4;
+
+/** the width typed in mm, kept in a readable range: undefined (automatic size) when empty or not a number */
+export function sanitizeBarcodeWidth(text: string) {
+    const width = parseFloat((text ?? '').replace(',', '.'));
+    return Number.isFinite(width) ? Math.min(MAX_BARCODE_WIDTH_MM, Math.max(MIN_BARCODE_WIDTH_MM, width)) : undefined;
+}
+
+export function barcodeWidthToDips(widthMm: number) {
+    return widthMm ? (widthMm / MM_PER_INCH) * DIPS_PER_INCH : undefined;
+}

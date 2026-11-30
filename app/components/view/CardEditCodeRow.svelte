@@ -1,46 +1,44 @@
 <script lang="ts">
     import { lc } from '@nativescript-community/l';
-    import { TextField } from '@nativescript-community/ui-textfield';
-    import type { PropertyChangeData } from '@nativescript/core';
-    import { onMount } from 'svelte';
-    import FormTextField from '~/components/common/FormTextField.svelte';
+    import CardChip from '~/components/common/CardChip.svelte';
     import SvgView from '~/components/common/SVGView.svelte';
     import CardEditDeleteButton from '~/components/view/CardEditDeleteButton.svelte';
     import { qrcodeService } from '~/services/qrcode';
-    import { getBarcodeInputRule, sanitizeBarcodeInput } from '~/utils/barcodeInput';
+    import { appIcon } from '~/utils/appIcons';
+    import { colors, screenWidthDips } from '~/variables';
 
-    export let code: { original: any; text: string };
+    $: ({ colorOnSurface, colorOnSurfaceVariant } = $colors);
+
+    export let code: { original: any; text: string; format: string; widthMm?: number };
+    export let onEdit: () => void;
     export let onRemove: () => void;
 
-    const format: string = code.original.format;
-    const rule = getBarcodeInputRule(format);
     let svg: string;
-    let error: string;
 
-    async function update(text: string) {
+    async function update(format: string, text: string) {
         try {
-            svg = await qrcodeService.getQRCodeSVG({ ...code.original, text }, 100, 'black');
-            error = svg?.length ? undefined : lc('unsupported_barcode_value');
-        } catch (err) {
+            svg = await qrcodeService.getQRCodeSVG({ ...code.original, format, text }, screenWidthDips, 'black');
+        } catch (error) {
             svg = null;
-            error = lc('unsupported_barcode_value');
         }
     }
-    function onTextChange(event: PropertyChangeData) {
-        const value = event.value as string;
-        const text = sanitizeBarcodeInput(format, value);
-        if (text !== value && event.object instanceof TextField) {
-            event.object.text = text;
-        }
-        code.text = text;
-        update(text);
-    }
-    onMount(() => update(code.text));
+    $: update(code.format, code.text);
 </script>
 
-<!-- the barcode is drawn on the left while it is edited: what is changed or removed is visible -->
-<gridlayout columns="auto,*,auto" margin="0 16" {...$$restProps}>
-    <SvgView backgroundColor="white" borderRadius={11} height={56} item={{ svg }} margin="{__IOS__ ? 12 : 4} 12 0 0" padding="4" stretch="aspectFit" verticalAlignment="top" width={88} />
-    <FormTextField col={1} {error} keyboardType={__IOS__ && rule.numeric ? 'number' : undefined} label={format} margin="0 0 8 0" onChange={onTextChange} text={code.text} />
+<!-- the barcode is drawn on the left, its edit chip over it: everything is changed in the barcode editor -->
+<gridlayout columns="auto,*,auto" margin="0 16 8 16" {...$$restProps} on:tap={onEdit}>
+    <gridlayout height={72} width={112}>
+        <gridlayout backgroundColor="white" borderRadius={11} padding="6">
+            <SvgView item={{ svg }} stretch="aspectFit" />
+        </gridlayout>
+        <CardChip horizontalAlignment="left" icon={appIcon('edit')} margin="0 0 6 6" text={lc('edit')} verticalAlignment="bottom" />
+    </gridlayout>
+    <stacklayout col={1} margin="0 12" verticalAlignment="center">
+        <label color={colorOnSurface} fontSize={17} lineBreak="end" maxLines={1} text={code.text} />
+        <stacklayout margin="4 0 0 0" orientation="horizontal">
+            <label color={colorOnSurfaceVariant} fontSize={13} text={code.format} verticalAlignment="center" />
+            <CardChip marginLeft={8} text="{code.widthMm} mm" verticalAlignment="center" visibility={code.widthMm ? 'visible' : 'collapsed'} />
+        </stacklayout>
+    </stacklayout>
     <CardEditDeleteButton col={2} on:tap={onRemove} />
 </gridlayout>
