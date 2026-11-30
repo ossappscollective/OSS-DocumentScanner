@@ -96,6 +96,7 @@
         deleteDocumentsWithConfirm,
         deleteOriginalImages,
         detectOCR,
+        getExportMenu,
         goToDocumentView,
         goToFolderView,
         importAndScanImage,
@@ -1008,6 +1009,8 @@
         contextMenuItems.set(view, event.bindingContext);
     }
 
+    // iOS photos app style toolbar: the menu is filled with the selection, see `selectionExportMenu`
+    const hasExportMenu = __IOS__ && !CARD_APP;
     function getSelectionToolbarOptions(withRename = nbSelected === 1) {
         if (isTrash) {
             return [
@@ -1018,8 +1021,13 @@
         }
         // Main actions that appear in the toolbar (configurable, default 4)
         return [
-            { icon: 'mdi-file-pdf-box', id: 'pdf', name: lc('export_pdf') },
-            { icon: 'mdi-share-variant', id: 'share', name: lc('share_images') },
+            // iOS: one export menu button gives all the PDF and images actions
+            ...(hasExportMenu
+                ? [{ icon: 'mdi-export', id: 'export', name: lc('export') }]
+                : [
+                      { icon: 'mdi-file-pdf-box', id: 'pdf', name: lc('export_pdf') },
+                      { icon: 'mdi-share-variant', id: 'share', name: lc('share_images') }
+                  ]),
             { icon: 'mdi-auto-fix', id: 'transform', name: lc('transform_images') },
             { icon: 'mdi-image-size-select-small', id: 'recompress_images', name: lc('recompress_images') },
             { icon: 'mdi-text-recognition', id: 'ocr', name: lc('ocr_document') },
@@ -1166,7 +1174,7 @@
         if (isTrash) {
             return ['select_all', 'restore', 'delete_permanently'];
         }
-        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : ['pdf', 'share', 'delete'];
+        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : hasExportMenu ? ['export', 'delete'] : ['pdf', 'share', 'delete'];
     }
     function splitSelectionOptions(options: OptionType[]) {
         const toolbarIds = getSelectionActionIds();
@@ -1179,11 +1187,29 @@
     // Android: the actions are in the top bar while selecting, iOS: in the bottom toolbar
     $: selectionOptions = nbSelected > 0 ? splitSelectionOptions(getSelectionToolbarOptions()) : { main: [], more: [] };
     $: selectionMoreMenu = optionsToMenuItems(selectionOptions.more, onSelectionAction);
-    function getSelectionBottomItems({ main, more }: { main: OptionType[]; more: OptionType[] }) {
+    // the export menu of the selected documents: they are fetched asynchronously, a folder expands to its documents
+    let selectionExportMenu: MenuItem[] = [];
+    let selectionExportMenuRequest = 0;
+    async function updateSelectionExportMenu() {
+        const request = ++selectionExportMenuRequest;
+        const [pages, document, docs] = await getSelectedPagesAndPossibleSingleDocument();
+        if (request === selectionExportMenuRequest) {
+            selectionExportMenu = getExportMenu({ pages, document, documents: docs });
+        }
+    }
+    $: if (hasExportMenu && !isTrash && nbSelected > 0) {
+        updateSelectionExportMenu();
+    }
+    function getSelectionBottomItems({ main, more }: { main: OptionType[]; more: OptionType[] }, exportMenu: MenuItem[]) {
         if (__ANDROID__) {
             return [];
         }
-        const items: any[] = main.flatMap((option) => [{ spacer: true }, { text: option.name, icon: appIcon(option.id), color: option.color, onTap: () => onSelectionAction(option) }]);
+        const items: any[] = main.flatMap((option) => [
+            { spacer: true },
+            option.id === 'export'
+                ? { text: option.name, icon: appIcon(option.id), menu: exportMenu }
+                : { text: option.name, icon: appIcon(option.id), color: option.color, onTap: () => onSelectionAction(option) }
+        ]);
         if (more.length) {
             items.push(
                 { spacer: true },
@@ -1197,7 +1223,7 @@
         return items.concat({ spacer: true });
     }
     $: bottomItems = selecting
-        ? getSelectionBottomItems(selectionOptions)
+        ? getSelectionBottomItems(selectionOptions, selectionExportMenu)
         : __IOS__ && !isTrash && !onlyForImport
           ? [
                 { search: true },
