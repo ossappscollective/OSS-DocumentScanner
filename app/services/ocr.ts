@@ -1,4 +1,4 @@
-import { HttpsRequestOptions, request } from '@nativescript-community/https';
+import { HttpsRequestOptions, cancelRequest, request } from '@nativescript-community/https';
 import { ApplicationSettings, File, Folder, Observable, Utils, getFileAccess, knownFolders, path } from '@nativescript/core';
 import { NoNetworkError } from '@akylas/nativescript-app-utils/error';
 import { ocrDocumentFromFile } from 'plugin-nativeprocessor';
@@ -140,6 +140,7 @@ export const OCRLanguages = {
 };
 
 const TAG = 'OCRService';
+const DOWNLOAD_TAG = 'ocr_model_download';
 
 export class OCRService extends Observable {
     baseDataPath = ApplicationSettings.getString('tesseract_datapath_base', path.join(knownFolders.documents().path, 'tesseract'));
@@ -210,6 +211,7 @@ export class OCRService extends Observable {
         ApplicationSettings.setString('tesseract_datatype', value);
         this.currentDataPath = path.join(this.baseDataPath, value);
         this.updateDownloadedLanguages();
+        return true;
     }
     get dataType() {
         return this.mDataType;
@@ -310,7 +312,7 @@ export class OCRService extends Observable {
     }: {
         dataType: string;
         languages: string;
-        onProgress?: (progress) => Promise<void>;
+        onProgress?: (progress: number, remainingSeconds?: number) => Promise<void>;
         confirmDownload?: (toDownload) => Promise<boolean>;
     }) {
         const langArray = languages.split('+').filter(Boolean);
@@ -329,7 +331,7 @@ export class OCRService extends Observable {
                 if (!networkService.connected) {
                     throw new NoNetworkError();
                 }
-                await this.downloadLanguages({ dataType, langArray: toDownload, onProgress });
+                return this.downloadLanguages({ dataType, langArray: toDownload, onProgress });
             } else {
                 return false;
             }
@@ -337,7 +339,16 @@ export class OCRService extends Observable {
         return true;
     }
 
-    async downloadLanguages({ dataType, langArray, onProgress }: { dataType: string; langArray: string[]; onProgress?: (progress) => Promise<void> }) {
+    private downloadCancelled = false;
+    cancelDownload() {
+        this.downloadCancelled = true;
+        cancelRequest(DOWNLOAD_TAG);
+    }
+
+    /**
+     * @returns false when cancelled
+     */
+    async downloadLanguages({ dataType, langArray, onProgress }: { dataType: string; langArray: string[]; onProgress?: (progress: number, remainingSeconds?: number) => Promise<void> }) {
         let downloadURL;
         switch (dataType) {
             case 'best':
@@ -349,8 +360,12 @@ export class OCRService extends Observable {
             default:
                 downloadURL = 'https://github.com/tesseract-ocr/tessdata_fast/raw/4.0.0/';
         }
-        async function updateProgress(progress) {
-            return onProgress?.(progress);
+        this.downloadCancelled = false;
+        const startTime = Date.now();
+        // bytes of the languages already downloaded
+        let previousBytes = 0;
+        async function updateProgress(progress: number, remainingSeconds?: number) {
+            return onProgress?.(progress, remainingSeconds);
         }
         updateProgress(0);
         // TODO: show notification
@@ -363,7 +378,8 @@ export class OCRService extends Observable {
             const partialFile = path.join(Folder.fromPath(this.baseDataPath).getFolder('tmp').path, `${dataType}_${lang}.traineddata`);
             const requestParams = {
                 url,
-                method: 'GET'
+                method: 'GET',
+                tag: DOWNLOAD_TAG
             } as HttpsRequestOptions;
             try {
                 let currentProgress = 0;
@@ -378,14 +394,20 @@ export class OCRService extends Observable {
                         const progress = Math.round(((index + current / total) / langArray.length) * 100);
                         if (progress !== currentProgress) {
                             currentProgress = progress;
+                            const elapsedSeconds = (Date.now() - startTime) / 1000;
+                            const downloadedBytes = previousBytes + current;
+                            // the next languages are expected to weigh as much as the current one
+                            const remainingBytes = total - current + (langArray.length - index - 1) * total;
+                            const remainingSeconds = elapsedSeconds > 0 && downloadedBytes > 0 ? Math.ceil(remainingBytes / (downloadedBytes / elapsedSeconds)) : undefined;
                             Utils.executeOnMainThread(() => {
-                                updateProgress(progress);
+                                updateProgress(progress, remainingSeconds);
                             });
                         }
                     }
                 });
                 await handleRequestResponseError(result, requestParams);
                 await result.content.toFile(partialFile);
+                previousBytes += File.fromPath(partialFile).size;
                 if (result.contentLength > 0 && File.fromPath(partialFile).size !== result.contentLength) {
                     throw new Error(`incomplete download of ${lang}: ${File.fromPath(partialFile).size}/${result.contentLength} bytes`);
                 }
@@ -401,6 +423,9 @@ export class OCRService extends Observable {
             } catch (error) {
                 if (File.exists(partialFile)) {
                     File.fromPath(partialFile).remove();
+                }
+                if (this.downloadCancelled) {
+                    return false;
                 }
                 throw wrapNativeHttpException(error, requestParams);
             }

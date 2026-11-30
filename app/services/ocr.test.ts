@@ -1,10 +1,11 @@
-import { request } from '@nativescript-community/https';
+import { cancelRequest, request } from '@nativescript-community/https';
 import { ApplicationSettings, File, getFileAccess } from '@nativescript/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ocrService } from './ocr';
 
 const DESTINATION = '/docs/tesseract/best/jpn.traineddata';
+const PARTIAL = '/docs/tesseract/tmp/best_jpn.traineddata';
 
 let downloadPath: string;
 
@@ -43,13 +44,14 @@ function mockResponse({
     }) as any);
 }
 
-async function download() {
+async function download(onProgress?: (progress: number, remainingSeconds?: number) => void) {
     const progresses: number[] = [];
     const promise = ocrService.downloadLanguages({
         dataType: 'best',
         langArray: ['jpn'],
-        onProgress: async (progress) => {
+        onProgress: async (progress, remainingSeconds) => {
             progresses.push(progress);
+            onProgress?.(progress, remainingSeconds);
         }
     });
     return { progresses, promise };
@@ -186,5 +188,48 @@ describe('OCRService languages', () => {
         ApplicationSettings.setString('tesseract_languages', '');
         await ocrService.start('eng');
         expect(ocrService.languages).toBe('eng');
+    });
+
+    it('stops quietly and keeps no file when cancelled', async () => {
+        vi.mocked(request).mockImplementation((async (options) => {
+            options.onProgress?.(500, 1000);
+            ocrService.cancelDownload();
+            writeFile(PARTIAL, 500);
+            throw new Error('request cancelled');
+        }) as any);
+        const { promise } = await download();
+        expect(await promise).toBe(false);
+        expect(cancelRequest).toHaveBeenCalled();
+        expect(File.exists(DESTINATION)).toBe(false);
+        expect(File.exists(PARTIAL)).toBe(false);
+        expect(ocrService.mDownloadedLanguages).not.toContain('jpn');
+    });
+
+    it('estimates the remaining time from the speed of the download', async () => {
+        vi.useFakeTimers();
+        try {
+            vi.mocked(request).mockImplementation((async (options) => {
+                vi.advanceTimersByTime(1000);
+                options.onProgress?.(250, 1000);
+                vi.advanceTimersByTime(1000);
+                options.onProgress?.(500, 1000);
+                return {
+                    statusCode: 200,
+                    contentLength: 1000,
+                    content: { toFile: async (filePath: string) => writeFile(filePath, 1000) }
+                };
+            }) as any);
+            const remainings: number[] = [];
+            const { promise } = await download((_progress, remainingSeconds) => {
+                if (remainingSeconds !== undefined) {
+                    remainings.push(remainingSeconds);
+                }
+            });
+            await promise;
+            // 250 bytes per second: 3 s left after 250 bytes, 2 s after 500
+            expect(remainings).toEqual([3, 2]);
+        } finally {
+            vi.useRealTimers();
+        }
     });
 });

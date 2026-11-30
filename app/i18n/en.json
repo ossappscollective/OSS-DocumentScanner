@@ -201,6 +201,7 @@
     "download": "download",
     "downloaded_models": "downloaded models",
     "downloading": "downloading (%1$s%%)…",
+    "downloading_remaining": "downloading (%1$s%%), %2$s left…",
     "draw_ocr_overlay": "draw OCR overlay",
     "draw_ocr_text": "transparent OCR text in PDF",
     "edit": "edit",
