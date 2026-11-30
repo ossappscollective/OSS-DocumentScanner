@@ -1182,41 +1182,26 @@
         };
     }
     const onSelectionAction = (option: OptionType) => handleSelectionAction({ object: collectionView?.nativeView }, option);
+    // computed when the menu opens: a selected folder expands to its documents
+    async function getSelectionExportMenu() {
+        const [pages, document, documents] = await getSelectedPagesAndPossibleSingleDocument();
+        return getExportMenu({ pages, document, documents });
+    }
+    const getSelectionActionProps = (option: OptionType) => (option.id === 'export' ? { menu: getSelectionExportMenu } : { onTap: () => onSelectionAction(option) });
     // Android: the actions are in the top bar while selecting, iOS: in the bottom toolbar
     $: selectionOptions = nbSelected > 0 ? splitSelectionOptions(getSelectionToolbarOptions()) : { main: [], more: [] };
     $: selectionMoreMenu = optionsToMenuItems(selectionOptions.more, onSelectionAction);
-    // the export menu of the selected documents: they are fetched asynchronously, a folder expands to its documents
-    let selectionExportMenu: MenuItem[] = [];
-    let selectionExportMenuRequest = 0;
-    const updateSelectionExportMenu = tryCatchFunction(async (count: number) => {
-        const request = ++selectionExportMenuRequest;
-        // the menu of the previous selection must not export the wrong documents while this one loads
-        selectionExportMenu = [];
-        if (CARD_APP || isTrash || !count) {
-            return;
-        }
-        const [pages, document, docs] = await getSelectedPagesAndPossibleSingleDocument();
-        if (request === selectionExportMenuRequest) {
-            selectionExportMenu = getExportMenu({ pages, document, documents: docs });
-        }
-    });
-    $: updateSelectionExportMenu(nbSelected);
-    function getSelectionBottomItems({ main, more }: { main: OptionType[]; more: OptionType[] }, exportMenu: MenuItem[]) {
+    function getSelectionBottomItems({ main, more }: { main: OptionType[]; more: OptionType[] }) {
         if (__ANDROID__) {
             return [];
         }
-        const toolbarItem = (option: OptionType): any[] => [
-            { spacer: true },
-            option.id === 'export'
-                ? { text: option.name, icon: appIcon(option.id), menu: exportMenu }
-                : { text: option.name, icon: appIcon(option.id), color: option.color, onTap: () => onSelectionAction(option) }
-        ];
+        const toolbarItem = (option: OptionType): any[] => [{ spacer: true }, { text: option.name, icon: appIcon(option.id), color: option.color, ...getSelectionActionProps(option) }];
         // like the document view: export, ocr, more, delete
         const moreItems = more.length ? [{ spacer: true }, { text: lc('more_options'), icon: appIcon('more'), menu: optionsToMenuItems(more, onSelectionAction) }] : [];
         return [...main.filter((option) => option.id !== 'delete').flatMap(toolbarItem), ...moreItems, ...main.filter((option) => option.id === 'delete').flatMap(toolbarItem), { spacer: true }];
     }
     $: bottomItems = selecting
-        ? getSelectionBottomItems(selectionOptions, selectionExportMenu)
+        ? getSelectionBottomItems(selectionOptions)
         : __IOS__ && !isTrash && !onlyForImport
           ? [
                 { search: true },
@@ -1248,7 +1233,7 @@
     }
     const iosRight = { 'ios.position': 'right' };
     // the items at the right of the bar, in order: `onTap` is the tap listener, `key` is only for the {#each}
-    let appBarItems: { key: string; icon?: string; text?: string; menu?: MenuItem[]; prominent?: boolean; onTap?: (event) => void; 'ios.position'?: string }[] = [];
+    let appBarItems: { key: string; icon?: string; text?: string; menu?: MenuItem[] | (() => Promise<MenuItem[]>); prominent?: boolean; onTap?: (event) => void; 'ios.position'?: string }[] = [];
     $: if (selecting) {
         appBarItems = __IOS__
             ? [{ key: 'cancel', ...iosRight, prominent: true, text: lc('cancel'), onTap: unselectAll }]
@@ -1257,7 +1242,7 @@
                       key: option.id,
                       icon: appIcon(option.id),
                       text: option.name,
-                      ...(option.id === 'export' ? { menu: selectionExportMenu } : { onTap: () => onSelectionAction(option) })
+                      ...getSelectionActionProps(option)
                   })),
                   ...(selectionMoreMenu.length ? [{ key: 'selection_more', icon: appIcon('more'), menu: selectionMoreMenu }] : [])
               ];
