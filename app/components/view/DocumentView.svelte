@@ -600,7 +600,8 @@
         subtitle={nbSelected === 0 ? subtitle : null}
         title={nbSelected > 0 ? lcp('selected', nbSelected) : title}
         titleAlignment="leading"
-        ios:translucent={true}>
+        ios:translucent={true}
+        on:titleTap={() => nbSelected === 0 && renameDocument()}>
         {#if __ANDROID__}
             <navigationButton {...{ 'android.systemIcon': nbSelected > 0 ? 'ic_menu_close_clear_cancel' : 'ic_menu_back' }} on:tap={nbSelected > 0 ? unselectAll : onGoBack} />
         {/if}
