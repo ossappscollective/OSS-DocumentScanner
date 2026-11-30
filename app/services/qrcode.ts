@@ -1,8 +1,9 @@
 import { Color, Observable } from '@nativescript/core';
-import { navigate, showModal } from '@shared/utils/svelte/ui';
+import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte';
+import { navigate } from '@shared/utils/svelte/ui';
 import { QRCodeSingleData, detectQRCodeFromFile, generateQRCodeImage, getSVGFromQRCode } from 'plugin-nativeprocessor';
 import { OCRDocument, OCRPage } from '~/models/OCRDocument';
-import { QRCODE_RESIZE_THRESHOLD } from '~/utils/constants';
+import { QRCODE_RESIZE_THRESHOLD, SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
 import { BARCODE_FORMATS } from '~/utils/barcodeFormats';
 import { barcodeWidthToDips } from '~/utils/barcodeInput';
 import { getBarcodeFormat } from '~/utils/pkpass';
@@ -78,13 +79,15 @@ export class QRCodeService extends Observable {
         }
     }
 
-    async createQRCode() {
-        const CreateBarcode = (await import('~/components/qrcode/CreateBarcode.svelte')).default;
-        return showModal({
-            page: CreateBarcode,
-            fullscreen: true,
-            props: {}
-        }) as any as Promise<{ text: string; format: string }>;
+    async createQRCode(): Promise<{ text: string; format: string; widthMm?: number }> {
+        const BarcodeEditor = (await import('~/components/qrcode/BarcodeEditor.svelte')).default;
+        return showBottomSheet({
+            view: BarcodeEditor,
+            windowSoftInputMode: SHEET_PAN_SOFT_INPUT_MODE,
+            detents: [{ fraction: 0.65 }, 'large'],
+            edgeAttachedInCompactHeight: true,
+            grabber: true
+        });
     }
 
     async showQRCode(pages: OCRPage[], document?: OCRDocument, startPageIndex = 0) {

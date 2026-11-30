@@ -921,7 +921,8 @@
                 qrcodes.map((q) => ({
                     text: q.text,
                     format: q.format,
-                    position: q.position
+                    position: q.position,
+                    widthMm: q.widthMm
                 }))
             )
         });

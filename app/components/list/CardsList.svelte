@@ -29,7 +29,7 @@
         SETTINGS_CARD_ALWAYS_SHOW_NAME,
         SETTINGS_NB_COLUMNS,
         SETTINGS_NB_COLUMNS_LANDSCAPE,
-        SHEET_SOFT_INPUT_MODE
+        SHEET_PAN_SOFT_INPUT_MODE
     } from '~/utils/constants';
     import { appIcon } from '~/utils/appIcons';
     import { getCardVariant } from '~/utils/cardCell';
@@ -84,11 +84,17 @@
     async function createCard() {
         try {
             const CreateCard = (await import('~/components/widgets/CreateCard.svelte')).default;
+            const dismissGuard: { closeForm?: () => boolean } = {};
             const result = await showBottomSheet({
                 parent: this,
                 view: CreateCard,
-                windowSoftInputMode: SHEET_SOFT_INPUT_MODE,
-                ignoreTopSafeArea: true
+                windowSoftInputMode: SHEET_PAN_SOFT_INPUT_MODE,
+                detents: [{ fraction: 0.45 }, 'large'],
+                edgeAttachedInCompactHeight: true,
+                grabber: true,
+                ignoreTopSafeArea: true,
+                onWillDismiss: () => !dismissGuard.closeForm?.(),
+                props: { dismissGuard }
             });
             DEV_LOG && console.log('CreateCard', result);
             if (result) {
@@ -99,7 +105,8 @@
                                 ? [
                                       {
                                           text: result.code,
-                                          format: result.codeFormat
+                                          format: result.codeFormat,
+                                          widthMm: result.widthMm
                                       }
                                   ]
                                 : undefined
