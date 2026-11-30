@@ -447,24 +447,39 @@ export class OCRDocument extends Observable implements Document {
         }
         const file = File.fromPath(page.imagePath);
         const oldSize = file.size;
-        const tempPath = path.join(file.parent.path, 'recompressed_' + file.name);
+        const fileName = file.name;
+        const tempPath = path.join(file.parent.path, 'recompressed_' + fileName);
+        const backupName = 'backup_' + fileName;
+        const backupPath = path.join(file.parent.path, backupName);
         const imageSource = await ImageSource.fromFile(page.imagePath);
         try {
-            await imageSource.saveToFileAsync(tempPath, 'jpeg', quality);
+            // iOS resolves false instead of rejecting when the encode or the write fails
+            const saved = await imageSource.saveToFileAsync(tempPath, 'jpeg', quality);
+            const newSize = saved && File.exists(tempPath) ? File.fromPath(tempPath).size : 0;
+            if (newSize === 0 || newSize >= oldSize) {
+                return 0;
+            }
+            // the original is only removed once the new image is in place
+            await file.rename(backupName);
+            try {
+                await File.fromPath(tempPath).rename(fileName);
+            } catch (error) {
+                await File.fromPath(backupPath).rename(fileName);
+                throw error;
+            }
+            await File.fromPath(backupPath).remove();
+            // the pages can have been reordered or deleted while encoding
+            const currentIndex = this.pages.findIndex((current) => current.id === page.id);
+            if (currentIndex !== -1) {
+                await this.updatePage(currentIndex, { size: newSize }, true);
+            }
+            return oldSize - newSize;
         } finally {
             recycleImages(imageSource);
+            if (File.exists(tempPath)) {
+                await File.fromPath(tempPath).remove();
+            }
         }
-        const tempFile = File.fromPath(tempPath);
-        const newSize = tempFile.size;
-        if (newSize >= oldSize) {
-            await tempFile.remove();
-            return 0;
-        }
-        const fileName = file.name;
-        await file.remove();
-        await tempFile.rename(fileName);
-        await this.updatePage(pageIndex, { size: newSize }, true);
-        return oldSize - newSize;
     }
 
     async deletePage(pageIndex: number) {

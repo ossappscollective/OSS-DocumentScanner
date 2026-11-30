@@ -1599,7 +1599,7 @@ export async function recompressImages({ documents, pages }: { documents?: OCRDo
     const result = await promptForText({
         title: lc('recompress_images'),
         message: lcp('confirm_recompress_images', recompressablePages.length),
-        hintText: lc('image_quality'),
+        hintText: lc('image_quality') + ' (10-100)',
         defaultText: getImageExportSettings().imageQuality + '',
         textFieldProperties: { keyboardType: 'integer', variant: 'outline' }
     });
@@ -1610,10 +1610,11 @@ export async function recompressImages({ documents, pages }: { documents?: OCRDo
     const freedSizes = await doInBatch<PageTransformData, number>(
         recompressablePages,
         (pageData) => pageData.document.recompressPage(pageData.pageIndex, quality),
-        ApplicationSettings.getNumber(SETTINGS_TRANSFORM_BATCH_SIZE, TRANSFORM_BATCH_SIZE)
+        // the full resolution images are decoded: one at a time to stay within the memory
+        1
     );
     const freedSize = freedSizes.reduce((acc, size) => acc + size, 0);
-    showSnack({ message: lc('image_size_reduced', filesize(freedSize, { output: 'string' })) });
+    showSnack({ message: freedSize ? lc('image_size_reduced', filesize(freedSize, { output: 'string' })) : lc('no_image_size_reduced') });
     return true;
 }
 export async function transformPages({ documents, pages }: { documents?: OCRDocument[]; pages?: PageTransformData[] }) {
