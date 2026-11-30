@@ -29,7 +29,7 @@
     import { shortcutService } from '~/services/shortcuts';
     import { appIcon } from '~/utils/appIcons';
     import type { MatricesTypes, Matrix } from '~/utils/color_matrix';
-    import { DEFAULT_BRIGHTNESS, DEFAULT_COLORTYPE, DEFAULT_CONTRAST, EVENT_DOCUMENT_DELETED, EVENT_DOCUMENT_PAGE_UPDATED, EVENT_DOCUMENT_UPDATED, TRANSFORMS_SPLIT } from '~/utils/constants';
+    import { DEFAULT_BRIGHTNESS, DEFAULT_COLORTYPE, DEFAULT_CONTRAST, EVENT_DOCUMENT_DELETED, EVENT_DOCUMENT_PAGE_UPDATED, EVENT_DOCUMENT_UPDATED, SHEET_PAN_SOFT_INPUT_MODE, TRANSFORMS_SPLIT } from '~/utils/constants';
     import { hasOriginalImage } from '~/utils/originals';
     import { createPageSheetTranslation, getPageFit, setPageFit } from '~/utils/pageSheet';
     import { getIOSBottomInset, getIOSViewBottomInset, measureWidth } from '~/utils/safeArea';
@@ -172,6 +172,21 @@
             }
         } catch (err) {
             showError(err);
+        }
+    }
+
+    async function renameDocument() {
+        try {
+            const RenameDocumentSheet = (await import('~/components/view/RenameDocumentSheet.svelte')).default;
+            await showBottomSheet({
+                parent: page,
+                view: RenameDocumentSheet,
+                windowSoftInputMode: SHEET_PAN_SOFT_INPUT_MODE,
+                ignoreTopSafeArea: true,
+                props: { document }
+            });
+        } catch (error) {
+            showError(error);
         }
     }
 
@@ -515,7 +530,10 @@
         });
 
     function getMoreMenu(): MenuItem[] {
-        return [{ title: lc('delete_page'), icon: appIcon('delete'), destructive: true, onSelect: deleteCurrentPage }];
+        return [
+            { title: lc('rename'), icon: appIcon('rename'), onSelect: renameDocument },
+            { title: lc('delete_page'), icon: appIcon('delete'), destructive: true, onSelect: deleteCurrentPage }
+        ];
     }
     // the actions on the page, by group: the bottom toolbar in portrait, the app bar in landscape
     interface EditTool {
@@ -567,7 +585,7 @@
 </script>
 
 <appPage bind:this={page} id="pdfEdit">
-    <appBar {bottomItems} color={colorOnBackground} iosIconRenderingMode="alwaysTemplate" ios:translucent={true} size="small" subtitle={document.name} title={lc('edit')}>
+    <appBar {bottomItems} color={colorOnBackground} iosIconRenderingMode="alwaysTemplate" ios:translucent={true} size="small" subtitle={document.name} title={lc('edit')} on:titleTap={renameDocument}>
         {#if __ANDROID__}
             <navigationButton {...{ 'android.systemIcon': 'ic_menu_back' }} on:tap={() => goBack()} />
         {/if}

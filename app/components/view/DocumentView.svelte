@@ -72,7 +72,7 @@
 <script lang="ts">
     /* eslint-disable svelte/infinite-reactive-loop -- reactive statements only build menus whose closures update nbSelected, never run in them */
     // technique for only specific properties to get updated on store change
-    $: ({ colorBackground, colorError, colorOnBackground, colorOnPrimaryContainer, colorPrimaryContainer } = $colors);
+    $: ({ colorBackground, colorError, colorOnBackground, colorOnPrimaryContainer, colorPrimary, colorPrimaryContainer } = $colors);
 
     export let document: OCRDocument;
     export let transitionOnBack = true;
@@ -154,7 +154,7 @@
         ].map((item) => ({ ...item, onSelect: () => runAddOption(item.id) }));
     }
     // iOS: the bottom toolbar, the main action at its trailing end. Android has the FABs, and the bar of the selection
-    function getBottomItems(selected: number, withOriginals: boolean, camera: boolean, exportItems: MenuItem[]) {
+    function getBottomItems(selected: number, withOriginals: boolean, exportItems: MenuItem[]) {
         if (!__IOS__) {
             return [];
         }
@@ -174,16 +174,15 @@
         return [
             { text: lc('export'), icon: appIcon('export'), menu: exportItems },
             { spacer: true },
-            ...(camera
-                ? [{ text: lc('add'), icon: appIcon('camera'), prominent: true, onTap: () => addPages() }]
-                : [{ text: lc('add'), icon: appIcon('add'), prominent: true, menu: getAddMenu(false) }])
+            { text: lc('add'), icon: appIcon('add'), menu: getAddMenu(false) },
+            { text: lc('add_from_camera'), icon: appIcon('camera'), prominent: true, color: colorPrimary, onTap: () => addPages() }
         ];
     }
     $: documentMenu = getDocumentMenu(hasOriginals);
     $: selectionMenu = getSelectionMenu(hasOriginals);
     $: addMenu = getAddMenu($hasCamera);
     $: exportMenu = getDocumentExportMenu(nbSelected, document);
-    $: bottomItems = getBottomItems(nbSelected, hasOriginals, $hasCamera, exportMenu);
+    $: bottomItems = getBottomItems(nbSelected, hasOriginals, exportMenu);
 
     function showExportMenu(event: EventData) {
         showMenu({ anchor: event.object instanceof View ? event.object : null, items: exportMenu });
@@ -600,7 +599,8 @@
         subtitle={nbSelected === 0 ? subtitle : null}
         title={nbSelected > 0 ? lcp('selected', nbSelected) : title}
         titleAlignment="leading"
-        ios:translucent={true}>
+        ios:translucent={true}
+        on:titleTap={() => nbSelected === 0 && renameDocument()}>
         {#if __ANDROID__}
             <navigationButton {...{ 'android.systemIcon': nbSelected > 0 ? 'ic_menu_close_clear_cancel' : 'ic_menu_back' }} on:tap={nbSelected > 0 ? unselectAll : onGoBack} />
         {/if}
@@ -613,9 +613,18 @@
                 <appBarItem icon={appIcon('more')} menu={selectionMenu} />
             {/if}
         {:else}
-            <appBarItem icon={appIcon(favorite ? 'favorite_on' : 'favorite_off')} ios.position="right" text={lc('toggle_favorite')} on:tap={toggleFavorite} />
-            <appBarItem icon={appIcon('add')} ios.position="right" menu={addMenu} text={lc('add')} />
-            <appBarItem icon={appIcon('more')} ios.position="right" menu={documentMenu} />
+            <!-- the items are added in the order they are made: a new one would come after the others, all of them are made again -->
+            {#key $isLandscape}
+                {#if __IOS__ && !$isLandscape}
+                    <!-- the large title is not tappable: the small one is (it needs the room of the button) -->
+                    <appBarItem hideWhenTitleCollapsed={true} icon={appIcon('rename')} ios.position="right" text={lc('rename')} on:tap={renameDocument} />
+                {/if}
+                <appBarItem icon={appIcon(favorite ? 'favorite_on' : 'favorite_off')} ios.position="right" text={lc('toggle_favorite')} on:tap={toggleFavorite} />
+                {#if __ANDROID__}
+                    <appBarItem icon={appIcon('add')} menu={addMenu} text={lc('add')} />
+                {/if}
+                <appBarItem icon={appIcon('more')} ios.position="right" menu={documentMenu} />
+            {/key}
         {/if}
     </appBar>
     <gridlayout class="pageContent" rows="auto,auto,*">
