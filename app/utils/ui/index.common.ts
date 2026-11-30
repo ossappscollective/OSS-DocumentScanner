@@ -21,7 +21,7 @@ import { showError } from '@shared/utils/showError';
 import { appIcon } from '~/utils/appIcons';
 import { goBack, navigate, showModal } from '@shared/utils/svelte/ui';
 import { hideLoading, showLoading, showSliderPopover, showSnack, updateLoadingProgress } from '@shared/utils/ui';
-import dayjs, { Dayjs } from 'dayjs';
+import type { Dayjs } from 'dayjs';
 import { filesize } from 'filesize';
 import {
     CropResult,
@@ -2013,7 +2013,7 @@ export async function importImageFromCamera({
 
             let tempPictureUri;
             const context = Utils.android.getApplicationContext();
-            const picturePath = context.getExternalFilesDir(null).getAbsolutePath() + SEPARATOR + 'NSIMG_' + dayjs().format('MM_DD_YYYY') + '.jpg';
+            const picturePath = context.getExternalFilesDir(null).getAbsolutePath() + SEPARATOR + 'NSIMG_' + Date.now() + '.jpg';
             const nativeFile = new java.io.File(picturePath);
 
             if (SDK_VERSION >= 21) {
@@ -2105,7 +2105,7 @@ export async function getOCRFromCamera({ inverseUseSystemCamera = false }: { inv
 
             let tempPictureUri;
             const context = Utils.android.getApplicationContext();
-            const picturePath = context.getExternalFilesDir(null).getAbsolutePath() + SEPARATOR + 'NSIMG_' + dayjs().format('MM_DD_YYYY') + '.jpg';
+            const picturePath = context.getExternalFilesDir(null).getAbsolutePath() + SEPARATOR + 'NSIMG_' + Date.now() + '.jpg';
             const nativeFile = new java.io.File(picturePath);
 
             if (SDK_VERSION >= 21) {
