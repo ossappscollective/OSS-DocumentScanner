@@ -203,6 +203,7 @@
     "download": "pobierz",
     "downloaded_models": "pobrane modele",
     "downloading": "pobieranie (%1$s%%)…",
+    "downloading_remaining": "pobieranie (%1$s%%), pozostało %2$s…",
     "draw_ocr_overlay": "narysuj nakładkę OCR",
     "draw_ocr_text": "przezroczysty tekst OCR w formacie PDF",
     "edit": "edytuj",
