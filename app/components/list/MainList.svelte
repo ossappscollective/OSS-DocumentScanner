@@ -1331,13 +1331,16 @@
         {#if (__ANDROID__ && selecting) || modal || (__ANDROID__ && canGoBack)}
             <navigationButton {...{ 'android.systemIcon': selecting ? 'ic_menu_close_clear_cancel' : 'ic_menu_back' }} on:tap={selecting ? unselectAll : actionBarOnGoBack} />
         {/if}
-        {#each appBarItems as { key, onTap, ...props } (key)}
-            {#if onTap}
-                <appBarItem {...props} on:tap={onTap} />
-            {:else}
-                <appBarItem {...props} />
-            {/if}
-        {/each}
+        <!-- the items are added in the order they are made: all of them are made again when the selection starts, or the new ones come in reverse order -->
+        {#key selecting}
+            {#each appBarItems as { key, onTap, ...props } (key)}
+                {#if onTap}
+                    <appBarItem {...props} on:tap={onTap} />
+                {:else}
+                    <appBarItem {...props} />
+                {/if}
+            {/each}
+        {/key}
     </appBar>
     <gridlayout class="pageContent" rows="auto,auto,*">
         <slot name="abovecollectionview" />
