@@ -72,7 +72,7 @@
 <script lang="ts">
     /* eslint-disable svelte/infinite-reactive-loop -- reactive statements only build menus whose closures update nbSelected, never run in them */
     // technique for only specific properties to get updated on store change
-    $: ({ colorBackground, colorError, colorOnBackground, colorOnPrimaryContainer, colorPrimaryContainer } = $colors);
+    $: ({ colorBackground, colorError, colorOnBackground, colorOnPrimaryContainer, colorPrimary, colorPrimaryContainer } = $colors);
 
     export let document: OCRDocument;
     export let transitionOnBack = true;
@@ -175,7 +175,7 @@
             { text: lc('export'), icon: appIcon('export'), menu: exportItems },
             { spacer: true },
             { text: lc('add'), icon: appIcon('add'), menu: getAddMenu(false) },
-            { text: lc('add_from_camera'), icon: appIcon('camera'), prominent: true, onTap: () => addPages() }
+            { text: lc('add_from_camera'), icon: appIcon('camera'), prominent: true, color: colorPrimary, onTap: () => addPages() }
         ];
     }
     $: documentMenu = getDocumentMenu(hasOriginals);
@@ -616,8 +616,8 @@
             <!-- the items are added in the order they are made: a new one would come after the others, all of them are made again -->
             {#key $isLandscape}
                 {#if __IOS__ && !$isLandscape}
-                    <!-- a large title is not tappable: landscape has a small one, tapped to rename -->
-                    <appBarItem icon={appIcon('rename')} ios.position="right" text={lc('rename')} on:tap={renameDocument} />
+                    <!-- the large title is not tappable: the small one is (it needs the room of the button) -->
+                    <appBarItem hideWhenTitleCollapsed={true} icon={appIcon('rename')} ios.position="right" text={lc('rename')} on:tap={renameDocument} />
                 {/if}
                 <appBarItem icon={appIcon(favorite ? 'favorite_on' : 'favorite_off')} ios.position="right" text={lc('toggle_favorite')} on:tap={toggleFavorite} />
                 {#if __ANDROID__}
