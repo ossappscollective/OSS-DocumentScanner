@@ -781,7 +781,14 @@
         }
         const share = exportable ? { text: lc('export'), icon: appIcon('export'), color: accent.accent, menu: getDocumentExportMenu(doc) } : null;
         // iOS: the main action is a prominent button at the right of the toolbar. Android: no toolbar, the buttons at the right of the page
-        return __IOS__ ? [...(share ? [share] : []), ...(!pkpass ? [{ spacer: true }, { text: lc('edit'), prominent: true, color: accent.accent, onTap: openEdit }] : [])] : [];
+        return __IOS__
+            ? [
+                  ...(share ? [share] : []),
+                  ...(!pkpass
+                      ? [{ spacer: true }, { text: lc('add'), icon: appIcon('add'), color: accent.accent, menu: addMenu }, { text: lc('edit'), prominent: true, color: accent.accent, onTap: openEdit }]
+                      : [])
+              ]
+            : [];
     }
     async function showReorderPages() {
         try {
@@ -988,8 +995,13 @@
                     <!-- landscape: the buttons of the page are in the bar, the main one on the left of the others -->
                     <appBarItem ios.position="right" prominent={true} text={lc('edit')} on:tap={openEdit} />
                 {/if}
+                {#if __IOS__ && !$isLandscape && !isPKPassDocument}
+                    <!-- a large title is not tappable -->
+                    <appBarItem icon={appIcon('rename')} ios.position="right" text={lc('edit')} on:tap={() => openEdit(true)} />
+                {/if}
                 <appBarItem icon={appIcon(document.favorite === 1 ? 'favorite_on' : 'favorite_off')} ios.position="right" text={lc('toggle_favorite')} on:tap={toggleFavorite} />
-                {#if !isPKPassDocument}
+                <!-- iOS portrait: the add button is in the bottom toolbar next to edit -->
+                {#if !isPKPassDocument && (__ANDROID__ || $isLandscape)}
                     <appBarItem icon={appIcon('add')} ios.position="right" menu={addMenu} text={lc('add')} />
                 {/if}
                 {#if __IOS__ && isPKPassDocument && passLogo}

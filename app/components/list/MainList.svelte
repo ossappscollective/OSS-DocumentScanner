@@ -1198,6 +1198,11 @@
         : __IOS__ && !isTrash && !onlyForImport
           ? [
                 { search: true },
+                ...(plusMenu.length > 1
+                    ? [{ text: lc('add'), icon: appIcon('add'), menu: plusMenu }]
+                    : plusMenu.length === 1
+                      ? [{ text: lc('add'), icon: appIcon('add'), onTap: secondaryActions[0].onTap }]
+                      : []),
                 ...(primaryAction ? [{ text: primaryAction.text, icon: appIcon(primaryAction.icon), prominent: true, color: folderAccent?.accent ?? colorPrimary, onTap: primaryAction.onTap }] : [])
             ]
           : [];
@@ -1235,18 +1240,12 @@
         appBarItems = [];
     } else if (folder) {
         appBarItems = [
-            ...(__IOS__ && plusMenu.length > 1 ? [{ key: 'add', icon: appIcon('add'), ...iosRight, menu: plusMenu, text: lc('add') }] : []),
             { key: 'new_folder', icon: appIcon('new_folder'), ...iosRight, text: lc('new_folder'), onTap: createFolder },
             { key: 'color', icon: appIcon('color'), ...iosRight, text: lc('color'), onTap: setFolderColor }
         ];
     } else if (__IOS__) {
         appBarItems = [
             ...(syncEnabled ? [{ key: 'sync', icon: appIcon('sync'), ...iosRight, text: lc('sync'), onTap: syncDocuments }] : []),
-            ...(plusMenu.length > 1
-                ? [{ key: 'add', icon: appIcon('add'), ...iosRight, menu: plusMenu, text: lc('add') }]
-                : plusMenu.length === 1
-                  ? [{ key: 'add', icon: appIcon('add'), ...iosRight, text: lc('add'), onTap: secondaryActions[0].onTap }]
-                  : []),
             { key: 'preferences', icon: appIcon('settings'), ...iosRight, text: lc('preferences'), onTap: openPreferences },
             { key: 'more', icon: appIcon('more'), ...iosRight, menu: iosMenu }
         ];
