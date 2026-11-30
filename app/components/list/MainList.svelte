@@ -1009,7 +1009,6 @@
         contextMenuItems.set(view, event.bindingContext);
     }
 
-    const hasExportMenu = __IOS__ && !CARD_APP;
     function getSelectionToolbarOptions(withRename = nbSelected === 1) {
         if (isTrash) {
             return [
@@ -1020,13 +1019,13 @@
         }
         // Main actions that appear in the toolbar (configurable, default 4)
         return [
-            // iOS: one export menu button gives all the PDF and images actions
-            ...(hasExportMenu
-                ? [{ icon: 'mdi-export', id: 'export', name: lc('export') }]
-                : [
+            // one export menu gives all the PDF and images actions, like in the document view
+            ...(CARD_APP
+                ? [
                       { icon: 'mdi-file-pdf-box', id: 'pdf', name: lc('export_pdf') },
                       { icon: 'mdi-share-variant', id: 'share', name: lc('share_images') }
-                  ]),
+                  ]
+                : [{ icon: 'mdi-export', id: 'export', name: lc('export') }]),
             { icon: 'mdi-auto-fix', id: 'transform', name: lc('transform_images') },
             { icon: 'mdi-image-size-select-small', id: 'recompress_images', name: lc('recompress_images') },
             { icon: 'mdi-text-recognition', id: 'ocr', name: lc('ocr_document') },
@@ -1173,7 +1172,7 @@
         if (isTrash) {
             return ['select_all', 'restore', 'delete_permanently'];
         }
-        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : hasExportMenu ? ['export', 'delete'] : ['pdf', 'share', 'delete'];
+        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : ['export', 'delete'];
     }
     function splitSelectionOptions(options: OptionType[]) {
         const toolbarIds = getSelectionActionIds();
@@ -1189,23 +1188,19 @@
     // the export menu of the selected documents: they are fetched asynchronously, a folder expands to its documents
     let selectionExportMenu: MenuItem[] = [];
     let selectionExportMenuRequest = 0;
-    const updateSelectionExportMenu = tryCatchFunction(async () => {
+    const updateSelectionExportMenu = tryCatchFunction(async (count: number) => {
         const request = ++selectionExportMenuRequest;
         // the menu of the previous selection must not export the wrong documents while this one loads
         selectionExportMenu = [];
+        if (CARD_APP || isTrash || !count) {
+            return;
+        }
         const [pages, document, docs] = await getSelectedPagesAndPossibleSingleDocument();
         if (request === selectionExportMenuRequest) {
             selectionExportMenu = getExportMenu({ pages, document, documents: docs });
         }
     });
-    $: if (hasExportMenu && !isTrash) {
-        if (nbSelected > 0) {
-            updateSelectionExportMenu();
-        } else {
-            selectionExportMenuRequest++;
-            selectionExportMenu = [];
-        }
-    }
+    $: updateSelectionExportMenu(nbSelected);
     function getSelectionBottomItems({ main, more }: { main: OptionType[]; more: OptionType[] }, exportMenu: MenuItem[]) {
         if (__ANDROID__) {
             return [];
@@ -1266,7 +1261,12 @@
         appBarItems = __IOS__
             ? [{ key: 'cancel', ...iosRight, prominent: true, text: lc('cancel'), onTap: unselectAll }]
             : [
-                  ...selectionOptions.main.map((option) => ({ key: option.id, icon: appIcon(option.id), text: option.name, onTap: () => onSelectionAction(option) })),
+                  ...selectionOptions.main.map((option) => ({
+                      key: option.id,
+                      icon: appIcon(option.id),
+                      text: option.name,
+                      ...(option.id === 'export' ? { menu: selectionExportMenu } : { onTap: () => onSelectionAction(option) })
+                  })),
                   ...(selectionMoreMenu.length ? [{ key: 'selection_more', icon: appIcon('more'), menu: selectionMoreMenu }] : [])
               ];
     } else if (isTrash) {
