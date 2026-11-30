@@ -1026,15 +1026,15 @@
                       { icon: 'mdi-share-variant', id: 'share', name: lc('share_images') }
                   ]
                 : [{ icon: 'mdi-export', id: 'export', name: lc('export') }]),
-            { icon: 'mdi-auto-fix', id: 'transform', name: lc('transform_images') },
-            { icon: 'mdi-image-size-select-small', id: 'recompress_images', name: lc('recompress_images') },
-            { icon: 'mdi-text-recognition', id: 'ocr', name: lc('ocr_document') },
             { id: 'select_all', name: lc('select_all'), icon: 'mdi-select-all' },
+            { icon: 'mdi-text-recognition', id: 'ocr', name: lc('ocr_document') },
             { color: colorError, icon: 'mdi-delete', id: 'delete', name: lc('delete') },
             ...(withRename ? [{ icon: 'mdi-rename', id: 'rename', name: lc('rename') }] : []),
             { icon: 'mdi-star', id: 'favorite', name: lc('toggle_favorite') },
             { icon: 'mdi-folder-swap', id: 'move_folder', name: lc('move_folder') },
             { icon: 'mdi-fullscreen', id: 'fullscreen', name: lc('show_fullscreen_images') },
+            { icon: 'mdi-auto-fix', id: 'transform', name: lc('transform_images') },
+            { icon: 'mdi-image-size-select-small', id: 'recompress_images', name: lc('recompress_images') },
             { icon: 'mdi-image-remove', id: 'delete_originals', name: lc('delete_original_images') }
         ];
     }
@@ -1172,7 +1172,7 @@
         if (isTrash) {
             return ['select_all', 'restore', 'delete_permanently'];
         }
-        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : ['export', 'delete'];
+        return CARD_APP ? (__IOS__ ? ['share', 'favorite', 'move_folder', 'delete'] : ['favorite', 'move_folder', 'delete']) : __IOS__ ? ['export', 'ocr', 'delete'] : ['export', 'delete'];
     }
     function splitSelectionOptions(options: OptionType[]) {
         const toolbarIds = getSelectionActionIds();
@@ -1205,23 +1205,15 @@
         if (__ANDROID__) {
             return [];
         }
-        const items: any[] = main.flatMap((option) => [
+        const toolbarItem = (option: OptionType): any[] => [
             { spacer: true },
             option.id === 'export'
                 ? { text: option.name, icon: appIcon(option.id), menu: exportMenu }
                 : { text: option.name, icon: appIcon(option.id), color: option.color, onTap: () => onSelectionAction(option) }
-        ]);
-        if (more.length) {
-            items.push(
-                { spacer: true },
-                {
-                    text: lc('more_options'),
-                    icon: appIcon('more'),
-                    menu: optionsToMenuItems(more, onSelectionAction)
-                }
-            );
-        }
-        return items.concat({ spacer: true });
+        ];
+        // like the document view: export, ocr, more, delete
+        const moreItems = more.length ? [{ spacer: true }, { text: lc('more_options'), icon: appIcon('more'), menu: optionsToMenuItems(more, onSelectionAction) }] : [];
+        return [...main.filter((option) => option.id !== 'delete').flatMap(toolbarItem), ...moreItems, ...main.filter((option) => option.id === 'delete').flatMap(toolbarItem), { spacer: true }];
     }
     $: bottomItems = selecting
         ? getSelectionBottomItems(selectionOptions, selectionExportMenu)
