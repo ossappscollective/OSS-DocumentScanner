@@ -43,17 +43,11 @@
             startDragging(row, event);
         }
     }
-    function onItemReordered(event) {
-        if (event.index !== event.data.targetIndex) {
-            const [moved] = rows.splice(event.index, 1);
-            rows.splice(event.data.targetIndex, 0, moved);
-        }
-    }
 </script>
 
 <gesturerootview bind:this={rootView} padding="0 0 {$windowInset.bottom} 0" rows="auto,*">
     <SheetHeader doneText={lc('save')} onCancel={() => close()} onDone={save} title={lc('reorder_pages')} />
-    <collectionview bind:this={collectionView} items={rows} reorderEnabled={true} row={1} rowHeight={72} on:itemReordered={onItemReordered}>
+    <collectionview bind:this={collectionView} items={rows} reorderEnabled={true} row={1} rowHeight={72}>
         <Template let:item>
             <gridlayout backgroundColor={colorSurfaceContainerLow} columns="auto,*,auto" height={72} padding="0 0 0 16" on:longPress={(event) => startDragging(item, event)}>
                 <RotableImageView
