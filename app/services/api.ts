@@ -4,7 +4,6 @@ import { connectionType, getConnectionType, startMonitoring, stopMonitoring } fr
 import { EventData, Observable } from '@nativescript/core/data/observable';
 import { HTTPError, NoNetworkError, wrapNativeHttpException } from '@akylas/nativescript-app-utils/error';
 import { logRequestAsCurl } from '@shared/utils/curlify';
-import { toFriendlyError } from '~/utils/errorMessages';
 
 export type HTTPSOptions = https.HttpsRequestOptions;
 export type { Headers } from '@nativescript-community/https';
@@ -235,37 +234,24 @@ export async function handleRequestResponseError<U = any>(response: https.HttpsR
                 } catch (__) {}
             }
         }
-        const isJSON = content !== null && (typeof content === 'object' || Array.isArray(content));
+        const isJSON = content !== null && typeof content === 'object';
         if (isJSON) {
             let jsonReturn: any = content;
             if (Array.isArray(jsonReturn)) {
                 jsonReturn = jsonReturn[0];
             }
-            const rawErr = jsonReturn?.error_description || jsonReturn?.form || jsonReturn?.message || jsonReturn?.error || '';
-            const resolvedStatus = typeof jsonReturn?.error?.code === 'number' ? jsonReturn.error.code : statusCode;
-            const friendly = toFriendlyError(
-                { statusCode: resolvedStatus, message: typeof rawErr === 'string' ? rawErr : JSON.stringify(rawErr), requestParams: httpOptions },
-                resolvedStatus,
-                { url: httpOptions?.url, method: httpOptions?.method }
-            );
+            const error = jsonReturn?.error_description || jsonReturn?.error || JSON.stringify(jsonReturn);
             throw new HTTPError({
-                statusCode: resolvedStatus,
-                title: friendly.title,
-                message: friendly.message,
+                statusCode: error?.code || statusCode,
+                message: error?.error_description || error?.form || error?.message || error?.error || error,
                 requestParams: httpOptions
             });
         } else {
             const rawStr = content != null ? String(content) : '';
             const match = /<title>(.*)\n*<\/title>/i.exec(rawStr);
-            const friendly = toFriendlyError(
-                { statusCode, message: match ? match[1] : rawStr, requestParams: httpOptions },
-                statusCode,
-                { url: httpOptions?.url, method: httpOptions?.method }
-            );
             throw new HTTPError({
                 statusCode,
-                title: friendly.title,
-                message: friendly.message,
+                message: match ? match[1] : rawStr,
                 requestParams: httpOptions
             });
         }

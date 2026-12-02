@@ -2,7 +2,7 @@ import { HTTPError } from '@akylas/nativescript-app-utils/error';
 import { parseRawXML } from './tools/dav';
 import { Response, ResponseDataDetailed, WebDAVClientContext } from './types';
 import { RequestResponse } from '~/services/api';
-import { toFriendlyError } from '~/utils/errorMessages';
+import { toWebdavError } from './errorMessages';
 
 export async function createErrorFromResponse(response: RequestResponse, requestParams, prefix: string = '') {
     let rawErrorText = '';
@@ -16,18 +16,18 @@ export async function createErrorFromResponse(response: RequestResponse, request
         if (!rawErrorText) {
             rawErrorText = serverResponse || '';
         }
-    } catch (_e) {
+    } catch {
         // ignore XML parse errors on empty or non-XML responses
     }
-    const friendly = toFriendlyError(
+    const webdavError = toWebdavError(
         { statusCode: response.statusCode, message: rawErrorText, requestParams },
         response.statusCode,
         { url: requestParams?.url, method: requestParams?.method }
     );
     return new HTTPError({
         statusCode: response.statusCode,
-        title: friendly.title,
-        message: prefix ? `${prefix}: ${friendly.message}` : friendly.message,
+        title: webdavError.title,
+        message: prefix ? `${prefix}: ${webdavError.message}` : webdavError.message,
         requestParams
     });
 }
