@@ -31,7 +31,7 @@ function getParser(): XMLParser {
 function getPropertyOfType(obj: object, prop: string, type: PropertyType = PropertyType.Original): any {
     const val = nestedProp.get(obj, prop);
     if (type === 'array') {
-        if (val === undefined || val === null) {
+        if (!val) {
             return [];
         }
         return Array.isArray(val) ? val : [val];

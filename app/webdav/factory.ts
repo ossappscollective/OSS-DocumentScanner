@@ -16,7 +16,7 @@ import { prepareRequestOptions, request } from './request';
 import { handleResponseCode, processResponsePayload } from './response';
 import { parseXML, prepareFileFromProps } from './tools/dav';
 import { fromBase64 } from './tools/encode';
-import { encodePath, join, normalisePath } from './tools/path';
+import { encodePath, ensureCollectionPath, join, normalisePath } from './tools/path';
 import { normaliseHREF } from './tools/url';
 import {
     AuthType,
@@ -113,10 +113,7 @@ export class WebDAVClient {
     exists = (path: string, options?: WebDAVMethodOptions) => exists(this.context, path, options);
     async getDirectoryContents(remotePath: string, options: GetDirectoryContentsOptions = {}) {
         const context = this.context;
-        let _remotePath = remotePath.startsWith('http') ? remotePath : join(context.remoteURL, encodePath(remotePath));
-        if (!_remotePath.endsWith(SEPARATOR)) {
-            _remotePath += SEPARATOR;
-        }
+        const _remotePath = ensureCollectionPath(remotePath.startsWith('http') ? remotePath : join(context.remoteURL, encodePath(remotePath)));
         const requestOptions = prepareRequestOptions(
             {
                 url: _remotePath,

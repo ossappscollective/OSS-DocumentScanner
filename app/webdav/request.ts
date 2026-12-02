@@ -16,46 +16,19 @@ export function prepareRequestOptions(requestOptions: RequestOptions | RequestOp
     return finalOptions;
 }
 
-const TRANSIENT_STATUS_CODES = new Set([408, 423, 429, 500, 502, 503, 504]);
+const TRANSIENT_STATUS_CODES = new Set([408, 423, 429, 502, 503, 504]);
 const MAX_WEBDAV_RETRIES = 3;
 
-function isTransientWebdavError(err: any): boolean {
-    if (!err) return false;
-    if (typeof err.statusCode === 'number' && TRANSIENT_STATUS_CODES.has(err.statusCode)) {
-        return true;
-    }
-    const msg = String(err.message || err).toLowerCase();
-    return (
-        msg.includes('timeout') ||
-        msg.includes('timed out') ||
-        msg.includes('econnreset') ||
-        msg.includes('eai_again') ||
-        msg.includes('socket hang up') ||
-        msg.includes('network error') ||
-        msg.includes('connection abort')
-    );
-}
-
 async function requestWithRetry<T = any>(requestOptions: RequestOptionsWithState, maxRetries = MAX_WEBDAV_RETRIES) {
-    let lastError: any;
     for (let attempt = 0; attempt < maxRetries; attempt++) {
-        try {
-            const response = await request<T>({ ...requestOptions });
-            if (attempt < maxRetries - 1 && TRANSIENT_STATUS_CODES.has(response?.statusCode)) {
-                await new Promise((r) => setTimeout(r, 400 * Math.pow(2, attempt)));
-                continue;
-            }
-            return response;
-        } catch (err) {
-            lastError = err;
-            if (attempt < maxRetries - 1 && isTransientWebdavError(err)) {
-                await new Promise((r) => setTimeout(r, 400 * Math.pow(2, attempt)));
-                continue;
-            }
-            throw err;
+        const response = await request<T>({ ...requestOptions });
+        if (attempt < maxRetries - 1 && TRANSIENT_STATUS_CODES.has(response?.statusCode)) {
+            await new Promise((resolve) => setTimeout(resolve, 400 * Math.pow(2, attempt)));
+            continue;
         }
+        return response;
     }
-    throw lastError;
+    return request<T>({ ...requestOptions });
 }
 
 async function webdavRequest<T = any>(requestOptions: RequestOptionsWithState) {

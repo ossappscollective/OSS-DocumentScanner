@@ -64,6 +64,10 @@ export function makePathAbsolute(pathStr: string): string {
     return pathStr.startsWith(SEPARATOR) ? pathStr : SEPARATOR + pathStr;
 }
 
+export function ensureCollectionPath(pathStr: string): string {
+    return pathStr.endsWith(SEPARATOR) ? pathStr : pathStr + SEPARATOR;
+}
+
 export function normalisePath(normalisedPath: string): string {
     // let normalisedPath = makePathAbsolute(pathStr);
     if (/^.+\/$/.test(normalisedPath)) {

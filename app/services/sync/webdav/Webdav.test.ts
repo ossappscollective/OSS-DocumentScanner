@@ -13,27 +13,23 @@ import {
 } from './Webdav';
 
 describe('normalizeWebdavUrl', () => {
-    it('automatically appends /seafdav for seafile hosts without a path', () => {
-        expect(normalizeWebdavUrl('seafile.example.com')).toBe('https://seafile.example.com/seafdav');
-        expect(normalizeWebdavUrl('https://seafile.example.com/')).toBe('https://seafile.example.com/seafdav');
+    it('prepends https:// when scheme is omitted and strips trailing slashes', () => {
+        expect(normalizeWebdavUrl('cloud.example.com')).toBe('https://cloud.example.com');
+        expect(normalizeWebdavUrl('https://cloud.example.com/')).toBe('https://cloud.example.com');
+        expect(normalizeWebdavUrl('  http://nas.local:8080/dav///  ')).toBe('http://nas.local:8080/dav');
     });
 
-    it('preserves existing /dav or /seafdav paths and strips trailing slash', () => {
+    it('preserves explicit paths on any WebDAV server', () => {
         expect(normalizeWebdavUrl('https://seafile.example.com/dav/')).toBe('https://seafile.example.com/dav');
-        expect(normalizeWebdavUrl('https://seafile.example.com/dav/0-inbox/')).toBe(
-            'https://seafile.example.com/dav/0-inbox'
-        );
         expect(normalizeWebdavUrl('https://seafile.example.com/seafdav/')).toBe('https://seafile.example.com/seafdav');
-    });
-
-    it('appends /seafdav when forceSeafile=true on a custom domain', () => {
-        expect(normalizeWebdavUrl('cloud.example.edu', true)).toBe('https://cloud.example.edu/seafdav');
-    });
-
-    it('preserves non-seafile custom WebDAV paths', () => {
         expect(normalizeWebdavUrl('https://nextcloud.example.com/remote.php/dav/files/user/')).toBe(
             'https://nextcloud.example.com/remote.php/dav/files/user'
         );
+    });
+
+    it('returns empty string for blank input', () => {
+        expect(normalizeWebdavUrl('')).toBe('');
+        expect(normalizeWebdavUrl('   ')).toBe('');
     });
 });
 

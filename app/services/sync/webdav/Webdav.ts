@@ -12,10 +12,9 @@ export interface WebdavSyncOptions {
 }
 
 /**
- * Normalizes a WebDAV URL. If the host looks like a Seafile server
- * or `forceSeafile` is true and no path is given, `/seafdav` is appended automatically.
+ * Normalizes a WebDAV URL (adds default https:// scheme if missing and strips trailing slashes).
  */
-export function normalizeWebdavUrl(rawUrl: string, forceSeafile = false): string {
+export function normalizeWebdavUrl(rawUrl: string): string {
     if (!rawUrl || !rawUrl.trim()) {
         return '';
     }
@@ -23,22 +22,7 @@ export function normalizeWebdavUrl(rawUrl: string, forceSeafile = false): string
     if (!/^https?:\/\//i.test(url)) {
         url = 'https://' + url;
     }
-    // Strip trailing slashes for consistent path joining
-    url = url.replace(/\/+$/, '');
-
-    try {
-        const withoutProto = url.replace(/^https?:\/\//i, '');
-        const slashIdx = withoutProto.indexOf('/');
-        const host = (slashIdx === -1 ? withoutProto : withoutProto.slice(0, slashIdx)).toLowerCase();
-        const pathPart = slashIdx === -1 ? '' : withoutProto.slice(slashIdx);
-
-        if ((forceSeafile || host.includes('seafile')) && (!pathPart || pathPart === '/')) {
-            url = `${url}/seafdav`;
-        }
-    } catch (_e) {
-        // keep normalized url
-    }
-    return url;
+    return url.replace(/\/+$/, '');
 }
 
 export function normalizeRemoteFolder(folder?: string): string {
@@ -56,44 +40,19 @@ export function createWebdavClientFromConfig(options: Partial<WebdavSyncOptions>
     const { authType: rawAuthType, headers, password, remoteURL, token, username, ...otherConfig } = options;
     const normalizedURL = normalizeWebdavUrl(remoteURL || '');
     const authType = rawAuthType || AuthType.Password;
-    const oauthToken =
-        typeof token === 'string'
-            ? token
-                ? { access_token: token, token_type: 'Bearer' }
-                : undefined
-            : token;
+    const oauthToken = token ? (typeof token === 'string' ? { access_token: token, token_type: 'Bearer' } : token) : undefined;
 
-    // If fresh credentials (password or token) are explicitly provided, build fresh auth headers
-    if ((authType === AuthType.Password && password) || (authType === AuthType.Token && oauthToken)) {
-        return createClient(normalizedURL, {
-            ...otherConfig,
-            username,
-            password,
-            authType,
-            token: oauthToken,
-            headers: headers ? { ...headers } : undefined
-        });
-    }
-
-    // If saved Authorization header is already present (e.g. from createWebdavConfig), reuse it
-    // without letting setupAuth overwrite it (especially for Password/Token auth where raw secrets are omitted or string-typed)
-    if (headers?.Authorization && authType !== AuthType.Digest) {
-        return createClient(normalizedURL, {
-            ...otherConfig,
-            headers: { ...headers },
-            authType: AuthType.None,
-            username
-        });
-    }
-
-    return createClient(normalizedURL, {
+    const hasFreshCredentials = (authType === AuthType.Password && !!password) || (authType === AuthType.Token && !!oauthToken);
+    // Reuse saved Authorization header when raw secrets are omitted so setupAuth does not overwrite it
+    const reuseSavedAuthHeader = !hasFreshCredentials && !!headers?.Authorization && authType !== AuthType.Digest;
+    const clientOptions = {
         ...otherConfig,
-        headers: headers ? { ...headers } : undefined,
-        authType: authType === AuthType.Password && !password ? AuthType.None : authType,
         username,
-        password,
-        token: oauthToken
-    });
+        headers: headers ? { ...headers } : undefined,
+        authType: reuseSavedAuthHeader || (authType === AuthType.Password && !password) ? AuthType.None : authType,
+        ...(reuseSavedAuthHeader ? {} : { password, token: oauthToken })
+    };
+    return createClient(normalizedURL, clientOptions);
 }
 
 export async function testWebdavConnection({ authType = null, headers, password, remoteFolder, remoteURL, token, username }: Partial<WebdavSyncOptions>): Promise<boolean> {
