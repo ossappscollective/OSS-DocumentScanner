@@ -58,7 +58,6 @@ export function getFileNameForDocument(
                 customText,
                 pageCount,
                 documentName: document.name,
-                appendCustomTextIfMissingPlaceholder: false,
                 ...extraOptions
             });
         }

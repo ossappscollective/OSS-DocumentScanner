@@ -1,112 +1,81 @@
 import { describe, expect, it } from 'vitest';
 import {
     DEFAULT_NAMING_TEMPLATES,
+    NAMING_PLACEHOLDERS,
     addOrUpdateNamingTemplate,
-    containsTextSegment,
     deleteNamingTemplate,
     formatNamingTemplate,
-    getNamingTemplates
+    getNamingTemplates,
+    hasTemplateTokensOrPlaceholders
 } from './namingTemplates';
+
+describe('hasTemplateTokensOrPlaceholders', () => {
+    it('returns true only when braces placeholders are present', () => {
+        expect(hasTemplateTokensOrPlaceholders('{YYYY-MM-DD}.{freetext}')).toBe(true);
+        expect(hasTemplateTokensOrPlaceholders('Invoice_{nr}')).toBe(true);
+        expect(hasTemplateTokensOrPlaceholders('YYYY-MM-DD_SCAN_HH-mm')).toBe(false);
+        expect(hasTemplateTokensOrPlaceholders('L LTS')).toBe(false);
+        expect(hasTemplateTokensOrPlaceholders('')).toBe(false);
+    });
+});
 
 describe('formatNamingTemplate', () => {
     // 2026-11-18T12:40:05.000Z in UTC
     const sampleTimestamp = Date.UTC(2026, 10, 18, 12, 40, 5);
 
-    it('formats YY-MM-DD_SCAN_HH-mm without corrupting literal SCAN', () => {
-        const result = formatNamingTemplate('YY-MM-DD_SCAN_HH-mm', { date: sampleTimestamp });
-        expect(result).toBe('26-11-18_SCAN_12-40');
+    it('formats {YYYY-MM-DD}.{freetext}.{HH-mm} and cleans spaces', () => {
+        expect(
+            formatNamingTemplate('{YYYY-MM-DD}.{freetext}.{HH-mm}', {
+                date: sampleTimestamp,
+                customText: 'Mathe Klausur'
+            })
+        ).toBe('2026-11-18.Mathe_Klausur.12-40');
     });
 
-    it('supports YY-MM-DD_SCAN_HH-mmFrei text directly as requested by user', () => {
-        const result = formatNamingTemplate('YY-MM-DD_SCAN_HH-mmFrei text', { date: sampleTimestamp });
-        expect(result).toBe('26-11-18_SCAN_12-40Frei_text');
-    });
-
-    it('supports dot-separated YYYY-MM-DD.Freetext.HH-mm with both unbraced Freetext/Freitext and literal text', () => {
+    it('preserves literal text like SCAN outside braces', () => {
         expect(
-            formatNamingTemplate('YYYY-MM-DD.Freetext.HH-mm', {
-                date: sampleTimestamp,
-                customText: 'Rechnung'
-            })
-        ).toBe('2026-11-18.Rechnung.12-40');
-
-        expect(
-            formatNamingTemplate('YYYY-MM-DD.{freetext}.HH-mm', {
-                date: sampleTimestamp,
-                customText: 'Mietvertrag'
-            })
-        ).toBe('2026-11-18.Mietvertrag.12-40');
-
-        expect(
-            formatNamingTemplate('YYYY-MM-DD.DirectCustomName.HH-mm', {
+            formatNamingTemplate('{YY-MM-DD}_SCAN_{HH-mm}', {
                 date: sampleTimestamp
             })
-        ).toBe('2026-11-18.DirectCustomName.12-40');
+        ).toBe('26-11-18_SCAN_12-40');
     });
 
-    it('collapses redundant dots when Freitext is empty in YYYY-MM-DD.Freitext.HH-mm', () => {
+    it('collapses redundant separators when {freetext} is empty', () => {
         expect(
-            formatNamingTemplate('YYYY-MM-DD.Freitext.HH-mm', {
+            formatNamingTemplate('{YYYY-MM-DD}.{freetext}.{HH-mm}', {
                 date: sampleTimestamp,
                 customText: ''
             })
         ).toBe('2026-11-18.12-40');
-    });
 
-    it('supports German date tokens (JJJJ-MM-TT) and compact tokens (YYYYMMDD_HHmmss)', () => {
-        expect(formatNamingTemplate('JJJJ-MM-TT.Freitext.HH-mm', { date: sampleTimestamp, customText: 'Test' })).toBe('2026-11-18.Test.12-40');
-        expect(formatNamingTemplate('YYYYMMDD_HHmmss', { date: sampleTimestamp })).toBe('20261118_124005');
-    });
-
-    it('replaces {freitext} placeholder and cleans spaces', () => {
-        const result = formatNamingTemplate('YY-MM-DD_SCAN_HH-mm_{freitext}', {
-            date: sampleTimestamp,
-            customText: 'Mathe Klausur'
-        });
-        expect(result).toBe('26-11-18_SCAN_12-40_Mathe_Klausur');
-    });
-
-    it('collapses redundant underscores when {freitext} is empty', () => {
-        const result = formatNamingTemplate('YYYY-MM-DD_DOC_{freitext}_HH-mm', {
-            date: sampleTimestamp,
-            customText: ''
-        });
-        expect(result).toBe('2026-11-18_DOC_12-40');
-    });
-
-    it('appends customText automatically when pattern has no {freitext} placeholder', () => {
-        const result = formatNamingTemplate('YY-MM-DD_SCAN_HH-mm', {
-            date: sampleTimestamp,
-            customText: 'Laborbericht'
-        });
-        expect(result).toBe('26-11-18_SCAN_12-40_Laborbericht');
-    });
-
-    it('supports {ordner}, {seiten}, and {nr} placeholders', () => {
-        const result = formatNamingTemplate('{ordner}_YYYY-MM-DD_{seiten}p_{nr}', {
-            date: sampleTimestamp,
-            folderName: 'Invoices 2026',
-            pageCount: 4,
-            counter: 7
-        });
-        expect(result).toBe('Invoices_2026_2026-11-18_4p_007');
-    });
-
-    it('supports curly-brace date/time placeholders {YYYY}-{MM}-{DD}_{HH}-{mm}-{ss}', () => {
-        const result = formatNamingTemplate('{YYYY}-{MM}-{DD}_{HH}-{mm}-{ss}', {
-            date: sampleTimestamp
-        });
-        expect(result).toBe('2026-11-18_12-40-05');
-    });
-
-    it('never duplicates freetext when pattern already contains the same freetext segment', () => {
         expect(
-            formatNamingTemplate('YYYY-MM-DD.Rechnung.HH-mm', {
+            formatNamingTemplate('{YYYY-MM-DD}_DOC_{freetext}_{HH-mm}', {
                 date: sampleTimestamp,
-                customText: 'Rechnung'
+                customText: ''
             })
-        ).toBe('2026-11-18.Rechnung.12-40');
-        expect(containsTextSegment('2026-11-18.Mathe_Klausur.12-40', 'Mathe Klausur')).toBe(true);
+        ).toBe('2026-11-18_DOC_12-40');
+    });
+
+    it('supports {folder}, {pages}, {nr}, {name}, and date/time shorthands', () => {
+        expect(
+            formatNamingTemplate('{folder}_{date}_{pages}p_{nr}_{name}', {
+                date: sampleTimestamp,
+                folderName: 'Invoices 2026',
+                pageCount: 4,
+                counter: 7,
+                documentName: 'Receipt'
+            })
+        ).toBe('Invoices_2026_2026-11-18_4p_007_Receipt');
+    });
+
+    it('keeps legacy dayjs formats, timestamp, and iso working when no braces are used', () => {
+        expect(formatNamingTemplate('timestamp', { date: sampleTimestamp })).toBe(String(sampleTimestamp));
+        expect(formatNamingTemplate('iso', { date: sampleTimestamp, clean: false })).toBe('2026-11-18T12:40:05.000Z');
+        expect(formatNamingTemplate('YYYY-MM-DD_HH-mm', { date: sampleTimestamp })).toBe('2026-11-18_12-40');
+    });
+
+    it('only exposes braced placeholders without literal separator entries', () => {
+        expect(NAMING_PLACEHOLDERS.every((entry) => entry.token.startsWith('{') && entry.token.endsWith('}'))).toBe(true);
     });
 });
 
@@ -114,25 +83,25 @@ describe('NamingTemplates CRUD', () => {
     it('returns default templates initially', () => {
         const templates = getNamingTemplates();
         expect(templates.length).toBe(DEFAULT_NAMING_TEMPLATES.length);
-        expect(templates[0].pattern).toBe('YYYY-MM-DD.{freetext}.HH-mm');
+        expect(templates[0].pattern).toBe('{YYYY-MM-DD}.{freetext}.{HH-mm}');
     });
 
     it('adds, updates, and deletes custom naming templates', () => {
         const afterAdd = addOrUpdateNamingTemplate({
             id: 'custom_work',
             name: 'Work Lecture',
-            pattern: 'YY-MM-DD_WORK_HH-mm_{freitext}'
+            pattern: '{YY-MM-DD}_WORK_{HH-mm}_{freetext}'
         });
-        expect(afterAdd.some((t) => t.id === 'custom_work')).toBe(true);
+        expect(afterAdd.some((tpl) => tpl.id === 'custom_work')).toBe(true);
 
         const afterUpdate = addOrUpdateNamingTemplate({
             id: 'custom_work',
             name: 'Work Seminar',
-            pattern: 'YYYY-MM-DD_Seminar_{freitext}'
+            pattern: '{YYYY-MM-DD}_Seminar_{freetext}'
         });
-        expect(afterUpdate.find((t) => t.id === 'custom_work')?.name).toBe('Work Seminar');
+        expect(afterUpdate.find((tpl) => tpl.id === 'custom_work')?.name).toBe('Work Seminar');
 
         const afterDelete = deleteNamingTemplate('custom_work');
-        expect(afterDelete.some((t) => t.id === 'custom_work')).toBe(false);
+        expect(afterDelete.some((tpl) => tpl.id === 'custom_work')).toBe(false);
     });
 });

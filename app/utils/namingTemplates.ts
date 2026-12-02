@@ -17,44 +17,33 @@ export interface NamingTemplate {
 export interface NamingPlaceholderInfo {
     label: string;
     token: string;
-    description: string;
 }
 
 export const NAMING_PLACEHOLDERS: NamingPlaceholderInfo[] = [
-    { label: 'YYYY-MM-DD', token: 'YYYY-MM-DD', description: 'Date long (e.g. 2026-11-24)' },
-    { label: 'YY-MM-DD', token: 'YY-MM-DD', description: 'Date short (e.g. 26-11-24)' },
-    { label: 'DD.MM.YYYY', token: 'DD.MM.YYYY', description: 'Date EU (e.g. 24.11.2026)' },
-    { label: 'HH-mm', token: 'HH-mm', description: 'Time (e.g. 12-45)' },
-    { label: 'HH-mm-ss', token: 'HH-mm-ss', description: 'Time with seconds (e.g. 12-45-30)' },
-    { label: '{freetext}', token: '{freetext}', description: 'Custom freetext / note' },
-    { label: 'SCAN', token: 'SCAN', description: 'Literal SCAN' },
-    { label: '.', token: '.', description: 'Dot separator' },
-    { label: '_', token: '_', description: 'Underscore separator' },
-    { label: '-', token: '-', description: 'Hyphen separator' },
-    { label: '{folder}', token: '{folder}', description: 'Document folder name' },
-    { label: '{pages}', token: '{pages}', description: 'Number of pages' },
-    { label: '{nr}', token: '{nr}', description: 'Sequential number (001, 002, ...)' }
+    { label: '{YYYY-MM-DD}', token: '{YYYY-MM-DD}' },
+    { label: '{YY-MM-DD}', token: '{YY-MM-DD}' },
+    { label: '{DD.MM.YYYY}', token: '{DD.MM.YYYY}' },
+    { label: '{HH-mm}', token: '{HH-mm}' },
+    { label: '{HH-mm-ss}', token: '{HH-mm-ss}' },
+    { label: '{freetext}', token: '{freetext}' },
+    { label: '{folder}', token: '{folder}' },
+    { label: '{pages}', token: '{pages}' },
+    { label: '{nr}', token: '{nr}' }
 ];
 
 export const DEFAULT_NAMING_TEMPLATES: NamingTemplate[] = [
-    { id: 'date_dot_custom_dot_time', name: 'YYYY-MM-DD.Freetext.HH-mm', pattern: 'YYYY-MM-DD.{freetext}.HH-mm' },
-    { id: 'date_under_custom_under_time', name: 'YYYY-MM-DD_Freetext_HH-mm', pattern: 'YYYY-MM-DD_{freetext}_HH-mm' },
-    { id: 'custom_first_ts', name: 'Freetext_YYYY-MM-DD_HH-mm', pattern: '{freetext}_YYYY-MM-DD_HH-mm' },
-    { id: 'custom_dot_date', name: 'Freetext.YYYY-MM-DD', pattern: '{freetext}.YYYY-MM-DD' },
-    { id: 'date_only_custom', name: 'YYYY-MM-DD_Freetext', pattern: 'YYYY-MM-DD_{freetext}' },
-    { id: 'de_date_custom', name: 'DD.MM.YYYY_Freetext_HH-mm', pattern: 'DD.MM.YYYY_{freetext}_HH-mm' },
-    { id: 'scan_short_ts_custom', name: 'YY-MM-DD_SCAN_HH-mm_Freetext', pattern: 'YY-MM-DD_SCAN_HH-mm_{freetext}' },
-    { id: 'scan_short_ts', name: 'YY-MM-DD_SCAN_HH-mm', pattern: 'YY-MM-DD_SCAN_HH-mm' },
-    { id: 'compact_iso_custom', name: 'YYYYMMDD_HHmmss_Freetext', pattern: 'YYYYMMDD_HHmmss_{freetext}' },
-    { id: 'folder_date_custom', name: 'Folder_YYYY-MM-DD_Freetext', pattern: '{folder}_YYYY-MM-DD_{freetext}' },
+    { id: 'date_dot_custom_dot_time', name: 'YYYY-MM-DD.Freetext.HH-mm', pattern: '{YYYY-MM-DD}.{freetext}.{HH-mm}' },
+    { id: 'date_under_custom_under_time', name: 'YYYY-MM-DD_Freetext_HH-mm', pattern: '{YYYY-MM-DD}_{freetext}_{HH-mm}' },
+    { id: 'custom_first_ts', name: 'Freetext_YYYY-MM-DD_HH-mm', pattern: '{freetext}_{YYYY-MM-DD}_{HH-mm}' },
+    { id: 'custom_dot_date', name: 'Freetext.YYYY-MM-DD', pattern: '{freetext}.{YYYY-MM-DD}' },
+    { id: 'date_only_custom', name: 'YYYY-MM-DD_Freetext', pattern: '{YYYY-MM-DD}_{freetext}' },
+    { id: 'de_date_custom', name: 'DD.MM.YYYY_Freetext_HH-mm', pattern: '{DD.MM.YYYY}_{freetext}_{HH-mm}' },
+    { id: 'scan_short_ts_custom', name: 'YY-MM-DD_SCAN_HH-mm_Freetext', pattern: '{YY-MM-DD}_SCAN_{HH-mm}_{freetext}' },
+    { id: 'scan_short_ts', name: 'YY-MM-DD_SCAN_HH-mm', pattern: '{YY-MM-DD}_SCAN_{HH-mm}' },
+    { id: 'compact_iso_custom', name: 'YYYYMMDD_HHmmss_Freetext', pattern: '{YYYYMMDD}_{HHmmss}_{freetext}' },
+    { id: 'folder_date_custom', name: 'Folder_YYYY-MM-DD_Freetext', pattern: '{folder}_{YYYY-MM-DD}_{freetext}' },
     { id: 'custom_only', name: 'Freetext', pattern: '{freetext}' }
 ];
-
-const CUSTOM_TEXT_KEYS = new Set([
-    'freetext', 'freetxt', 'free-text', 'free_text', 'free text',
-    'freitext', 'freitxt', 'frei-text', 'frei_text', 'frei text',
-    'customtext', 'text', 'custom', 'notiz', 'note', 'titel', 'title'
-]);
 
 export interface FormatNamingOptions {
     date?: number | Date;
@@ -64,228 +53,107 @@ export interface FormatNamingOptions {
     counter?: number;
     documentName?: string;
     clean?: boolean;
-    appendCustomTextIfMissingPlaceholder?: boolean;
 }
 
-export function cleanTemplateFilename(str: string, wsRep: (w: string) => string = () => '_'): string {
+export function cleanTemplateFilename(str: string, wsRep: (char: string) => string = () => '_'): string {
     return str.replace(/[\x00-\x1F\x7F"*/<>?\\:|]+/g, wsRep).replace(/\s/g, wsRep);
 }
 
-const PURE_DAYJS_LOCALIZED_FORMATS = new Set(['L', 'LL', 'LLL', 'LLLL', 'l', 'll', 'lll', 'llll', 'LT', 'LTS', 'L LTS', 'L LT', 'll LT', 'll LTS']);
-
 export function hasTemplateTokensOrPlaceholders(pattern?: string): boolean {
-    if (!pattern) {
-        return false;
-    }
-    if (/\{[^}]+\}/.test(pattern)) {
-        return true;
-    }
-    if (/(?:^|[^A-Za-zäöüßÄÖÜ])(freetext|freetxt|free[-_ ]?text|freitext|freitxt|frei[-_ ]?text|customtext)(?=$|[^A-Za-zäöüßÄÖÜ])/i.test(pattern)) {
-        return true;
-    }
-    return /(?:^|[^A-Z])(YYYYMMDD|YYMMDD|YYYY|YY|JJJJ|JJ|MM|DD|TT|HHmmss|HHmm|HH|SSS)(?=$|[^A-Z])|(?:^|[^a-z])(mm|ss)(?=$|[^a-z])/.test(pattern);
+    return !!pattern && /\{[^}]+\}/.test(pattern);
 }
 
 export function getDefaultCustomText(): string {
-    try {
-        return ApplicationSettings.getString(SETTINGS_DEFAULT_CUSTOM_TEXT, '') || '';
-    } catch (_e) {
-        return '';
-    }
+    return ApplicationSettings.getString(SETTINGS_DEFAULT_CUSTOM_TEXT, '') || '';
 }
 
 export function setDefaultCustomText(text: string): void {
-    try {
-        ApplicationSettings.setString(SETTINGS_DEFAULT_CUSTOM_TEXT, (text || '').trim());
-    } catch (_e) {
-        // ignore in test env if ApplicationSettings is mocked readonly
-    }
+    ApplicationSettings.setString(SETTINGS_DEFAULT_CUSTOM_TEXT, (text || '').trim());
 }
 
-export function getActiveNamingPattern(fallback = 'YYYY-MM-DD.{freetext}.HH-mm'): string {
-    try {
-        return ApplicationSettings.getString(SETTINGS_ACTIVE_NAMING_PATTERN, '') || fallback;
-    } catch (_e) {
-        return fallback;
-    }
+export function getActiveNamingPattern(fallback = '{YYYY-MM-DD}.{freetext}.{HH-mm}'): string {
+    return ApplicationSettings.getString(SETTINGS_ACTIVE_NAMING_PATTERN, '') || fallback;
 }
 
 export function setActiveNamingPattern(pattern: string): void {
-    try {
-        if (pattern && pattern.trim()) {
-            ApplicationSettings.setString(SETTINGS_ACTIVE_NAMING_PATTERN, pattern.trim());
-        }
-    } catch (_e) {
-        // ignore
+    if (pattern && pattern.trim()) {
+        ApplicationSettings.setString(SETTINGS_ACTIVE_NAMING_PATTERN, pattern.trim());
     }
 }
 
-function escapeRegExp(value: string): string {
-    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/**
- * Checks whether `candidate` already appears as a standalone segment inside `text`
- * (bounded by string start/end or common filename separators), so freetext is never appended twice.
- */
-export function containsTextSegment(text: string, candidate: string): boolean {
-    const trimmed = (candidate || '').trim();
-    if (!text || !trimmed) {
-        return false;
+function resolvePlaceholder(key: string, dateObj: dayjs.Dayjs, options: FormatNamingOptions): string {
+    switch (key.toLowerCase()) {
+        case 'freetext':
+        case 'freitext':
+        case 'customtext':
+        case 'text':
+        case 'custom':
+        case 'note':
+        case 'title':
+            return options.customText?.trim() || '';
+        case 'date':
+        case 'datum':
+            return dateObj.format('YYYY-MM-DD');
+        case 'time':
+        case 'zeit':
+            return dateObj.format('HH-mm');
+        case 'timestamp':
+            return String(dateObj.valueOf());
+        case 'iso':
+            return dateObj.toISOString();
+        case 'folder':
+        case 'ordner':
+            return options.folderName?.trim() || '';
+        case 'pages':
+        case 'seiten':
+            return options.pageCount !== undefined && options.pageCount !== null ? String(options.pageCount) : '';
+        case 'nr':
+        case 'counter':
+            return options.counter !== undefined && options.counter !== null ? String(options.counter).padStart(3, '0') : '';
+        case 'name':
+            return options.documentName?.trim() || '';
+        default:
+            if (/^[YMDHmsS\-_/:. ]+$/.test(key)) {
+                return dateObj.format(key);
+            }
+            return key;
     }
-    const variants = Array.from(new Set([trimmed, cleanTemplateFilename(trimmed)])).filter(Boolean);
-    return variants.some((variant) => {
-        const re = new RegExp(`(?:^|[._\\-\\s/])${escapeRegExp(variant)}(?=$|[._\\-\\s/])`, 'i');
-        return re.test(text);
-    });
 }
 
 /**
- * Formats a naming pattern supporting `{placeholder}` tokens, mixed date/literal patterns
- * (e.g. "YY-MM-DD_SCAN_HH-mm"), and standard dayjs localized formats.
+ * Formats a naming pattern supporting `{placeholder}` tokens evaluated lazily on demand,
+ * as well as legacy dayjs format strings (when no `{}` placeholder is present).
  */
 export function formatNamingTemplate(pattern?: string, options: FormatNamingOptions = {}): string {
-    const {
-        appendCustomTextIfMissingPlaceholder = true,
-        clean = true,
-        counter,
-        customText = '',
-        date,
-        documentName = '',
-        folderName = '',
-        pageCount
-    } = options;
-
+    const { clean = true, date } = options;
     const rawPattern = (pattern ?? FILENAME_DATE_FORMAT).trim();
-    const d = dayjs(date);
-    const trimmedCustomText = customText?.trim() || '';
+    const dateObj = dayjs(date);
 
+    let result: string;
     if (!rawPattern || rawPattern === 'timestamp') {
-        const base = String(d.valueOf());
-        const combined = trimmedCustomText && appendCustomTextIfMissingPlaceholder ? `${base}_${trimmedCustomText}` : base;
-        return clean ? cleanTemplateFilename(combined) : combined;
-    }
+        result = String(dateObj.valueOf());
+    } else if (rawPattern === 'iso') {
+        result = dateObj.toISOString();
+    } else if (!hasTemplateTokensOrPlaceholders(rawPattern)) {
+        result = dateObj.format(rawPattern);
+    } else {
+        let hadEmptyPlaceholder = false;
+        result = rawPattern.replace(/\{([^}]+)\}/g, (_match, rawKey) => {
+            const value = resolvePlaceholder(rawKey.trim(), dateObj, options);
+            if (!value) {
+                hadEmptyPlaceholder = true;
+            }
+            return value;
+        });
 
-    if (rawPattern === 'iso') {
-        const base = d.toISOString();
-        const combined = trimmedCustomText && appendCustomTextIfMissingPlaceholder ? `${base}_${trimmedCustomText}` : base;
-        return clean ? cleanTemplateFilename(combined) : combined;
-    }
-
-    if (PURE_DAYJS_LOCALIZED_FORMATS.has(rawPattern) && !hasTemplateTokensOrPlaceholders(rawPattern)) {
-        const base = d.format(rawPattern);
-        const combined = trimmedCustomText && appendCustomTextIfMissingPlaceholder ? `${base}_${trimmedCustomText}` : base;
-        return clean ? cleanTemplateFilename(combined) : combined;
-    }
-
-    const tokenValues: Record<string, string> = {
-        YYYYMMDD: d.format('YYYYMMDD'),
-        YYMMDD: d.format('YYMMDD'),
-        HHmmss: d.format('HHmmss'),
-        HHmm: d.format('HHmm'),
-        YYYY: d.format('YYYY'),
-        YY: d.format('YY'),
-        JJJJ: d.format('YYYY'),
-        JJ: d.format('YY'),
-        MM: d.format('MM'),
-        DD: d.format('DD'),
-        TT: d.format('DD'),
-        HH: d.format('HH'),
-        mm: d.format('mm'),
-        ss: d.format('ss'),
-        SSS: d.format('SSS'),
-        date: d.format('YYYY-MM-DD'),
-        datum: d.format('YYYY-MM-DD'),
-        time: d.format('HH-mm'),
-        zeit: d.format('HH-mm'),
-        timestamp: String(d.valueOf()),
-        iso: d.toISOString(),
-        ordner: folderName?.trim() || '',
-        folder: folderName?.trim() || '',
-        seiten: pageCount !== undefined && pageCount !== null ? String(pageCount) : '',
-        pages: pageCount !== undefined && pageCount !== null ? String(pageCount) : '',
-        nr: counter !== undefined && counter !== null ? String(counter).padStart(3, '0') : '',
-        counter: counter !== undefined && counter !== null ? String(counter).padStart(3, '0') : '',
-        name: documentName?.trim() || ''
-    };
-    let usedCustomPlaceholder = false;
-    let hadEmptyPlaceholder = false;
-
-    // Protect explicit [...] escaped blocks and {...} placeholders using temporary markers
-    const segments: string[] = [];
-    const SaveSegment = (val: string): string => {
-        const idx = segments.length;
-        segments.push(val);
-        return `\x01SEG_${idx}_\x01`;
-    };
-
-    // 1. Handle [escaped] literal blocks (dayjs syntax compatibility)
-    let working = rawPattern.replace(/\[([^\]]*)\]/g, (_match, inner) => SaveSegment(inner));
-
-    // 2. Handle {placeholder} blocks
-    working = working.replace(/\{([^}]+)\}/g, (_match, rawKey) => {
-        const key = rawKey.trim();
-        const lowerKey = key.toLowerCase();
-        if (CUSTOM_TEXT_KEYS.has(lowerKey)) {
-            usedCustomPlaceholder = true;
-            if (!trimmedCustomText) hadEmptyPlaceholder = true;
-            return SaveSegment(trimmedCustomText);
+        if (hadEmptyPlaceholder) {
+            result = result
+                .replace(/\.{2,}/g, '.')
+                .replace(/_{2,}/g, '_')
+                .replace(/-{2,}/g, '-')
+                .replace(/([._-])[._-]+/g, '$1')
+                .replace(/^[._-]+|[._-]+$/g, '');
         }
-        if (key in tokenValues) {
-            const val = tokenValues[key];
-            if (!val) hadEmptyPlaceholder = true;
-            return SaveSegment(val);
-        }
-        if (lowerKey in tokenValues) {
-            const val = tokenValues[lowerKey];
-            if (!val) hadEmptyPlaceholder = true;
-            return SaveSegment(val);
-        }
-        // Fallback: if someone wrote a custom dayjs format inside {fmt}, e.g. {YYYY_MM_DD}
-        if (/^[YMDHmsS\-_/:. ]+$/.test(key)) {
-            return SaveSegment(d.format(key));
-        }
-        // Otherwise treat unknown {SomeText} as literal user text in braces
-        return SaveSegment(key);
-    });
-
-    // 2b. Support unbraced "Freetext" / "Freitext" / "Freitxt" / "CustomText" token (e.g. "YYYY-MM-DD.Freetext.HH-mm")
-    working = working.replace(/(^|[^A-Za-zäöüßÄÖÜ\x01])(freetext|freetxt|free[-_ ]?text|freitext|freitxt|frei[-_ ]?text|customtext)(?=$|[^A-Za-zäöüßÄÖÜ\x01])/gi, (_m, prefix) => {
-        usedCustomPlaceholder = true;
-        if (!trimmedCustomText) {
-            hadEmptyPlaceholder = true;
-        }
-        return prefix + SaveSegment(trimmedCustomText);
-    });
-
-    // 3. Replace unbraced date/time tokens (YYYYMMDD, YYMMDD, HHmmss, HHmm, YYYY, YY, JJJJ, JJ, MM, DD, TT, HH, SSS, mm, ss)
-    const upperTokenRe = /(^|[^A-Z\x01])(YYYYMMDD|YYMMDD|HHmmss|HHmm|YYYY|YY|JJJJ|JJ|MM|DD|TT|HH|SSS)(?=$|[^A-Z\x01])/g;
-    working = working.replace(upperTokenRe, (_m, prefix, token) => prefix + SaveSegment(tokenValues[token]));
-    working = working.replace(upperTokenRe, (_m, prefix, token) => prefix + SaveSegment(tokenValues[token]));
-
-    // Lowercase tokens (mm, ss): not preceded by a letter and not followed by a lowercase letter (allows camelCase suffix like mmFrei)
-    const lowerTokenRe = /(^|[^A-Za-zäöüßÄÖÜ\x01])(mm|ss)(?=$|[^a-zäöüß\x01])/g;
-    working = working.replace(lowerTokenRe, (_m, prefix, token) => prefix + SaveSegment(tokenValues[token]));
-    working = working.replace(lowerTokenRe, (_m, prefix, token) => prefix + SaveSegment(tokenValues[token]));
-
-    // Restore segments
-    let result = working.replace(/\x01SEG_(\d+)_\x01/g, (_m, idxStr) => segments[Number(idxStr)] ?? '');
-
-    // 4. Append customText if provided, no {freitext}/Freitext placeholder was in the pattern,
-    // and the resulting filename does not already contain the same customText segment.
-    if (trimmedCustomText && !usedCustomPlaceholder && appendCustomTextIfMissingPlaceholder && !containsTextSegment(result, trimmedCustomText)) {
-        const sep = result.includes('.') && !result.includes('_') ? '.' : '_';
-        result = result ? `${result}${sep}${trimmedCustomText}` : trimmedCustomText;
-    }
-
-    // 5. If any placeholder resolved to empty string, clean up dangling duplicate separators (e.g. ".." -> ".", "__" -> "_", "._" -> ".")
-    if (hadEmptyPlaceholder) {
-        result = result
-            .replace(/\.{2,}/g, '.')
-            .replace(/_{2,}/g, '_')
-            .replace(/-{2,}/g, '-')
-            .replace(/([._-])[._-]+/g, '$1')
-            .replace(/^[._-]+|[._-]+$/g, '');
     }
 
     return clean ? cleanTemplateFilename(result) : result;
@@ -299,13 +167,13 @@ export function getNamingTemplates(): NamingTemplate[] {
         }
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
-            const validSaved = parsed.filter((t) => t && typeof t.id === 'string' && typeof t.pattern === 'string');
-            const existingIds = new Set(validSaved.map((t) => t.id));
-            const existingPatterns = new Set(validSaved.map((t) => t.pattern));
-            const missingDefaults = DEFAULT_NAMING_TEMPLATES.filter((d) => !existingIds.has(d.id) && !existingPatterns.has(d.pattern));
+            const validSaved = parsed.filter((tpl) => tpl && typeof tpl.id === 'string' && typeof tpl.pattern === 'string');
+            const existingIds = new Set(validSaved.map((tpl) => tpl.id));
+            const existingPatterns = new Set(validSaved.map((tpl) => tpl.pattern));
+            const missingDefaults = DEFAULT_NAMING_TEMPLATES.filter((defTpl) => !existingIds.has(defTpl.id) && !existingPatterns.has(defTpl.pattern));
             return [...missingDefaults, ...validSaved];
         }
-    } catch (_e) {
+    } catch {
         // ignore corrupted JSON and return defaults
     }
     return [...DEFAULT_NAMING_TEMPLATES];
@@ -325,7 +193,7 @@ export function addOrUpdateNamingTemplate(template: Omit<NamingTemplate, 'id'> &
         ...(template.defaultCustomText ? { defaultCustomText: template.defaultCustomText } : {}),
         ...(template.targetRemoteFolder ? { targetRemoteFolder: template.targetRemoteFolder } : {})
     };
-    const existingIdx = current.findIndex((t) => t.id === id);
+    const existingIdx = current.findIndex((tpl) => tpl.id === id);
     if (existingIdx >= 0) {
         current[existingIdx] = entry;
     } else {
@@ -336,7 +204,7 @@ export function addOrUpdateNamingTemplate(template: Omit<NamingTemplate, 'id'> &
 }
 
 export function deleteNamingTemplate(id: string): NamingTemplate[] {
-    const current = getNamingTemplates().filter((t) => t.id !== id);
+    const current = getNamingTemplates().filter((tpl) => tpl.id !== id);
     const finalTemplates = current.length > 0 ? current : [...DEFAULT_NAMING_TEMPLATES];
     saveNamingTemplates(finalTemplates);
     return finalTemplates;
