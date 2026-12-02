@@ -139,7 +139,7 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
                     eventData.uploadedFiles.length <= 2
                         ? eventData.uploadedFiles.join(', ')
                         : `${eventData.uploadedFiles[0]} (+${eventData.uploadedFiles.length - 1})`;
-                showSnack({ message: `Upload: ${summary}` });
+                showSnack({ message: lc('uploaded_files', summary) });
             }
             this.notify({ ...eventData });
         }
@@ -228,11 +228,7 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
         syncServices.push(dataToAdd);
         ApplicationSettings.setString(SETTINGS_SYNC_SERVICES, JSON.stringify(syncServices));
         DEV_LOG && console.log('Sync', 'addService', type, JSON.stringify(data));
-        if (!this.enabled) {
-            this.start();
-        } else {
-            this.onServiceChanged();
-        }
+        this.onServiceChanged();
         return dataToAdd;
     }
     removeService(data) {
@@ -258,9 +254,8 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
         return true;
         // }
     }
-    listenersAttached = false;
     async start() {
-        if (this.enabled && this.listenersAttached) {
+        if (this.enabled) {
             return;
         }
         const syncServices = (this.services = this.getStoredSyncServices().filter((s) => s.enabled !== false));
@@ -269,27 +264,29 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
         // DEV_LOG && console.log('Sync', 'start', /* this.services.length,  */ this.enabled);
         if (this.enabled) {
             this.notify({ eventName: EVENT_STATE, enabled: this.enabled } as SyncEnabledEventData);
-            if (!this.listenersAttached) {
-                this.listenersAttached = true;
-                documentsService.on(EVENT_DOCUMENT_ADDED, this.onDocumentAdded, this);
-                documentsService.on(EVENT_DOCUMENT_UPDATED, this.onDocumentUpdated, this);
-                documentsService.on(EVENT_DOCUMENT_DELETED, this.onDocumentDeleted, this);
-                documentsService.on(EVENT_DOCUMENT_PAGE_UPDATED, this.sendImagesEvent, this);
-                documentsService.on(EVENT_DOCUMENT_PAGES_ADDED, this.sendImageEvent, this);
-                documentsService.on(EVENT_DOCUMENT_PAGE_DELETED, this.sendPDFEvent, this);
-                documentsService.on(EVENT_DOCUMENT_MOVED_FOLDER, this.sendDataEvent, this);
-                documentsService.on(EVENT_FOLDER_UPDATED, this.sendDataEvent, this);
-                documentsService.on(EVENT_FOLDER_ADDED, this.sendDataEvent, this);
-                documentsService.on(EVENT_FOLDER_DELETED, this.onFolderDeleted, this);
-                this.on(EVENT_SYNC_STATE, this.onSyncState, this);
-            }
+            documentsService.on(EVENT_DOCUMENT_ADDED, this.onDocumentAdded, this);
+            documentsService.on(EVENT_DOCUMENT_UPDATED, this.onDocumentUpdated, this);
+            documentsService.on(EVENT_DOCUMENT_DELETED, this.onDocumentDeleted, this);
+            documentsService.on(EVENT_DOCUMENT_PAGE_UPDATED, this.sendImagesEvent, this);
+            documentsService.on(EVENT_DOCUMENT_PAGES_ADDED, this.sendImageEvent, this);
+            documentsService.on(EVENT_DOCUMENT_PAGE_DELETED, this.sendPDFEvent, this);
+            documentsService.on(EVENT_DOCUMENT_MOVED_FOLDER, this.sendDataEvent, this);
+            documentsService.on(EVENT_FOLDER_UPDATED, this.sendDataEvent, this);
+            documentsService.on(EVENT_FOLDER_ADDED, this.sendDataEvent, this);
+            documentsService.on(EVENT_FOLDER_DELETED, this.onFolderDeleted, this);
+            this.on(EVENT_SYNC_STATE, this.onSyncState, this);
 
             DEV_LOG && console.log('SyncService', 'start');
         }
     }
     async stop() {
         DEV_LOG && console.log('Sync', 'stop');
-        this.listenersAttached = false;
+        const wasEnabled = this.enabled;
+        this.services = [];
+        syncServicesStore.set([]);
+        if (wasEnabled) {
+            this.notify({ eventName: EVENT_STATE, enabled: false } as SyncEnabledEventData);
+        }
         this.off(EVENT_SYNC_STATE, this.onSyncState, this);
         documentsService.off(EVENT_DOCUMENT_ADDED, this.onDocumentAdded, this);
         documentsService.off(EVENT_DOCUMENT_UPDATED, this.onDocumentUpdated, this);
@@ -312,13 +309,15 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
     onServiceChanged(force = false) {
         const wasEnabled = this.enabled;
         const services = this.getStoredSyncServices().filter((s) => s.enabled !== false);
-        this.services = services;
-        syncServicesStore.set(services);
-        DEV_LOG && console.log('onServiceChanged', this.services.length);
-        if (this.enabled && !this.listenersAttached) {
+        const willBeEnabled = services.length > 0;
+        DEV_LOG && console.log('onServiceChanged', services.length);
+        if (!wasEnabled && willBeEnabled) {
             this.start();
-        } else if (wasEnabled !== this.enabled) {
-            this.notify({ eventName: EVENT_STATE, enabled: this.enabled } as SyncEnabledEventData);
+        } else if (wasEnabled && !willBeEnabled) {
+            this.stop();
+        } else {
+            this.services = services;
+            syncServicesStore.set(services);
         }
     }
 

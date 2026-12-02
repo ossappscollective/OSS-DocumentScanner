@@ -1,3 +1,4 @@
+import { lc } from '@nativescript-community/l';
 import { wrapNativeException } from '@nativescript-community/ui-image';
 import { File, Screen, knownFolders, path } from '@nativescript/core';
 import { getActualLanguage } from '@shared/helpers/lang';
@@ -112,7 +113,7 @@ export abstract class BasePDFSyncService extends BaseSyncService {
         await this.writePDFToFolder(document, fileName, temp, _docFolder);
         const localFilePath = path.join(temp, fileName);
         if (!File.exists(localFilePath)) {
-            throw new Error(`Failed to generate PDF file for upload: ${fileName}`);
+            throw new Error(lc('failed_to_generate_pdf', fileName));
         }
         return this.uploadPDF(document, localFilePath, fileName, _docFolder);
     }
