@@ -1,15 +1,10 @@
 {
     "$com.akylas.cardwallet": {
         "app": {
-    "clear": "leeren",
-    "custom_text_placeholder": "Freetext / Eigener Text für {freetext} (optional)",
-    "freetext_label": "Freitext",
             "name": "OSS Kartenetui"
         },
         "ios": {
             "info": {
-    "naming_templates": "Mehrfach-Benennungen / Vorlagen",
-    "placeholders": "Platzhalter",
                 "plist": {
                     "NSCameraUsageDescription": "Erlaubt den Zugriff auf die Kamera, um damit Karten scannen zu können",
                     "NSPhotoLibraryUsageDescription": "Erlaubt den Zugriff auf gespeicherte Bilder, um Karten aus der Bibliothek scannen zu können"
@@ -106,6 +101,7 @@
     "cards_count_one": "%1$s Karten",
     "cards_count_other": "%1$s Karten",
     "choose": "Auswählen",
+    "clear": "leeren",
     "close": "Schließen",
     "code": "Code",
     "color": "Farbe",
@@ -116,12 +112,6 @@
         "default": "Standard",
         "dynamic": "Dynamische Farben",
         "eink": "E-Ink",
-    "save_as_template": "+ Als Vorlage speichern",
-    "save_naming_template": "Benennungs-Vorlage speichern",
-    "save_naming_template_desc": "Gib einen Anzeigenamen für diese Vorlage ein:",
-    "tap_placeholder_to_insert": "Tippe auf einen Platzhalter zum Einfügen (lang drücken auf Vorlage zum Löschen):",
-    "template_pattern_hint": "Vorlagen-Muster (z. B. YYYY-MM-DD.{freetext}.HH-mm)",
-    "template_pattern_label": "Vorlagen-Muster",
         "title": "Farbthema"
     },
     "columns": "Spalten",
@@ -163,6 +153,7 @@
     "crop": "Beschneiden",
     "crop_edit_doc": "Berühre den Bildschirm nahe einer Ecke, um das Bild zu beschneiden. Die App wählt die nächstgelegene Ecke aus.",
     "crop_enabled": "Dokumentenkanten erkennen und zuschneiden",
+    "custom_text_placeholder": "Freetext / Eigener Text für {freetext} (optional)",
     "current_passcode": "altes Passwort",
     "dark": "Dunkel",
     "data": "Daten",
@@ -270,6 +261,7 @@
     "force_white_background_qrcode": "erzwinge QR-Code mit weißem Hintergrund",
     "force_white_background_qrcode_desc": "Manche QR-Code-Leser können weiße QR-Codes auf schwarzem Hintergrund nicht lesen",
     "format": "Format",
+    "freetext_label": "Freitext",
     "french": "Französisch",
     "front_cam_mirrored": "gespiegelte Frontkamera",
     "front_cam_mirrored_desc": "Spiegelung der Frontkamera-Vorschau",
@@ -378,6 +370,7 @@
     "move_to_trash": "In den Papierkorb verschieben",
     "moving_files": "Verschiebe Dateien",
     "name": "Name",
+    "naming_templates": "Mehrfach-Benennungen / Vorlagen",
     "nb_columns": "Spalten",
     "nb_columns_desc": "Anzahl der Spalten in einer Dokumentenliste (für Tablets gedacht, kann auf Smartphones komisch aussehen)",
     "nb_columns_landscape": "Spalten im Querformat",
@@ -490,6 +483,7 @@
     "pick_color": "Farbe wählen",
     "pick_date": "Datum auswählen",
     "picture_size": "Bildgröße",
+    "placeholders": "Platzhalter",
     "pkpass_expired": "Dieser Pass ist abgelaufen",
     "pkpass_expires_at": "Läuft ab: %1$s",
     "pkpass_voided": "Dieser Pass wurde ungültig",
@@ -533,7 +527,10 @@
     "rotate_left": "Links drehen",
     "rotate_right": "Rechts drehen",
     "save": "Speichern",
+    "save_as_template": "+ Als Vorlage speichern",
     "save_gallery": "Bild in Galerie speichern",
+    "save_naming_template": "Benennungs-Vorlage speichern",
+    "save_naming_template_desc": "Gib einen Anzeigenamen für diese Vorlage ein:",
     "saving": "Speichere",
     "scale": "Maßstab",
     "scan": "scannen",
@@ -609,6 +606,9 @@
     "syncing": "Synchroniserung: %1$s",
     "syncing_documents": "Dokumente synchronisieren",
     "system": "System",
+    "tap_placeholder_to_insert": "Tippe auf einen Platzhalter zum Einfügen (lang drücken auf Vorlage zum Löschen):",
+    "template_pattern_hint": "Vorlagen-Muster (z. B. {YYYY-MM-DD}.{freetext}.{HH-mm})",
+    "template_pattern_label": "Vorlagen-Muster",
     "test": "Test",
     "test_connection": "Verbindung testen",
     "thank_you": "Danke!",

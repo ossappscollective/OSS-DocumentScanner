@@ -46,7 +46,7 @@ export const getFileNameFormatItem = (store: Writable<SyncSettingsValues>) => ({
     useHTML: true,
     title: lc('filename_date_format'),
     description: () => {
-        const pattern = get(store).fileNameFormat || 'YYYY-MM-DD.{freetext}.HH-mm';
+        const pattern = get(store).fileNameFormat || '{YYYY-MM-DD}.{freetext}.{HH-mm}';
         const freetext = getDefaultCustomText();
         const preview = formatNamingTemplate(pattern, { date: Date.now(), customText: freetext, clean: true });
         return `${lc('filename_date_format_desc')} (${preview}.pdf)`;
@@ -65,12 +65,12 @@ export const getFileNameFormatItem = (store: Writable<SyncSettingsValues>) => ({
             windowSoftInputMode: SHEET_PAN_SOFT_INPUT_MODE,
             ignoreTopSafeArea: true,
             props: {
-                initialPattern: get(store).fileNameFormat || 'YYYY-MM-DD.{freetext}.HH-mm',
+                initialPattern: get(store).fileNameFormat || '{YYYY-MM-DD}.{freetext}.{HH-mm}',
                 title: lc('filename_date_format')
             }
         });
         if (typeof chosenPattern === 'string' && chosenPattern.trim()) {
-            store.update((s) => ({ ...s, fileNameFormat: chosenPattern.trim(), useDocumentName: false }));
+            store.update((state) => ({ ...state, fileNameFormat: chosenPattern.trim(), useDocumentName: false }));
         }
     },
     valueType: 'string',
@@ -78,7 +78,7 @@ export const getFileNameFormatItem = (store: Writable<SyncSettingsValues>) => ({
         autocapitalizationType: 'none',
         autocorrect: false
     } as TextFieldProperties,
-    rightValue: () => get(store).fileNameFormat || 'YYYY-MM-DD.{freetext}.HH-mm',
+    rightValue: () => get(store).fileNameFormat || '{YYYY-MM-DD}.{freetext}.{HH-mm}',
     type: 'prompt'
 });
 

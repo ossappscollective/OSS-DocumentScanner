@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { Template } from '@nativescript-community/svelte-native/components';
     import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { confirm, prompt } from '@nativescript-community/ui-dialogs';
     import type { TextField } from '@nativescript-community/ui-textfield';
@@ -47,7 +48,7 @@
     const defaultTemplatePattern =
         configuredGlobalPattern && configuredGlobalPattern !== 'L LTS'
             ? configuredGlobalPattern
-            : getActiveNamingPattern('YYYY-MM-DD.{freetext}.HH-mm');
+            : getActiveNamingPattern('{YYYY-MM-DD}.{freetext}.{HH-mm}');
 
     let pattern =
         initialPattern ||
@@ -64,13 +65,19 @@
     }
 
     let templates: NamingTemplate[] = getNamingTemplates();
-    let selectedTemplateId: string = templates.find((t) => t.pattern === pattern)?.id ?? null;
+    let selectedTemplateId: string = templates.find((tpl) => tpl.pattern === pattern)?.id ?? null;
+    const sampleDocumentName = document?.name || formatNamingTemplate(DOCUMENT_NAME_FORMAT, { date: sampleDate, clean: false });
+
+    $: templateItems = templates.map((tpl) => ({
+        ...tpl,
+        selected: selectedTemplateId === tpl.id || pattern === tpl.pattern
+    }));
 
     $: previewName = formatNamingTemplate(pattern, {
         date: sampleDate,
         customText,
         pageCount,
-        documentName: document?.name || 'Scan',
+        documentName: sampleDocumentName,
         clean: true
     });
 
@@ -78,7 +85,7 @@
         date: sampleDate,
         customText,
         pageCount,
-        documentName: document?.name || 'Scan',
+        documentName: sampleDocumentName,
         clean: false
     });
 
@@ -97,7 +104,7 @@
 
     function onPatternInput(newPattern: string) {
         pattern = newPattern ?? '';
-        selectedTemplateId = templates.find((t) => t.pattern === pattern)?.id ?? null;
+        selectedTemplateId = templates.find((tpl) => tpl.pattern === pattern)?.id ?? null;
     }
 
     function selectTemplate(tpl: NamingTemplate) {
@@ -115,14 +122,10 @@
     }
 
     function insertPlaceholder(token: string) {
-        const isSeparatorToken = token === '.' || token === '_' || token === '-';
         const endsWithSeparator = /[._\-\s/]$/.test(pattern);
-        const nextPattern =
-            pattern.length === 0 || isSeparatorToken || endsWithSeparator
-                ? `${pattern}${token}`
-                : `${pattern}.${token}`;
+        const nextPattern = pattern.length === 0 || endsWithSeparator ? `${pattern}${token}` : `${pattern}.${token}`;
         pattern = nextPattern;
-        selectedTemplateId = templates.find((t) => t.pattern === pattern)?.id ?? null;
+        selectedTemplateId = templates.find((tpl) => tpl.pattern === pattern)?.id ?? null;
         if (patternTextField?.nativeView) {
             patternTextField.nativeView.text = pattern;
         }
@@ -146,7 +149,7 @@
                     pattern: pattern.trim(),
                     defaultCustomText: customText.trim() || undefined
                 });
-                selectedTemplateId = templates.find((t) => t.pattern === pattern.trim())?.id ?? null;
+                selectedTemplateId = templates.find((tpl) => tpl.pattern === pattern.trim())?.id ?? null;
             }
         } catch (error) {
             showError(error);
@@ -239,16 +242,10 @@
         margin="4 16 10 16"
         padding="10 12"
         row={1}>
-        <stacklayout verticalAlignment="center">
-            <label color={colorOnSurfaceVariant} fontSize={11} fontWeight="600" text={lc('preview')} />
-            <label
-                color={colorPrimary}
-                fontSize={14}
-                fontWeight="bold"
-                marginTop={2}
-                text={document ? resolvedDocumentName : `${previewName}.pdf`}
-                textWrap={true} />
-        </stacklayout>
+        <label textWrap={true} verticalAlignment="center">
+            <span color={colorOnSurfaceVariant} fontSize={11} fontWeight="600" text={lc('preview')} />
+            <span color={colorPrimary} fontSize={14} fontWeight="bold" text={'\n' + (document ? resolvedDocumentName : `${previewName}.pdf`)} />
+        </label>
         <uibutton
             col={1}
             height={34}
@@ -306,22 +303,20 @@
     <!-- Saved & Default Presets -->
     <stacklayout margin="0 0 8 0" row={4}>
         <label color={colorOnSurfaceVariant} fontSize={12} fontWeight="600" margin="0 16 4 16" text={lc('naming_templates')} />
-        <scrollview height={40} orientation="horizontal" scrollBarIndicatorVisible={false}>
-            <stacklayout orientation="horizontal" padding="0 12">
-                {#each templates as tpl (tpl.id)}
-                    <uibutton
-                        borderRadius={16}
-                        fontSize={12}
-                        height={32}
-                        margin="2 4"
-                        padding="0 12"
-                        text={tpl.name}
-                        variant={selectedTemplateId === tpl.id || pattern === tpl.pattern ? 'contained' : 'outline'}
-                        on:tap={() => selectTemplate(tpl)}
-                        on:longPress={() => removeTemplate(tpl)} />
-                {/each}
-            </stacklayout>
-        </scrollview>
+        <collectionview height={40} items={templateItems} orientation="horizontal" paddingLeft={12} paddingRight={12}>
+            <Template let:item>
+                <uibutton
+                    borderRadius={16}
+                    fontSize={12}
+                    height={32}
+                    margin="2 4"
+                    padding="0 12"
+                    text={item.name}
+                    variant={item.selected ? 'contained' : 'outline'}
+                    on:tap={() => selectTemplate(item)}
+                    on:longPress={() => removeTemplate(item)} />
+            </Template>
+        </collectionview>
     </stacklayout>
 
     <!-- Placeholders -->
