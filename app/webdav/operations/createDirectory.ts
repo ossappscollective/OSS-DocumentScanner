@@ -2,11 +2,14 @@ import { HTTPError } from '@akylas/nativescript-app-utils/error';
 import { SEPARATOR } from '~/utils/constants';
 import { prepareRequestOptions, request } from '../request';
 import { handleResponseCode } from '../response';
-import { encodePath, getAllDirectories, join, makePathAbsolute, normalisePath } from '../tools/path';
+import { encodePath, ensureCollectionPath, getAllDirectories, join, makePathAbsolute, normalisePath } from '../tools/path';
 import { CreateDirectoryOptions, FileStat, WebDAVClientContext } from '../types';
 import { getStat } from './stat';
 
 export async function createDirectory(context: WebDAVClientContext, dirPath: string, options: CreateDirectoryOptions = {}) {
+    if (!dirPath || dirPath === SEPARATOR || dirPath === '.') {
+        return;
+    }
     if (options.recursive === true) return createDirectoryRecursively(context, dirPath, options);
     const requestOptions = prepareRequestOptions(
         {
@@ -17,21 +20,23 @@ export async function createDirectory(context: WebDAVClientContext, dirPath: str
         options
     );
     const response = await request(requestOptions);
-    await handleResponseCode(context, response, requestOptions);
-}
-
-/**
- * Ensure the path is a proper "collection" path by ensuring it has a trailing "/".
- * The proper format of collection according to the specification does contain the trailing slash.
- * http://www.webdav.org/specs/rfc4918.html#rfc.section.5.2
- * @param path Path of the collection
- * @return string Path of the collection with appended trailing "/" in case the `path` does not have it.
- */
-function ensureCollectionPath(path: string): string {
-    if (!path.endsWith(SEPARATOR)) {
-        return path + SEPARATOR;
+    try {
+        await handleResponseCode(context, response, requestOptions);
+    } catch (err) {
+        const error = err as HTTPError;
+        // RFC 4918 §9.3.1: 405 on MKCOL indicates a resource already exists; confirm it is a directory
+        if (error?.statusCode === 405) {
+            try {
+                const stat = (await getStat(context, ensureCollectionPath(dirPath))) as FileStat;
+                if (stat?.type === 'directory') {
+                    return;
+                }
+            } catch {
+                // ignore stat error and rethrow original 405 below
+            }
+        }
+        throw err;
     }
-    return path;
 }
 
 async function createDirectoryRecursively(context: WebDAVClientContext, dirPath: string, options: CreateDirectoryOptions = {}): Promise<void> {
@@ -54,7 +59,7 @@ async function createDirectoryRecursively(context: WebDAVClientContext, dirPath:
             continue;
         }
         try {
-            const testStat = (await getStat(context, testPath)) as FileStat;
+            const testStat = (await getStat(context, ensureCollectionPath(testPath))) as FileStat;
             if (testStat.type !== 'directory') {
                 throw new Error(`Path includes a file: ${dirPath}`);
             }
@@ -66,6 +71,9 @@ async function createDirectoryRecursively(context: WebDAVClientContext, dirPath:
                     ...options,
                     recursive: false
                 });
+            } else if (error.statusCode === 403 && testPath !== paths[paths.length - 1]) {
+                // Some servers restrict PROPFIND on intermediate mount points; proceed to deeper segments
+                continue;
             } else {
                 throw err;
             }
