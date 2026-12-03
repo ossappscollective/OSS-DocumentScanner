@@ -100,19 +100,6 @@ export function getBlockAt(blocks: { box: Box }[], matrix: Affine, x: number, y:
     return result;
 }
 
-// where each block text sits in the full text: blocks are in order, one which is empty or not found has no range
-export function getBlockRanges(text: string, blocks: { text: string }[]) {
-    let position = 0;
-    return blocks.map((block) => {
-        const start = block.text ? text.indexOf(block.text, position) : -1;
-        if (start === -1) {
-            return null;
-        }
-        position = start + block.text.length;
-        return { start, end: position };
-    });
-}
-
 // what the OCR pages share: the page which is shown (its index in the document) and its selected block, the text drawn on the image, and a counter to redraw after the data changed
 export interface OCRViewState {
     page: number;
