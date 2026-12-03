@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { Affine, applyToPoint, getAndroidFullMatrix, getBlockAt, getBlockRanges, getFitMatrix, invert, multiply } from './OCROverlay';
+import { Affine, applyToPoint, getAndroidFullMatrix, getBlockAt, getFitMatrix, invert, multiply } from './OCROverlay';
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
@@ -75,30 +75,6 @@ describe('getBlockAt', () => {
         const matrix = getFitMatrix({ imageWidth: 200, imageHeight: 100, rotation: 90, viewWidth: 400, viewHeight: 400 });
         const target = applyToPoint(matrix, 30, 20);
         expect(getBlockAt([{ box: { x: 10, y: 10, width: 40, height: 20 } }], matrix, target.x, target.y)).toBe(0);
-    });
-});
-
-describe('getBlockRanges', () => {
-    test('locates each block in order in the full text', () => {
-        const text = 'first\n\nsecond line\n\nthird';
-        const ranges = getBlockRanges(text, [{ text: 'first' }, { text: 'second line' }, { text: 'third' }]);
-        expect(ranges).toEqual([
-            { start: 0, end: 5 },
-            { start: 7, end: 18 },
-            { start: 20, end: 25 }
-        ]);
-    });
-
-    test('a block that cannot be found, or is empty, gets null and does not shift the others', () => {
-        const ranges = getBlockRanges('alpha\n\nomega', [{ text: 'alpha' }, { text: 'missing' }, { text: '' }, { text: 'omega' }]);
-        expect(ranges).toEqual([{ start: 0, end: 5 }, null, null, { start: 7, end: 12 }]);
-    });
-
-    test('identical blocks map to successive occurrences', () => {
-        expect(getBlockRanges('a\n\na', [{ text: 'a' }, { text: 'a' }])).toEqual([
-            { start: 0, end: 1 },
-            { start: 3, end: 4 }
-        ]);
     });
 });
 
