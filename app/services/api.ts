@@ -20,6 +20,12 @@ export interface NetworkConnectionStateEventData extends EventData {
 export interface HttpRequestOptions extends HTTPSOptions {
     queryParams?: object;
     destinationFilePath?: string;
+    /** extra attempts after a failure, with exponential backoff. Defaults to 0 */
+    retries?: number;
+    /** HTTP status codes worth retrying. When omitted, any error is retried */
+    retryStatusCodes?: number[];
+    /** delay in ms before the first retry, doubled after each one. Defaults to 400 */
+    retryDelay?: number;
 }
 
 export function queryString(params, location) {
@@ -179,6 +185,8 @@ export interface RequestResponse<T = any> {
     file: (destinationFilePath: string) => Promise<File>;
 }
 
+const DEFAULT_RETRY_DELAY = 400;
+
 export async function request<T = any>(requestParams: HttpRequestOptions, retry = 0): Promise<RequestResponse<T>> {
     if (!networkService.connected) {
         throw new NoNetworkError();
@@ -210,7 +218,12 @@ export async function request<T = any>(requestParams: HttpRequestOptions, retry 
             file: async (destinationFilePath: string) => handleRequestResponse(response, { ...requestParams, destinationFilePath }, 'file')
         };
     } catch (error) {
-        throw wrapNativeHttpException(error, requestParams);
+        const wrappedError = wrapNativeHttpException(error, requestParams);
+        if (retry < (requestParams.retries ?? 0) && (!requestParams.retryStatusCodes || requestParams.retryStatusCodes.includes(wrappedError.statusCode))) {
+            await new Promise((resolve) => setTimeout(resolve, (requestParams.retryDelay ?? DEFAULT_RETRY_DELAY) * Math.pow(2, retry)));
+            return request<T>(requestParams, retry + 1);
+        }
+        throw wrappedError;
     }
 }
 export type BufferLike = Buffer | ArrayBuffer;
