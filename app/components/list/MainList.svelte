@@ -199,6 +199,8 @@
     let showSearch = false;
     $: searching = !!lastRefreshFilter && showSearch;
     let loading = false;
+    let refreshQueued = false;
+    let queuedFilter: string;
     export let nbSelected = 0;
     $: selecting = nbSelected > 0;
     // Android: the selection bar is 8 shorter than the search bar it replaces, the list keeps its place
@@ -248,7 +250,13 @@
 
     export async function refresh(force = true, filter?: string) {
         // DEV_LOG && console.log('refresh', force, filter);
-        if (loading || (!force && lastRefreshFilter === filter) || !documentsService.started) {
+        if ((!force && lastRefreshFilter === filter) || !documentsService.started) {
+            return;
+        }
+        // the data can change while loading (many documents moved one after the other): run again once it is done
+        if (loading) {
+            refreshQueued = true;
+            queuedFilter = filter;
             return;
         }
         // DEV_LOG && console.log('refresh1', force, filter);
@@ -274,6 +282,10 @@
             showError(error);
         } finally {
             loading = false;
+            if (refreshQueued) {
+                refreshQueued = false;
+                void refresh(true, queuedFilter);
+            }
         }
     }
 
