@@ -101,12 +101,14 @@ export default class SyncWorker extends BaseWorker {
         super(context);
 
         this.queue.on('done', () => {
-            this.notify({ eventName: EVENT_SYNC_STATE, state: 'finished' } as SyncStateEventData);
+            this.notify({ eventName: EVENT_SYNC_STATE, state: 'finished', uploadedFiles: this.uploadedFilesSummary } as SyncStateEventData);
+            this.uploadedFilesSummary = [];
             // ensure we unregister preferences or it will crash once the worker is closed
             prefs.destroy();
             this.stop();
         });
     }
+    uploadedFilesSummary: string[] = [];
 
     async handleStart(event: WorkerEvent) {
         if (!documentsService) {
@@ -1000,8 +1002,7 @@ export default class SyncWorker extends BaseWorker {
 
     async syncPDFDocuments({ event, force = false }: { force; event: DocumentEvents }) {
         if (event?.eventName === EVENT_DOCUMENT_UPDATED) {
-            // we ignore this event
-            // pages will be updated independently
+            // we ignore this event so intermediate edits/renames don't auto-upload multiple copies
             return;
         }
         const eventDocuments = (
@@ -1061,8 +1062,9 @@ export default class SyncWorker extends BaseWorker {
                                 const name = service.getPDFName(document);
                                 const fullName = name + '.pdf';
                                 const existing = remoteFiles.find((r) => r.basename === fullName);
-                                DEV_LOG && console.log('syncPDFDocuments', 'syncing PDF', document.id, document.modifiedDate, existing?.lastmod);
-                                if (!existing || new Date(existing.lastmod).valueOf() < document.modifiedDate) {
+                                const latestLocalModified = Math.max(document.modifiedDate || 0, ...pages.map((p) => p.modifiedDate || 0));
+                                DEV_LOG && console.log('syncPDFDocuments', 'syncing PDF', document.id, latestLocalModified, existing?.lastmod);
+                                if (!existing || (document._synced & service.syncMask) === 0 || new Date(existing.lastmod).valueOf() < latestLocalModified) {
                                     //see if we need to OCR
                                     if (service.OCREnabled && service.OCRLanguages.length && event?.eventName !== EVENT_DOCUMENT_PAGE_DELETED) {
                                         const OCRDataPath = path.join(baseOCRDataPath, service.OCRDataType);
@@ -1078,6 +1080,7 @@ export default class SyncWorker extends BaseWorker {
                                         name,
                                         service.useFoldersStructure && document.folders?.length ? await documentsService.folderRepository.findFolderById(document.folders[0]) : null
                                     );
+                                    this.uploadedFilesSummary.push(fullName);
                                 }
                                 if (service.deleteAfterSync) {
                                     // Collect into shared map; actual deletion happens after all services finish
