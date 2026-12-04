@@ -1,0 +1,4 @@
+*.xcodeproj
+Config/Local.xcconfig
+build/
+Sources/Info.plist

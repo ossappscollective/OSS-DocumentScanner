@@ -1,0 +1,3 @@
+{
+    "uses": ["com.akylas.tesseract:TesseractOcr", "com.akylas.tesseract:TesseractOcr.FunctionCallback", "com.akylas.tesseract:TesseractOcr.FunctionCallbackProgress"]
+}

@@ -9,8 +9,12 @@
             "kiss-orm/*": ["node_modules/@akylas/kiss-orm/*"],
             "@nativescript/core": ["node_modules/@akylas/nativescript"],
             "@nativescript/core/*": ["node_modules/@akylas/nativescript/*"],
-            "plugin-nativeprocessor": ["plugin-nativeprocessor"],
-            "plugin-nativeprocessor/*": ["plugin-nativeprocessor/*"],
+            "plugin-documentdetector": ["plugin-documentdetector"],
+            "plugin-documentdetector/*": ["plugin-documentdetector/*"],
+            "plugin-ocr": ["plugin-ocr"],
+            "plugin-ocr/*": ["plugin-ocr/*"],
+            "plugin-tesseract": ["plugin-tesseract"],
+            "plugin-tesseract/*": ["plugin-tesseract/*"],
             "plugin-zip": ["plugin-zip"],
             "plugin-zip/*": ["plugin-zip/*"]
         }
@@ -19,12 +23,18 @@
         "app/**/*",
         "tools/app/**/*",
         "typings/*.d.ts",
-        "plugin-nativeprocessor/*.ts",
-        "plugin-nativeprocessor/typings",
+        "plugin-documentdetector/*.ts",
+        "plugin-documentdetector/typings",
+        "plugin-mnn/typings",
+        "plugin-ocr/*.ts",
+        "plugin-ocr/src/**/*.ts",
+        "plugin-ocr/typings",
+        "plugin-tesseract/*.ts",
+        "plugin-tesseract/typings",
         "plugin-zip/*.ts",
         "plugin-zip/typings",
         "plugin-shared/*.ts",
         "plugin-shared/typings"
     ],
-    "exclude": ["app/**/*.test.ts", "tools/app/db/**/*"]
+    "exclude": ["app/**/*.test.ts", "plugin-ocr/**/*.test.ts", "tools/app/db/**/*"]
 }

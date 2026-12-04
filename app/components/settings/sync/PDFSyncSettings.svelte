@@ -25,7 +25,6 @@
                 OCREnabled: false,
                 useFoldersStructure: false,
                 deleteAfterSync: false,
-                OCRDataType: 'best',
                 OCRLanguages: [],
                 fileNameFormat: ApplicationSettings.getString(SETTINGS_FILE_NAME_FORMAT, FILENAME_DATE_FORMAT),
                 useDocumentName: ApplicationSettings.getBoolean(SETTINGS_FILE_NAME_USE_DOCUMENT_NAME, FILENAME_USE_DOCUMENT_NAME),
@@ -83,6 +82,6 @@
     </Template>
 
     <Template key="ocroptions">
-        <OCRSettingsBottomSheet onlySettings={true} bind:dataType={$store.OCRDataType} bind:languages={$store.OCRLanguages} />
+        <OCRSettingsBottomSheet bind:languages={$store.OCRLanguages} />
     </Template>
 </SyncSettingsPage>

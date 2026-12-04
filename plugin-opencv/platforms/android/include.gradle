@@ -1,0 +1,7 @@
+android {
+    defaultConfig {
+        minSdkVersion 24
+    }
+}
+// plugin_opencv.aar ships libnsopencv.so (OpenCV: core, imgproc, photo, trimmed to the symbols the native plugins use) and libomp.so
+// (OpenMP runtime, once per process) for arm64-v8a, armeabi-v7a and x86_64 (the ABIs of plugin-documentdetector and plugin-tesseract: the prebuilt 32 bit x86 OpenCV is not position independent).

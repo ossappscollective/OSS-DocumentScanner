@@ -1,0 +1,3 @@
+{
+    "uses": ["com.akylas.mnn:MNNOcr", "com.akylas.mnn:MNNOcr.Callback"]
+}

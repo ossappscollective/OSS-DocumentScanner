@@ -1,0 +1,49 @@
+name: MNNOCRDemo
+options:
+  bundleIdPrefix: com.akylas
+  deploymentTarget:
+    iOS: "16.0"
+configFiles:
+  Debug: Config/App.xcconfig
+  Release: Config/App.xcconfig
+targets:
+  MNNOCRDemo:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: ../cpp/src
+        group: cpp
+        includes: ["*.cpp", "*.h"]
+    dependencies:
+      - framework: ../../opencv/ios/opencv2.xcframework
+        embed: false
+        link: true
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: MNN OCR demo
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.akylas.mnnocrdemo
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridge/MNNOCRDemo-Bridging-Header.h
+        CLANG_CXX_LANGUAGE_STANDARD: gnu++17
+        CLANG_CXX_LIBRARY: libc++
+        GCC_OPTIMIZATION_LEVEL: s
+        CODE_SIGN_STYLE: Automatic
+        CLANG_WARN_DOCUMENTATION_COMMENTS: NO
+        OTHER_CPLUSPLUSFLAGS: ["$(inherited)", "-Wno-quoted-include-in-framework-header"]
+        TARGETED_DEVICE_FAMILY: "1,2"
+        # MNN_DEVICE_VARIANT=prebuilt on the command line uses scripts/build-mnn-ios.sh prebuilt
+        MNN_DEVICE_VARIANT: device
+        MNN_VARIANT[sdk=iphoneos*]: $(MNN_DEVICE_VARIANT)
+        MNN_VARIANT[sdk=iphonesimulator*]: sim
+        MNN_ROOT: $(SRCROOT)/../build/mnn-ios/$(MNN_VARIANT)
+        HEADER_SEARCH_PATHS: ["$(SRCROOT)/../cpp/src", "$(MNN_ROOT)/include"]
+        # MNN registers its ops from static initializers, hence force_load
+        OTHER_LDFLAGS: ["-force_load", "$(MNN_ROOT)/lib/libMNN.a"]

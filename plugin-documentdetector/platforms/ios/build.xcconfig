@@ -1,0 +1,5 @@
+ROOT = $(PROJECT_DIR)/../../..
+HEADER_SEARCH_PATHS = $(inherited) $(ROOT)/plugin-documentdetector/platforms/ios/src/src/include
+OTHER_LDFLAGS = $(inherited)  -lc++
+CLANG_CXX_LANGUAGE_STANDARD = gnu++20
+CLANG_CXX_LIBRARY = libc++

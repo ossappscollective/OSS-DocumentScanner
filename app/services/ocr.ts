@@ -1,156 +1,55 @@
 import { HttpsRequestOptions, cancelRequest, request } from '@nativescript-community/https';
 import { ApplicationSettings, File, Folder, Observable, Utils, getFileAccess, knownFolders, path } from '@nativescript/core';
 import { NoNetworkError } from '@akylas/nativescript-app-utils/error';
-import { ocrDocumentFromFile } from 'plugin-nativeprocessor';
+import type { OCRData } from 'plugin-documentdetector';
+import { MODEL_ENTRIES, allLanguages, createDefaultOcr, normalizeLanguage, normalizeLanguages } from 'plugin-ocr';
+import type { OcrResult, Proposals, Quality } from 'plugin-ocr';
 import type { OCRDocument } from '~/models/OCRDocument';
 import { handleRequestResponseError, networkService, wrapNativeHttpException } from '~/services/api';
-import { OCR_ITERATOR_LEVEL } from '~/utils/constants';
-
-export const OCRLanguages = {
-    afr: 'Afrikaans',
-    amh: 'Amharic',
-    ara: 'Arabic',
-    asm: 'Assamese',
-    aze: 'Azerbaijani',
-    aze_cyrl: 'Azerbaijani-Cyrillic',
-    bel: 'Belarusian',
-    ben: 'Bengali',
-    bod: 'Tibetan',
-    bos: 'Bosnian',
-    bul: 'Bulgarian',
-    cat: 'Catalan;Valencian',
-    ceb: 'Cebuano',
-    ces: 'Czech',
-    chi_sim: 'Chinese-Simplified',
-    chi_sim_vert: 'Chinese-Simplified-Vertical',
-    chi_tra: 'Chinese-Traditional',
-    chi_tra_vert: 'Chinese-Traditional-Vertical',
-    chr: 'Cherokee',
-    cos: 'Corsican',
-    cym: 'Welsh',
-    dan: 'Danish',
-    dan_frak: 'Danish Fraktur',
-    deu: 'German',
-    deu_frak: 'German Fraktur',
-    div: 'Dhivehi; Divehi; Maldivian',
-    dzo: 'Dzongkha',
-    ell: 'Greek,Modern(1453-)',
-    eng: 'English',
-    enm: 'English,Modern(1453-)',
-    epo: 'Esperanto',
-    eqo: 'equation',
-    est: 'Estonian',
-    eus: 'Basque',
-    fao: 'Faroese',
-    fas: 'Persian',
-    fil: 'Filipino:Pilipino',
-    fin: 'Finnish',
-    fra: 'French',
-    frk: 'Frankish',
-    frm: 'French,Middle(ca.1400-1600)',
-    fry: 'Westtern Frisian',
-    gla: 'Scottish Gaelic; Gaelic',
-    gle: 'Irish',
-    glg: 'Galician',
-    grc: 'Greek,Ancient(-1453)',
-    guj: 'Gujarati',
-    hat: 'Haitian;Haitian Creole',
-    heb: 'Hebrew',
-    hin: 'Hindi',
-    hrv: 'Croatian',
-    hun: 'Hungarian',
-    hye: 'Armenian',
-    iku: 'Inuktitut',
-    ind: 'Indonesian',
-    isl: 'Icelandic',
-    ita: 'Italian',
-    ita_old: 'Italian-old',
-    jav: 'Javanese',
-    jpn: 'Japanese',
-    jpn_vert: 'Japanese (vertical)',
-    kan: 'Kannada',
-    kat: 'Georgian',
-    kat_old: 'Georgian-old',
-    kaz: 'Kazakh',
-    khm: 'Central Khmer',
-    kir: 'Kirghiz; Kyrgyz',
-    kmr: 'Northern Kurdish',
-    kor: 'Korean',
-    kor_vert: 'Korean (vertical)',
-    kur: 'Kurdish',
-    lao: 'Lao',
-    lat: 'Latin',
-    lav: 'Latvian',
-    lit: 'Lithuanian',
-    ltz: 'Luxembourgish; Letzeburgesch',
-    mal: 'Malayalam',
-    mar: 'Marathi',
-    mkd: 'Macedonian',
-    mlt: 'Maltese',
-    mon: 'Mongolian',
-    mri: 'Maori',
-    msa: 'Malay',
-    mya: 'Burmese',
-    nep: 'Nepali',
-    nld: 'Dutch; Flemish',
-    nor: 'Norwegian',
-    oci: 'Occitan (post 1500)',
-    ori: 'Oriya',
-    osd: 'OSD',
-    pan: 'Panjabi;',
-    'pdf.ttf': 'PDF',
-    pol: 'Polish',
-    por: 'Portuguese',
-    pus: 'Pushto;',
-    que: 'Quechua',
-    ron: 'Romanian;Moldavian;Moldovan',
-    rus: 'Russian',
-    san: 'Sanskrit',
-    sin: 'Sinhala; Sinhalese',
-    slk: 'Slovak',
-    slk_frak: 'Slovak Fraktur',
-    slv: 'Slovenian',
-    snd: 'Sindhi',
-    spa: 'Spanish;Castilian',
-    spa_old: 'Spanish; Castilian-Old',
-    sqi: 'Albanian',
-    srp: 'Serbian',
-    srp_latn: 'Serbian-Latin',
-    sun: 'Sundanese',
-    swa: 'Swahili',
-    swe: 'Swedish',
-    syr: 'Syriac',
-    tam: 'Tamil',
-    tat: 'Tatar',
-    tel: 'Telugu',
-    tgk: 'Tajik',
-    tgl: 'Tagalog',
-    tha: 'Thai',
-    tir: 'Tigrinya',
-    ton: 'Tonga (Tonga Islands)',
-    tur: 'Turkish',
-    uig: 'Uighur;;Uyghur',
-    ukr: 'Ukrainian',
-    urd: 'Urdu',
-    uzb: 'Uzbek',
-    uzb_cyrl: 'Uzbek-Cyrillic',
-    vie: 'Vietnamese',
-    yid: 'Yiddish',
-    yor: 'Yoruba'
-};
 
 const TAG = 'OCRService';
 const DOWNLOAD_TAG = 'ocr_model_download';
 
+/** the data of a page: the text, and a block with its quad for each line */
+export function toOCRData({ imageHeight, imageWidth, lines }: Pick<OcrResult, 'lines' | 'imageWidth' | 'imageHeight'>): OCRData {
+    return {
+        text: lines.map((line) => line.text).join('\n'),
+        blocks: lines.map(({ box, confidence, quad, text }) => ({ box, quad, text, confidence: Math.round(confidence * 100) })),
+        imageWidth,
+        imageHeight
+    };
+}
+
+export interface InstalledTextModel {
+    id: string;
+    size: number;
+}
+
 export class OCRService extends Observable {
     baseDataPath = ApplicationSettings.getString('tesseract_datapath_base', path.join(knownFolders.documents().path, 'tesseract'));
-    currentDataPath: string;
     mLanguages: string;
     mDataType: 'best' | 'standard' | 'fast';
     mDownloadedLanguages: string[] = [];
-    async start(defaultLanguage: string) {
-        // an empty language was saved when the last one was removed: '+jpn' then
-        this.languages = ApplicationSettings.getString('tesseract_languages', defaultLanguage).split('+').filter(Boolean).join('+') || defaultLanguage;
+    private mEngine: ReturnType<typeof createDefaultOcr>;
+    /** the models of the engines are not loaded before they are needed */
+    get engine() {
+        return (this.mEngine ??= createDefaultOcr({ tesseractDataPath: () => this.currentDataPath, quality: () => this.quality }));
+    }
+    /** accurate: the biggest model that reads a language is used, even for Latin (31 MB instead of 6 MB) */
+    get quality() {
+        return ApplicationSettings.getString('ocr_quality', 'fast') === 'accurate' ? 'accurate' : 'fast';
+    }
+    set quality(value: Quality) {
+        ApplicationSettings.setString('ocr_quality', value);
+    }
+    /** the Tesseract traineddata, the fallback for the languages no other engine reads */
+    get currentDataPath() {
+        return path.join(this.baseDataPath, this.mDataType ?? ApplicationSettings.getString('tesseract_datatype', 'best'));
+    }
+    /** the Tesseract codes saved by older versions are migrated to language ids */
+    async start(deviceLanguage: string) {
+        const saved = normalizeLanguages(ApplicationSettings.getString('tesseract_languages', '').split('+'));
+        this.languages = saved.join('+') || normalizeLanguage(deviceLanguage);
         this.dataType = ApplicationSettings.getString('tesseract_datatype', 'best') as any;
     }
 
@@ -191,6 +90,17 @@ export class OCRService extends Observable {
         );
     }
 
+    /** the traineddata downloaded when Tesseract was the only engine: the models of the other engines read their languages now */
+    getObsoleteModels() {
+        return this.getInstalledModels().filter((model) => !this.engine.ocr.isTesseractDataUseful(model.language));
+    }
+
+    removeObsoleteModels() {
+        for (const { dataType, language } of this.getObsoleteModels()) {
+            this.deleteModel(dataType, language);
+        }
+    }
+
     deleteModel(dataType: string, language: string) {
         const filePath = path.join(this.baseDataPath, dataType, language + '.traineddata');
         if (File.exists(filePath)) {
@@ -209,9 +119,7 @@ export class OCRService extends Observable {
     set dataType(value) {
         this.mDataType = value;
         ApplicationSettings.setString('tesseract_datatype', value);
-        this.currentDataPath = path.join(this.baseDataPath, value);
         this.updateDownloadedLanguages();
-        return true;
     }
     get dataType() {
         return this.mDataType;
@@ -221,7 +129,7 @@ export class OCRService extends Observable {
     }
 
     get availableLanguages() {
-        return Object.keys(OCRLanguages);
+        return allLanguages();
     }
 
     addLanguages(...languages) {
@@ -254,94 +162,151 @@ export class OCRService extends Observable {
         }
     }
 
+    /** at least one engine can read the languages of the user */
+    canRecognize(languages = this.languagesArray) {
+        return this.engine.ocr.plan(languages).rounds.length > 0;
+    }
+
+    /** the languages the user has to choose to get them read */
+    languagesToSelect() {
+        return this.engine.ocr.languagesToSelect();
+    }
+
+    /** Vision reads all the languages: no model to download, and the quality has no effect */
+    readByVision(languages = this.languagesArray) {
+        const [first] = this.engine.ocr.plan(languages).rounds;
+        return !!first && first.every((attempt) => attempt.engine === 'vision');
+    }
+
+    /** what to download for the languages: nothing when the engines in place read them */
+    missingModels(languages = this.languagesArray): Proposals {
+        return this.engine.ocr.plan(languages).proposals;
+    }
+
+    private recognizing: Promise<unknown> = Promise.resolve();
+    /** one image at a time: the engines use all the cores */
+    recognize(imagePath: string, languages = this.languagesArray, onProgress?: (progress: number) => void) {
+        const result = this.recognizing.then(async () => {
+            const recognition = await this.engine.ocr.recognize(imagePath, { languages, onProgress });
+            return { ocrData: recognition.lines.length ? toOCRData(recognition) : undefined, suggestion: recognition.suggestion };
+        });
+        this.recognizing = result.catch(() => undefined);
+        return result;
+    }
+
+    /**
+     * Saves the text of the page on it. `onProgress` is only called when Tesseract reads it: MNN and Vision give no progress.
+     * @returns the suggestion (what to download) when a large page had no text
+     */
     async ocrPage({
-        dataType,
         document,
-        language = this.mLanguages,
+        languages,
+        notify = true,
         onProgress,
         pageIndex
     }: {
-        language?: string;
+        languages?: string[];
         document: OCRDocument;
         pageIndex: number;
+        notify?: boolean;
         onProgress?: (progress: number) => void;
-        dataType?: string;
     }) {
-        // TODO: do we need to apply colorMatrix to image before doing OCR?
-        let dataPath = this.currentDataPath;
-        if (dataType) {
-            dataPath = path.join(this.baseDataPath, dataType);
+        const imagePath = document.pages[pageIndex]?.imagePath;
+        if (!imagePath) {
+            return {};
         }
-
-        return document.ocrPage({
-            dataPath,
-            language,
-            pageIndex,
-            onProgress
-        });
+        const { ocrData, suggestion } = await this.recognize(imagePath, languages, onProgress);
+        if (ocrData) {
+            await document.updatePage(pageIndex, { ocrData }, false, true, notify);
+        }
+        return { ocrData, suggestion };
     }
 
-    async ocrImage({ dataType, imagePath, language = this.mLanguages, onProgress }: { language?: string; imagePath: string; onProgress?: (progress: number) => void; dataType?: string }) {
-        // TODO: do we need to apply colorMatrix to image before doing OCR?
-        let dataPath = this.currentDataPath;
-        if (dataType) {
-            dataPath = path.join(this.baseDataPath, dataType);
-        }
-        DEV_LOG && console.log('ocrImage', dataPath, language);
-
-        return ocrDocumentFromFile(
-            imagePath,
-            {
-                dataPath,
-                language,
-                // rotation: page.rotation,
-                // oem: 0,
-                detectContours: 0,
-                iteratorLevel: OCR_ITERATOR_LEVEL,
-                trim: false
-            },
-            onProgress
-        );
+    async ocrImage({ imagePath, languages }: { languages?: string[]; imagePath: string }) {
+        return (await this.recognize(imagePath, languages)).ocrData;
     }
 
+    get installedTextModels(): InstalledTextModel[] {
+        return this.engine.store.list().map((id) => ({ id, size: MODEL_ENTRIES.find((entry) => entry.id === id)?.bytes ?? 0 }));
+    }
+
+    deleteTextModel(id: string) {
+        this.engine.store.remove(id);
+    }
+
+    /**
+     * @returns false when declined or cancelled
+     */
     async checkOrDownload({
         confirmDownload,
-        dataType,
-        languages,
-        onProgress
+        languages = this.languagesArray,
+        onProgress,
+        proposals = this.missingModels(languages)
     }: {
-        dataType: string;
-        languages: string;
+        languages?: string[];
+        /** default: what the languages need */
+        proposals?: Proposals;
         onProgress?: (progress: number, remainingSeconds?: number) => Promise<void>;
-        confirmDownload?: (toDownload) => Promise<boolean>;
+        confirmDownload?: (proposals: Proposals) => Promise<boolean>;
     }) {
-        const langArray = languages.split('+').filter(Boolean);
-        const toDownload = [];
-        const destinationFolder = Folder.fromPath(this.baseDataPath).getFolder(dataType);
-        DEV_LOG && console.log('checkOrDownload', dataType, languages);
-        for (let index = 0; index < langArray.length; index++) {
-            const lang = langArray[index];
-            if (!File.exists(path.join(destinationFolder.path, lang + '.traineddata'))) {
-                toDownload.push(lang);
-            }
+        if (!proposals.models.length && !proposals.tessdata.length) {
+            return true;
         }
-        if (toDownload.length) {
-            const result = await confirmDownload(toDownload);
-            if (result) {
-                if (!networkService.connected) {
-                    throw new NoNetworkError();
-                }
-                return this.downloadLanguages({ dataType, langArray: toDownload, onProgress });
-            } else {
+        if (confirmDownload && !(await confirmDownload(proposals))) {
+            return false;
+        }
+        return this.downloadProposals(proposals, onProgress);
+    }
+
+    private downloadingModel: string;
+    /**
+     * @returns false when cancelled
+     */
+    async downloadProposals({ models, tessdata }: Proposals, onProgress?: (progress: number, remainingSeconds?: number) => Promise<void>) {
+        if (!networkService.connected) {
+            throw new NoNetworkError();
+        }
+        const count = models.length + (tessdata.length ? 1 : 0);
+        this.downloadCancelled = false;
+        try {
+            for (let index = 0; index < models.length; index++) {
+                this.downloadingModel = models[index].id;
+                await this.engine.store.download(models[index].id, {
+                    onProgress: (received, total) => onProgress?.(Math.round(((index + received / total) / count) * 100))
+                });
+            }
+        } catch (error) {
+            if (error?.name === 'AbortError') {
+                return false;
+            }
+            throw error;
+        } finally {
+            this.downloadingModel = undefined;
+        }
+        if (tessdata.length) {
+            // downloadLanguages resets the flag
+            if (this.downloadCancelled) {
+                return false;
+            }
+            const result = await this.downloadLanguages({
+                dataType: this.dataType,
+                langArray: tessdata.map((proposal) => proposal.name),
+                onProgress: (progress) => onProgress?.(Math.round(((models.length + progress / 100) / count) * 100))
+            });
+            if (result === false) {
                 return false;
             }
         }
+        await onProgress?.(100);
         return true;
     }
 
     private downloadCancelled = false;
     cancelDownload() {
         this.downloadCancelled = true;
+        if (this.downloadingModel) {
+            this.engine.store.cancel(this.downloadingModel);
+        }
         cancelRequest(DOWNLOAD_TAG);
     }
 
@@ -385,7 +350,6 @@ export class OCRService extends Observable {
                 let currentProgress = 0;
                 const result = await request({
                     ...requestParams,
-                    progressOnMainThread: false,
                     onProgress(current, total) {
                         // total is -1 when the server sends no content length
                         if (total <= 0) {

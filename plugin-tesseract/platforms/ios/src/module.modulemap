@@ -1,0 +1,5 @@
+module PluginTesseract {
+  umbrella header "Module.h"
+  export *
+  module * { export * }
+}

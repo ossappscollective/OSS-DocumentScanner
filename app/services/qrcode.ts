@@ -1,7 +1,7 @@
 import { Color, Observable } from '@nativescript/core';
 import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte';
 import { navigate } from '@shared/utils/svelte/ui';
-import { QRCodeSingleData, detectQRCodeFromFile, generateQRCodeImage, getSVGFromQRCode } from 'plugin-nativeprocessor';
+import { QRCodeSingleData, detectQRCodeFromFile, generateQRCodeImage, getSVGFromQRCode } from 'plugin-documentdetector';
 import { OCRDocument, OCRPage } from '~/models/OCRDocument';
 import { QRCODE_RESIZE_THRESHOLD, SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
 import { BARCODE_FORMATS } from '~/utils/barcodeFormats';

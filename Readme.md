@@ -158,6 +158,16 @@ It is a bit trickier for Tesseract as we need to compile it
     - build with `./Scripts/Build_All.sh`
     - copy everything from `Root` to the `tesseract/ios` at the root of this repo
 
+#### Android native plugins
+
+On Android the native code does not link the libraries above directly. Before the first build:
+
+- `plugin-opencv/scripts/build-android-aar.sh` builds `plugin_opencv.aar`: the `opencv/android` libs as one shared `libnsopencv.so` (and `libomp.so`) for all the plugins, see [plugin-opencv/README.md](plugin-opencv/README.md)
+- `plugin-tesseract/scripts/build-android-tesseract.sh` builds the minimal Tesseract `plugin-tesseract` links (LSTM only, no OpenMP), see [plugin-tesseract/README.md](plugin-tesseract/README.md). The `tesseract/android` libs are not used any more
+- `plugin-tesseract/scripts/build-ios-tesseract.sh` does the same for iOS (device, simulator, Mac Catalyst) into `plugin-tesseract/build/tesseract/ios`, which `plugin-tesseract/platforms/ios/build.xcconfig` links. The `tesseract/ios` libs still work with the previous `build.xcconfig` (see [plugin-tesseract/README.md](plugin-tesseract/README.md))
+
+The aars of `plugin-documentdetector` and `plugin-tesseract` are built by the NativeScript CLI during `ns prepare`/`ns build`.
+
 ### Yarn
 
 You need to use yarn with this project as it uses the `portal:` protocol for some dependencies.

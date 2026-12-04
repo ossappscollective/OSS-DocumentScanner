@@ -1,8 +1,8 @@
 import { BaseWorker, WorkerEvent } from '@akylas/nativescript-app-utils/worker/BaseWorker';
 import Queue from '@akylas/nativescript-app-utils/worker/queue';
-import { ApplicationSettings, File, Utils, knownFolders, path } from '@nativescript/core';
+import { ApplicationSettings, File, Utils, path } from '@nativescript/core';
 import { prefs } from '@shared/services/preferences';
-import { cropDocumentFromFile } from 'plugin-nativeprocessor';
+import { cropDocumentFromFile } from 'plugin-documentdetector';
 import { OCRDocument, OCRPage, getDocumentsService, setDocumentsService } from '~/models/OCRDocument';
 import { DocumentEvents, DocumentsService } from '~/services/documents';
 import { getTransformedImage } from '~/services/pdf/PDFExportCanvas.common';
@@ -45,6 +45,7 @@ import { basename } from '~/utils/path';
 import { SyncNotificationManager } from '~/workers/SyncNotificationManager';
 import { doInBatch } from '@shared/utils/batch';
 import { normalizeRemoteFolders } from '~/services/folderUtils';
+import { ocrService } from '~/services/ocr';
 import { mergeDeletedDocumentTombstones, mergeTombstones } from '~/services/sync/deletedDocuments';
 import { filterBySyncFolders, filterPagedBySyncFolders } from '~/services/sync/folderFilter';
 import { networkService } from '~/services/api';
@@ -1047,8 +1048,6 @@ export default class SyncWorker extends BaseWorker {
                         DEV_LOG && console.log('ensureRemoteFolder done');
                         const remoteFiles = await service.getRemoteFolderFiles('');
                         DEV_LOG && console.log('remoteFiles', JSON.stringify(remoteFiles));
-                        const baseOCRDataPath = ApplicationSettings.getString('tesseract_datapath_base', path.join(knownFolders.documents().path, 'tesseract'));
-
                         // Calculate total documents for progress tracking
                         const totalDocuments = documentsToSync.length;
                         let currentDocIndex = 0;
@@ -1067,11 +1066,10 @@ export default class SyncWorker extends BaseWorker {
                                 if (!existing || (document._synced & service.syncMask) === 0 || new Date(existing.lastmod).valueOf() < latestLocalModified) {
                                     //see if we need to OCR
                                     if (service.OCREnabled && service.OCRLanguages.length && event?.eventName !== EVENT_DOCUMENT_PAGE_DELETED) {
-                                        const OCRDataPath = path.join(baseOCRDataPath, service.OCRDataType);
                                         // we need to make sure the OCR update wont trigger another sync or we will end up in an endless loop
                                         await Promise.all(
                                             (canFilterToOCR ? pages.filter((p) => !p.ocrData) : pages).map(async (p, index) =>
-                                                document.ocrPage({ pageIndex: index, language: service.OCRLanguages.join('+'), dataPath: OCRDataPath, notify: false })
+                                                ocrService.ocrPage({ document, pageIndex: index, languages: service.OCRLanguages, notify: false })
                                             )
                                         );
                                     }

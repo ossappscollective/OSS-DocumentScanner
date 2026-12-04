@@ -1,0 +1,65 @@
+plugins {
+    id 'com.android.library'
+    id 'org.jetbrains.kotlin.android'
+}
+
+android {
+    namespace "com.akylas.mnn"
+    compileSdk 34
+    ndkVersion "27.3.13750724"
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 34
+
+        ndk {
+            // the MNN release only ships these two, there is no x86_64
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+        }
+        externalNativeBuild {
+            cmake {
+                cppFlags "-frtti -fexceptions"
+                // c++_shared: the NativeScript runtime already ships libc++_shared.so
+                arguments "-DANDROID_TOOLCHAIN=clang", "-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON"
+            }
+        }
+        consumerProguardFiles "consumer-rules.pro"
+    }
+
+    buildFeatures {
+        // find_package(opencv CONFIG) in CMakeLists.txt
+        prefab true
+    }
+
+    packaging {
+        jniLibs {
+            // plugin-opencv ships it
+            excludes += ["**/libnsopencv.so"]
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+dependencies {
+    // headers and libnsopencv.so to link against. The library is not packaged in plugin_mnn.aar: the app gets it from plugin_opencv.aar
+    implementation(name: 'plugin_opencv', ext: 'aar')
+}

@@ -6,7 +6,8 @@
     import { lc } from '~/helpers/locale';
     import { colors, fonts } from '~/variables';
     import { Template } from '@nativescript-community/svelte-native/components';
-    import { OCRLanguages, ocrService } from '~/services/ocr';
+    import { ocrService } from '~/services/ocr';
+    import { tesseractCode } from 'plugin-ocr';
     import { showError } from '@shared/utils/showError';
     import MiniSearch from '@shared/utils/minisearch';
     import { localizedLanguage } from '~/utils/ui';
@@ -25,9 +26,9 @@
 
     const fullItems = ocrService.availableLanguages.map((l) => ({
         id: l,
-        name: localizedLanguage(l, OCRLanguages),
+        name: localizedLanguage(l),
         available: selectedLanguages.indexOf(l) !== -1,
-        downloaded: downloaded.indexOf(l) !== -1
+        downloaded: downloaded.indexOf(tesseractCode(l)) !== -1
     }));
     const miniSearch = new MiniSearch<{ id: string; name: string }>({
         fields: ['name', 'id'], // fields to index for full-text search

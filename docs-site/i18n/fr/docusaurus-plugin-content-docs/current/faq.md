@@ -262,7 +262,7 @@ Répertoires clés dans le [dépôt GitHub](https://github.com/ossappscollective
 | `app/components/`         | Composants UI                   |
 | `app/services/`           | Logique métier                  |
 | `opencv/`                 | Intégration OpenCV              |
-| `plugin-nativeprocessor/` | Plugin de traitement natif      |
+| `plugin-documentdetector/` | Plugin de traitement natif      |
 | `cpp/`                    | Code natif C++                  |
 
 ### Comment puis-je compiler depuis les sources ?

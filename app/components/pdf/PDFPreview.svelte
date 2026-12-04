@@ -10,7 +10,7 @@
     import { openFile } from '@nativescript/core/utils';
     import { closeModal, goBack } from '@shared/utils/svelte/ui';
     import { showError } from '@shared/utils/showError';
-    import { printPDF } from 'plugin-nativeprocessor';
+    import { printPDF } from 'plugin-documentdetector';
     import { tick } from 'svelte';
     import { writable } from 'svelte/store';
     import { getFileNameForDocument, lc, lcp } from '~/helpers/locale';

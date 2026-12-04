@@ -1,0 +1,5 @@
+module PluginMNN {
+  umbrella header "Module.h"
+  export *
+  module * { export * }
+}

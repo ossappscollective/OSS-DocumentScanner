@@ -1,4 +1,4 @@
-import type { OCRData } from 'plugin-nativeprocessor';
+import type { OCRData } from 'plugin-documentdetector';
 
 type Block = OCRData['blocks'][number];
 
@@ -44,6 +44,8 @@ export function mergeBlockUp(ocrData: OCRData, index: number): OCRData {
             width: Math.max(previous.box.x + previous.box.width, block.box.x + block.box.width) - x,
             height: Math.max(previous.box.y + previous.box.height, block.box.y + block.box.height) - y
         },
+        // the corners of one line do not cover two
+        quad: undefined,
         confidence: Math.min(previous.confidence, block.confidence),
         text: [previous.text, block.text].filter(Boolean).join(' ')
     };

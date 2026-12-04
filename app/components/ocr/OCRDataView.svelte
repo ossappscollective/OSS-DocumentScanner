@@ -8,7 +8,7 @@
     import { Color, ObservableArray, Utils } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import { closeModal } from '@shared/utils/svelte/ui';
-    import { OCRData } from 'plugin-nativeprocessor';
+    import { OCRData } from 'plugin-documentdetector';
     import { tick } from 'svelte';
     import { writable } from 'svelte/store';
     import OCRPageView from '~/components/ocr/OCRPageView.svelte';

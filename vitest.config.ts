@@ -62,7 +62,7 @@ export default defineConfig({
         env: {
             TZ: 'UTC'
         },
-        include: ['app/**/*.test.ts'],
+        include: ['app/**/*.test.ts', 'plugin-ocr/**/*.test.ts'],
         setupFiles: ['./vitest.setup.ts'],
         // the real Color class of core (see vitest.setup.ts) imports its helpers without extension
         server: { deps: { inline: [/@nativescript\/core\/(color|utils)/] } },

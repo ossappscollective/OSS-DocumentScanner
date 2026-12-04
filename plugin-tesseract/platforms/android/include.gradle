@@ -1,0 +1,46 @@
+android {
+    defaultConfig {
+        minSdkVersion 24
+
+        if (project.hasProperty("tempBuild")) {
+            externalNativeBuild {
+                cmake {
+                    cppFlags "-frtti -fexceptions"
+                    abiFilters 'armeabi-v7a', "arm64-v8a", 'x86_64'
+                    // c++_shared: the NativeScript napi runtime already ships libc++_shared.so for every ABI
+                    arguments "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON", "-DANDROID_TOOLCHAIN=clang", "-DANDROID_STL=c++_shared"
+                }
+            }
+        }
+    }
+    if (project.hasProperty("tempBuild")) {
+        ndkVersion project.ndkVersion
+        externalNativeBuild {
+            cmake {
+                path "src/main/cpp/CMakeLists.txt"
+            }
+        }
+        buildFeatures {
+            // find_package(opencv CONFIG): plugin_opencv.aar comes from the plugin-opencv listed in package.json
+            prefab true
+        }
+        packaging {
+            // the app gets libnsopencv.so and libomp.so from plugin_opencv.aar
+            jniLibs {
+                excludes += ["**/libnsopencv.so", "**/libomp.so"]
+            }
+        }
+    }
+
+    kotlin {
+        jvmToolchain(17)
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+dependencies {
+    def androidXExifInterfaceVersion =  project.hasProperty("androidXExifInterfaceVersion") ? project.androidXExifInterfaceVersion : "1.3.3"
+    implementation "androidx.exifinterface:exifinterface:$androidXExifInterfaceVersion"
+}

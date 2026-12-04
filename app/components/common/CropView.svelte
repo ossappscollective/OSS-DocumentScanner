@@ -2,7 +2,7 @@
     import { Canvas, CanvasView, Cap, Direction, FillType, Join, Matrix, Paint, Path, Style } from '@nativescript-community/ui-canvas';
     import { ApplicationSettings, Color, ImageSource, TouchGestureEventData, Utils } from '@nativescript/core';
     import { debounce } from '@nativescript/core/utils';
-    import { QRCodeData, QuadPoint, Quads } from 'plugin-nativeprocessor';
+    import { QRCodeData, QuadPoint, Quads } from 'plugin-documentdetector';
     import { onDestroy } from 'svelte';
     import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { Easing, Tween, animateTween, createTween, easeSlide, stopTween } from '~/utils/animations/tween';

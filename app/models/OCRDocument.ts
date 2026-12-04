@@ -2,7 +2,7 @@ import SqlQuery from '@akylas/kiss-orm/dist/Queries/SqlQuery';
 import { ApplicationSettings, File, ImageSource, Observable, ObservableArray, path } from '@nativescript/core';
 import { isString } from '@nativescript/core/utils';
 import { doInBatch } from '@shared/utils/batch';
-import { ColorPaletteData, OCRData, QRCodeData, Quad, Quads, cropDocumentFromFile, ocrDocumentFromFile } from 'plugin-nativeprocessor';
+import { ColorPaletteData, OCRData, QRCodeData, Quad, Quads, cropDocumentFromFile } from 'plugin-documentdetector';
 import type {
     DocumentAddedEventData,
     DocumentFolderAddedEventData,
@@ -29,7 +29,6 @@ import {
     EVENT_FOLDER_ADDED,
     EVENT_FOLDER_UPDATED,
     IMG_FORMAT,
-    OCR_ITERATOR_LEVEL,
     SEPARATOR,
     SETTINGS_DOCUMENT_NAME_FORMAT,
     getImageExportSettings,
@@ -503,41 +502,6 @@ export class OCRDocument extends Observable implements Document {
         documentsService.notify({ eventName: EVENT_DOCUMENT_PAGE_DELETED, doc: this, pageIndex } as DocumentPageDeletedEventData);
         await this.save({}, true, false);
         return this;
-    }
-
-    async ocrPage({ dataPath, language, notify = true, onProgress, pageIndex }: { language: string; pageIndex: number; onProgress?: (progress: number) => void; dataPath: string; notify?: boolean }) {
-        const page = this.pages[pageIndex];
-        if (!page.imagePath) {
-            return;
-        }
-
-        DEV_LOG && console.log('ocrPage', this.id, pageIndex, dataPath, language);
-        const ocrData = await ocrDocumentFromFile(
-            page.imagePath,
-            {
-                dataPath,
-                language,
-                rotation: page.rotation,
-                // oem: 0,
-                detectContours: 0,
-                iteratorLevel: OCR_ITERATOR_LEVEL,
-                trim: false
-            },
-            onProgress
-        );
-        DEV_LOG && console.log('ocrPage done', this.id, pageIndex, JSON.stringify(ocrData));
-        if (ocrData?.blocks?.length) {
-            await this.updatePage(
-                pageIndex,
-                {
-                    ocrData
-                },
-                false,
-                true,
-                notify
-            );
-            return ocrData;
-        }
     }
 
     async updatePage(pageIndex, data: Partial<Page>, imageUpdated = false, saveDoc = true, notify = true) {

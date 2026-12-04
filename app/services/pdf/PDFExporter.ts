@@ -3,7 +3,7 @@ import { Utils, knownFolders, path } from '@nativescript/core';
 import { wrapNativeException } from '@nativescript/core/utils';
 import { getActualLanguage } from '@shared/helpers/lang';
 import { CustomError, SilentError, TimeoutError } from '@akylas/nativescript-app-utils/error';
-import { generatePDFASync } from 'plugin-nativeprocessor';
+import { generatePDFASync } from 'plugin-documentdetector';
 import { getFileNameForDocument, lc } from '~/helpers/locale';
 import { PDF_EXT } from '~/utils/constants';
 import { recycleImages } from '~/utils/images';

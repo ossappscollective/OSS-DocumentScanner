@@ -10,8 +10,13 @@
         "tools/**/*.ts",
         "tools/**/*.svelte",
         "typings/*.d.ts",
-        "plugin-nativeprocessor/*.ts",
-        "plugin-nativeprocessor/typings",
+        "plugin-documentdetector/*.ts",
+        "plugin-documentdetector/typings",
+        "plugin-ocr/*.ts",
+        "plugin-ocr/src/**/*.ts",
+        "plugin-ocr/typings",
+        "plugin-tesseract/*.ts",
+        "plugin-tesseract/typings",
         "webpdfviewer/*.ts",
         "webpdfviewer/*.svelte"
     ]

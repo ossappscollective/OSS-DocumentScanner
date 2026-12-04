@@ -2,7 +2,7 @@ import { lc } from '@nativescript-community/l';
 import { wrapNativeException } from '@nativescript-community/ui-image';
 import { File, Screen, knownFolders, path } from '@nativescript/core';
 import { getActualLanguage } from '@shared/helpers/lang';
-import { generatePDFASync } from 'plugin-nativeprocessor';
+import { generatePDFASync } from 'plugin-documentdetector';
 import { DocFolder, OCRDocument, OCRPage } from '~/models/OCRDocument';
 import PDFExportCanvas from '~/services/pdf/PDFExportCanvas';
 import { PDF_EXT } from '~/utils/constants';

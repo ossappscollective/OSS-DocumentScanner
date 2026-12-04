@@ -1,4 +1,3 @@
-import { getISO3Language } from '@akylas/nativescript-app-utils';
 import { capitalize, l, lc, lcp, loadLocaleJSON, lp, lt, lu, overrideNativeLocale, pluralKey } from '@nativescript-community/l';
 import { Application, ApplicationSettings, Device, File, Utils } from '@nativescript/core';
 import dayjs from 'dayjs';
@@ -8,7 +7,6 @@ import { derived, get, writable } from 'svelte/store';
 import { prefs } from '@shared/services/preferences';
 import { showError } from '@shared/utils/showError';
 import { createGlobalEventListener, globalObservable } from '@shared/utils/svelte/ui';
-import { toTesseractLanguage } from '~/utils/iso3';
 import { showAlertOptionSelect } from '~/utils/ui';
 
 import { ALERT_OPTION_MAX_HEIGHT, DEFAULT_LOCALE, SETTINGS_LANGUAGE } from '~/utils/constants';
@@ -157,9 +155,6 @@ export function getLocaleDisplayName(locale?, canReturnEmpty = false) {
     } else {
         return capitalize(java.util.Locale.forLanguageTag(locale || lang).getDisplayName(getCurrentLocale(lang) as java.util.Locale));
     }
-}
-export function getCurrentISO3Language() {
-    return toTesseractLanguage(getISO3Language(lang), lang);
 }
 async function internalSelectLanguage() {
     // try {

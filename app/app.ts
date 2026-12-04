@@ -17,10 +17,10 @@ import PagerElement from '@nativescript-community/ui-pager/svelte';
 import { Application, ApplicationSettings, Frame, NavigatedData, Page, Trace } from '@nativescript/core';
 import { startSentry } from '@shared/utils/sentry';
 import { showError } from '@shared/utils/showError';
-import { CropView } from 'plugin-nativeprocessor/CropView';
+import { CropView } from 'plugin-documentdetector/CropView';
 import { FrameElement, NativeElementPropType, PageElement, createElement, navigate, registerElement, registerNativeViewElement } from '@nativescript-community/svelte-native/dom';
 import { NestedScrollView } from '@shared/components/NestedScrollView';
-import { getCurrentISO3Language, lc } from '~/helpers/locale';
+import { lang, lc } from '~/helpers/locale';
 import { start as startThemeHelper } from '~/helpers/theme';
 import { setDocumentsService } from '~/models/OCRDocument';
 import { networkService } from '~/services/api';
@@ -155,7 +155,7 @@ try {
                     getImagePipeline().evictFromCache(imagePath);
                 }
             });
-            await Promise.all([networkService.start(), securityService.start(), syncService.start(), ocrService.start(getCurrentISO3Language()), documentsService.start()]);
+            await Promise.all([networkService.start(), securityService.start(), syncService.start(), ocrService.start(lang), documentsService.start()]);
             Application.servicesStarted = true;
             // DEV_LOG && console.log('servicesStarted');
             Application.notify({ eventName: 'servicesStarted' });

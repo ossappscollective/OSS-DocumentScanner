@@ -2,7 +2,7 @@
     import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { Label } from '@nativescript/core';
     import { closeModal } from '@shared/utils/svelte/ui';
-    import { QuadPoint } from 'plugin-nativeprocessor';
+    import { QuadPoint } from 'plugin-documentdetector';
     import CropView from '~/components/common/CropView.svelte';
     import { lc } from '~/helpers/locale';
     import { isEInk } from '~/helpers/theme';

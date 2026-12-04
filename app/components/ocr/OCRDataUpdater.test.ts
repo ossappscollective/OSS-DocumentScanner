@@ -1,4 +1,4 @@
-import type { OCRData } from 'plugin-nativeprocessor';
+import type { OCRData } from 'plugin-documentdetector';
 import { describe, expect, test } from 'vitest';
 import { mergeBlockUp, removeBlock, setBlockText } from './OCRDataUpdater';
 
@@ -9,6 +9,12 @@ function createData(): OCRData {
             {
                 box: { height: 20, width: 80, x: 10, y: 40 },
                 confidence: 70,
+                quad: [
+                    [10, 40],
+                    [90, 40],
+                    [90, 60],
+                    [10, 60]
+                ],
                 text: 'Dupont'
             },
             { box: { height: 20, width: 60, x: 10, y: 70 }, confidence: 95, text: '2026' }
@@ -62,6 +68,17 @@ describe('mergeBlockUp', () => {
         expect(updated.blocks[0].box).toEqual({ height: 50, width: 100, x: 10, y: 10 });
         expect(updated.blocks[0].confidence).toBe(70);
         expect(updated.text).toBe('Nom Dupont\n2026');
+    });
+
+    test('the quad of the merged line is dropped: it does not cover both', () => {
+        const data = createData();
+        data.blocks[0].quad = [
+            [10, 10],
+            [110, 10],
+            [110, 30],
+            [10, 30]
+        ];
+        expect(mergeBlockUp(data, 1).blocks[0].quad).toBeUndefined();
     });
 
     test('an empty block merges without extra space', () => {
