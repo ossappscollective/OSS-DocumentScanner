@@ -127,9 +127,14 @@ export class BackupService {
                     if (page.sourceImagePath) {
                         page.sourceImagePath = path.join(pageDataFolder.path, basename(page.sourceImagePath));
                     }
-                    page.imagePath = path.join(pageDataFolder.path, basename(page.imagePath));
+                    // a pass or a code only card has no image
+                    if (page.imagePath) {
+                        page.imagePath = path.join(pageDataFolder.path, basename(page.imagePath));
+                    }
                 });
-                await doc.addPages(pages, true, true);
+                // the pkpass is stored in its own table, not in a Page column
+                await doc.addPages(pages.map(({ pkpass, ...pageData }) => pageData), true, true);
+                await documentsService.pkpassRepository?.createFromPages(doc, pages);
             }
             let folder: DocFolder;
             if (folders) {
