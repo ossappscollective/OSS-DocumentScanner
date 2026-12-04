@@ -1,6 +1,6 @@
 import { HttpsResponse, HttpsResponseLegacy } from '@nativescript-community/https';
 import { File } from '@nativescript/core';
-import type { HTTPSOptions, Headers } from '~/services/api';
+import type { HTTPSOptions, Headers, HttpRequestOptions } from '~/services/api';
 
 export type * from '~/services/sync/interfaces';
 
@@ -182,7 +182,7 @@ export interface PutFileContentsOptions extends WebDAVMethodOptions {
 
 export type RequestDataPayload = string | Buffer | ArrayBuffer | Record<string, any> | File;
 
-export interface RequestOptions extends HTTPSOptions {
+export interface RequestOptions extends HttpRequestOptions {
     data?: RequestDataPayload;
     headers?: Headers;
     maxRedirects?: number;

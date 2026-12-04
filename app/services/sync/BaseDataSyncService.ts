@@ -113,11 +113,16 @@ export abstract class BaseDataSyncService extends BaseSyncService {
                 if (page.sourceImagePath) {
                     page.sourceImagePath = path.join(pageDataFolder.path, basename(page.sourceImagePath));
                 }
-                page.imagePath = path.join(pageDataFolder.path, basename(page.imagePath));
+                // a pass or a code only card has no image
+                if (page.imagePath) {
+                    page.imagePath = path.join(pageDataFolder.path, basename(page.imagePath));
+                }
             });
             pageIds = pages.map((p) => p.id);
             await this.importFolderFromRemote(data.basename, docDataFolder, [DOCUMENT_DATA_FILENAME, VALID_MARKER_FILENAME]);
-            await doc.addPages(pages, true, true);
+            // the pkpass is stored in its own table, not in a Page column
+            await doc.addPages(pages.map(({ pkpass, ...pageData }) => pageData), true, true);
+            await getDocumentsService().pkpassRepository?.createFromPages(doc, pages);
 
             let folder: DocFolder;
             if (folders) {

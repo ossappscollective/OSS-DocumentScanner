@@ -4,6 +4,7 @@ import { ApplicationSettings, EventData } from '@nativescript/core';
 import { debounce } from '@nativescript/core/utils';
 import { CustomError } from '@akylas/nativescript-app-utils/error';
 import { showError } from '@shared/utils/showError';
+import { showSnack } from '~/utils/ui';
 import { writable } from 'svelte/store';
 import { OCRDocument, OCRPage } from '~/models/OCRDocument';
 import {
@@ -103,10 +104,10 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
         super(() => new Worker('~/workers/SyncWorker'));
     }
     handleError(error: any) {
-        showError(error);
+        showError(error, { showAsSnack: true });
     }
     handleWorkerError(error: any) {
-        showError(CustomError.fromObject({ ...error, sentryReportTranslatedName: true }));
+        showError(CustomError.fromObject({ ...error, sentryReportTranslatedName: true }), { showAsSnack: true });
     }
     async onWorkerEvent(eventData) {
         // DEV_LOG && console.log('onWorkerEvent', eventData);
@@ -133,6 +134,13 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
             // DEV_LOG && console.info('worker notifying event', documentsService.id, eventData.eventName, documentsService.notify);
             documentsService.notify({ ...eventData, object: eventData.object || documentsService, fromWorker: true });
         } else {
+            if (eventData.eventName === EVENT_SYNC_STATE && eventData.state === 'finished' && Array.isArray(eventData.uploadedFiles) && eventData.uploadedFiles.length > 0) {
+                const summary =
+                    eventData.uploadedFiles.length <= 2
+                        ? eventData.uploadedFiles.join(', ')
+                        : `${eventData.uploadedFiles[0]} (+${eventData.uploadedFiles.length - 1})`;
+                showSnack({ message: lc('uploaded_files', summary) });
+            }
             this.notify({ ...eventData });
         }
     }
@@ -182,13 +190,9 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
         this.sendDataEvent(event);
     }
     onDocumentUpdated(event: DocumentUpdatedEventData) {
-        // only used for data sync
+        // only used for data sync; PDF/image sync happens when the user triggers sync/upload
         DEV_LOG && console.log('SYNC', 'onDocumentUpdated', event.updateModifiedDate);
         if (event.updateModifiedDate !== false && event.fromWorker !== true) {
-            // let type = SyncType.PDF;
-            // if (event.fromWorker !== true) {
-            // let type = SyncType.DATA;
-            // }
             this.syncDocumentsInternal({ event, type: SyncType.DATA, fromEvent: event.eventName });
         }
     }
@@ -224,11 +228,7 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
         syncServices.push(dataToAdd);
         ApplicationSettings.setString(SETTINGS_SYNC_SERVICES, JSON.stringify(syncServices));
         DEV_LOG && console.log('Sync', 'addService', type, JSON.stringify(data));
-        if (!this.enabled) {
-            this.start();
-        } else {
-            this.onServiceChanged();
-        }
+        this.onServiceChanged();
         return dataToAdd;
     }
     removeService(data) {
@@ -281,11 +281,17 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
     }
     async stop() {
         DEV_LOG && console.log('Sync', 'stop');
+        const wasEnabled = this.enabled;
+        this.services = [];
+        syncServicesStore.set([]);
+        if (wasEnabled) {
+            this.notify({ eventName: EVENT_STATE, enabled: false } as SyncEnabledEventData);
+        }
         this.off(EVENT_SYNC_STATE, this.onSyncState, this);
         documentsService.off(EVENT_DOCUMENT_ADDED, this.onDocumentAdded, this);
         documentsService.off(EVENT_DOCUMENT_UPDATED, this.onDocumentUpdated, this);
         documentsService.off(EVENT_DOCUMENT_DELETED, this.onDocumentDeleted, this);
-        documentsService.off(EVENT_DOCUMENT_PAGE_UPDATED, this.sendImageEvent, this);
+        documentsService.off(EVENT_DOCUMENT_PAGE_UPDATED, this.sendImagesEvent, this);
         documentsService.off(EVENT_DOCUMENT_PAGES_ADDED, this.sendImageEvent, this);
         documentsService.off(EVENT_DOCUMENT_PAGE_DELETED, this.sendPDFEvent, this);
         documentsService.off(EVENT_DOCUMENT_MOVED_FOLDER, this.sendDataEvent, this);
@@ -301,10 +307,18 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
     }
 
     onServiceChanged(force = false) {
+        const wasEnabled = this.enabled;
         const services = this.getStoredSyncServices().filter((s) => s.enabled !== false);
-        this.services = services;
-        syncServicesStore.set(services);
-        DEV_LOG && console.log('onServiceChanged', this.services.length);
+        const willBeEnabled = services.length > 0;
+        DEV_LOG && console.log('onServiceChanged', services.length);
+        if (!wasEnabled && willBeEnabled) {
+            this.start();
+        } else if (wasEnabled && !willBeEnabled) {
+            this.stop();
+        } else {
+            this.services = services;
+            syncServicesStore.set(services);
+        }
     }
 
     syncRunning = false;
@@ -369,6 +383,7 @@ export class SyncService extends BaseWorkerHandler<SyncWorker> {
                 {}
             );
         } catch (error) {
+            this.notify({ eventName: EVENT_SYNC_STATE, state: 'finished' } as SyncStateEventData);
             DEV_LOG && console.error(error);
             showError(error);
         }
