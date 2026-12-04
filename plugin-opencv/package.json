@@ -1,0 +1,14 @@
+{
+    "name": "plugin-opencv",
+    "version": "0.0.1",
+    "description": "OpenCV for the native code of other NativeScript plugins: a shared library (Android) / a framework (iOS), no JavaScript API",
+    "main": "index",
+    "typings": "index.d.ts",
+    "license": "MIT",
+    "nativescript": {
+        "platforms": {
+            "ios": "6.2.1",
+            "android": "6.2.1"
+        }
+    }
+}

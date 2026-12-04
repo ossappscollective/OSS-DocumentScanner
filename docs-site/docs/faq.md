@@ -247,7 +247,7 @@ Key directories in the [GitHub repository](https://github.com/Akylas/OSS-Documen
 | `app/components/` | UI components |
 | `app/services/` | Business logic |
 | `opencv/` | OpenCV integration |
-| `plugin-nativeprocessor/` | Native processing plugin |
+| `plugin-documentdetector/` | Native processing plugin |
 | `cpp/` | Native C++ code |
 
 ### How can I build from source?

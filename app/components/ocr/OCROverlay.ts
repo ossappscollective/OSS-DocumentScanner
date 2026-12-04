@@ -85,32 +85,40 @@ export function getAndroidFullMatrix({
     return multiply([drawableWidth / imageWidth, 0, 0, drawableHeight / imageHeight, 0, 0], zoom);
 }
 
+export type Quad = [[number, number], [number, number], [number, number], [number, number]];
+
+// the text line of a quad: its top left corner, the angle (degrees, clockwise) of its top edge, its length and its height
+export function getQuadFrame(quad: Quad) {
+    const [[x, y], [rightX, rightY], , [bottomX, bottomY]] = quad;
+    return { x, y, angle: (Math.atan2(rightY - y, rightX - x) * 180) / Math.PI, width: Math.hypot(rightX - x, rightY - y), height: Math.hypot(bottomX - x, bottomY - y) };
+}
+
+function isInQuad(quad: Quad, x: number, y: number) {
+    let inside = false;
+    for (let index = 0, previous = quad.length - 1; index < quad.length; previous = index++) {
+        const [currentX, currentY] = quad[index];
+        const [previousX, previousY] = quad[previous];
+        if (currentY > y !== previousY > y && x < ((previousX - currentX) * (y - currentY)) / (previousY - currentY) + currentX) {
+            inside = !inside;
+        }
+    }
+    return inside;
+}
+
 // `matrix` maps image pixels to view points. -1 when no block is under the point, the smallest one when they overlap
-export function getBlockAt(blocks: { box: Box }[], matrix: Affine, x: number, y: number) {
+export function getBlockAt(blocks: { box: Box; quad?: Quad }[], matrix: Affine, x: number, y: number) {
     const point = applyToPoint(invert(matrix), x, y);
     let result = -1;
     let resultArea = Infinity;
-    blocks.forEach(({ box }, index) => {
+    blocks.forEach(({ box, quad }, index) => {
         const area = box.width * box.height;
-        if (point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height && area < resultArea) {
+        const hit = quad ? isInQuad(quad, point.x, point.y) : point.x >= box.x && point.x <= box.x + box.width && point.y >= box.y && point.y <= box.y + box.height;
+        if (hit && area < resultArea) {
             result = index;
             resultArea = area;
         }
     });
     return result;
-}
-
-// where each block text sits in the full text: blocks are in order, one which is empty or not found has no range
-export function getBlockRanges(text: string, blocks: { text: string }[]) {
-    let position = 0;
-    return blocks.map((block) => {
-        const start = block.text ? text.indexOf(block.text, position) : -1;
-        if (start === -1) {
-            return null;
-        }
-        position = start + block.text.length;
-        return { start, end: position };
-    });
 }
 
 // what the OCR pages share: the page which is shown (its index in the document) and its selected block, the text drawn on the image, and a counter to redraw after the data changed

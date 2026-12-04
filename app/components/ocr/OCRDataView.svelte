@@ -1,33 +1,31 @@
 <script lang="ts">
+    import { share } from '@akylas/nativescript-app-utils/share';
     import { Template } from '@nativescript-community/svelte-native/components';
     import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
+    import type { CollectionView } from '@nativescript-community/ui-collectionview';
     import type { Pager } from '@nativescript-community/ui-pager';
-    import type { PersistentBottomSheet } from '@nativescript-community/ui-persistent-bottomsheet';
+    import type { TextView } from '@nativescript-community/ui-textview';
+    import { Color, ObservableArray, Utils } from '@nativescript/core';
     import { showError } from '@shared/utils/showError';
     import { closeModal } from '@shared/utils/svelte/ui';
-    import { OCRData } from 'plugin-nativeprocessor';
+    import { OCRData } from 'plugin-documentdetector';
     import { tick } from 'svelte';
     import { writable } from 'svelte/store';
-    import PageSheetLayout from '~/components/common/PageSheetLayout.svelte';
-    import PersistentSheetFrame from '~/components/common/PersistentSheetFrame.svelte';
-    import SheetHeader from '~/components/common/SheetHeader.svelte';
     import OCRPageView from '~/components/ocr/OCRPageView.svelte';
-    import { OCRViewState, getBlockRanges } from '~/components/ocr/OCROverlay';
-    import { updateOCRBlocks } from '~/components/ocr/OCRDataUpdater';
+    import { mergeBlockUp, removeBlock, setBlockText } from '~/components/ocr/OCRDataUpdater';
+    import { OCRViewState } from '~/components/ocr/OCROverlay';
     import { lc } from '~/helpers/locale';
-    import { Color } from '@nativescript/core';
     import { isEInk } from '~/helpers/theme';
     import { OCRDocument } from '~/models/OCRDocument';
     import { appIcon } from '~/utils/appIcons';
-    import { getIOSBottomInset } from '~/utils/safeArea';
     import { copyOCRToClipboard } from '~/utils/ui';
-    import { actionBarHeight, colors, isLandscape, screenHeightDips, windowInset } from '~/variables';
+    import { actionBarHeight, colors, fonts, windowInset } from '~/variables';
 
-    let { colorBackground, colorOnBackground, colorPrimary } = $colors;
+    let { colorOnPrimary, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface, colorSurfaceContainerLow } = $colors;
     // technique for only specific properties to get updated on store change
-    $: ({ colorBackground, colorOnBackground, colorPrimary } = $colors);
-    const visualState = isEInk ? colorBackground : 'black';
-    const textColor = isEInk ? colorOnBackground : 'white';
+    $: ({ colorOnPrimary, colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary, colorSurface, colorSurfaceContainerLow } = $colors);
+    const visualState = isEInk ? $colors.colorBackground : 'black';
+    const textColor = isEInk ? $colors.colorOnBackground : 'white';
 
     export let document: OCRDocument;
     // the page of the document to show first, the others with text are a swipe away
@@ -39,104 +37,232 @@
         rotation: number;
         ocrData: OCRData;
     }
-    const items: OCRItem[] = document.pages
+    let items: OCRItem[] = document.pages
         .map((page, index) => ({ pageIndex: index, imagePath: page.imagePath, rotation: page.rotation ?? 0, ocrData: page.ocrData }))
         .filter((item) => item.imagePath && item.ocrData);
     const startIndex = Math.max(
         0,
         items.findIndex((item) => item.pageIndex === pageIndex)
     );
-    // what is typed, by page
-    let texts = items.map((item) => item.ocrData.text);
+    // the data of each page as it was saved: what is edited is in `items`
+    let saved = items.map((item) => item.ocrData);
 
-    // the grabber and the header: the whole image is seen
-    const SHEET_MIN = 96;
-    // the header and a few lines of text
-    const SHEET_START = 200;
-    const steps = [SHEET_MIN, SHEET_START, Math.round(screenHeightDips * 0.5), Math.round(screenHeightDips * 0.85)];
-    const START_STEP_INDEX = 1;
-    const EDIT_STEP_INDEX = 2;
-    const FULL_STEP_INDEX = steps.length - 1;
-    // iOS: the sheet stops at the safe area, and goes under it
-    const bottomInset = getIOSBottomInset();
-    const sheetHeight = steps[FULL_STEP_INDEX] + bottomInset;
-
-    let sheet: NativeViewElementNode<PersistentBottomSheet>;
-    let textView: NativeViewElementNode<any>;
-    let stepIndex = START_STEP_INDEX;
-    function onStepIndexChange(event) {
-        stepIndex = event.value;
+    // the image and the text share the screen: both, or one of them
+    type Mode = 'image' | 'split' | 'text';
+    interface Line {
+        text: string;
+        selected: boolean;
+        editing: boolean;
     }
-    // the text is read (and selected) until the user asks to edit it
-    let editing = false;
+    // the icon is a glyph of the icon font: one label with two spans, the spaces are the gap before the text
+    const MODES: { value: Mode; icon: string }[] = [
+        { value: 'image', icon: 'mdi-image  ' },
+        { value: 'split', icon: 'mdi-view-split-horizontal  ' },
+        { value: 'text', icon: 'mdi-text-long  ' }
+    ];
+    // a long line grows the chip of the image up to there, then it scrolls
+    const CHIP_MAX_LINES = 5;
+    // the number of a line is at the height of the first line of its field: on Android the field has a padding of its own
+    const NUMBER_MARGIN_TOP = __IOS__ ? 2 : 13;
+    let mode: Mode = 'split';
+    const modeLabels = { image: lc('ocr_view_image'), split: lc('ocr_view_split'), text: lc('ocr_view_text') };
+
+    let collectionView: NativeViewElementNode<CollectionView>;
     let currentIndex = startIndex;
+    // a change of state replaces the line: only its row is measured again. What is typed changes it in place, so that the row is not reloaded under the cursor
+    let lines = getLines(currentIndex);
+    let editingIndex = -1;
+    // what is typed and not yet in the data of the page
+    let draft: { index: number; text: string } = null;
     const viewState = writable<OCRViewState>({ page: items[startIndex]?.pageIndex, block: -1, showText: false, version: 0 });
 
-    // the textview fills the sheet at its full step: below it the bottom is out of the screen, the text scrolls up to what is shown
-    $: hiddenHeight = $isLandscape ? 0 : sheetHeight - steps[stepIndex];
-    $: text = texts[currentIndex];
-    $: dirty = texts.some((value, index) => value !== items[index].ocrData.text);
+    $: dirty = !!draft || items.some((item, index) => item.ocrData !== saved[index]);
+    $: selectedBlock = $viewState.block;
+    $: selectedText = lines.getItem(selectedBlock)?.text;
+    // the image is under the translucent bar
+    $: topInset = $actionBarHeight + $windowInset.top;
+    $: rows = mode === 'image' ? '*,auto,0' : mode === 'text' ? `${topInset},auto,*` : '3*,auto,2*';
+
+    function updateLine(index: number, changes: Partial<Line>) {
+        const line = lines.getItem(index);
+        if (line) {
+            lines.setItem(index, { ...line, ...changes });
+        }
+    }
+
+    let selectedLine = -1;
+    $: showSelection(selectedBlock);
+    // svelte does not flush inside a flush: the rows only follow the lines when they change out of the update that ran this
+    async function showSelection(block: number) {
+        await tick();
+        if (block !== selectedBlock) {
+            return;
+        }
+        if (lines.getItem(selectedLine)?.selected) {
+            updateLine(selectedLine, { selected: false });
+        }
+        selectedLine = block;
+        updateLine(block, { selected: true });
+    }
+
+    function getLines(index: number) {
+        return new ObservableArray<Line>((items[index]?.ocrData.blocks ?? []).map((block) => ({ text: block.text, selected: false, editing: false })));
+    }
+
+    // what is typed goes to the data: the overlay, the full text and the saving use it
+    function commitDraft() {
+        if (!draft) {
+            return;
+        }
+        const { index, text } = draft;
+        draft = null;
+        applyData(setBlockText(items[currentIndex].ocrData, index, text));
+    }
+
+    function applyData(ocrData: OCRData) {
+        items[currentIndex].ocrData = ocrData;
+        items = items;
+        viewState.update((state) => ({ ...state, version: state.version + 1 }));
+    }
 
     function onSelectedIndex(event: { object: Pager }) {
+        stopEdit();
         currentIndex = event.object.selectedIndex;
+        lines = getLines(currentIndex);
         viewState.update((state) => ({ ...state, page: items[currentIndex].pageIndex, block: -1 }));
     }
 
+    function selectLine(index: number) {
+        if (editingIndex !== -1 && editingIndex !== index) {
+            stopEdit();
+        }
+        viewState.update((state) => ({ ...state, block: index }));
+    }
+
+    // a box of the image: its line of text is shown
     function onBlockSelected(event: CustomEvent<number>) {
         const block = event.detail;
-        viewState.update((state) => ({ ...state, block }));
-        if (block === -1) {
-            return;
-        }
-        if (stepIndex < START_STEP_INDEX) {
-            sheet?.nativeView?.animateStepIndex(START_STEP_INDEX);
-        }
-        const range = getBlockRanges(text, items[currentIndex].ocrData.blocks)[block];
-        if (range) {
-            selectRange(range.start, range.end);
+        selectLine(block);
+        if (block !== -1 && mode !== 'image') {
+            collectionView?.nativeView?.scrollToIndex(block, true);
         }
     }
 
-    // the selection is drawn when the view has the focus, and the text goes to it
-    function selectRange(start: number, end: number) {
-        const view = textView?.nativeView;
-        if (!view) {
-            return;
-        }
-        view.setSelection(start, end);
-        if (__IOS__) {
-            view.focus();
-            view.nativeViewProtected?.scrollRangeToVisible(NSMakeRange(start, end - start));
+    // the field of a line takes the focus, with the cursor after the text, once it is editable
+    function focusWhenEditing(node: NativeViewElementNode<TextView>, editing: boolean) {
+        const focus = async (value: boolean) => {
+            if (value) {
+                await tick();
+                const view = node.nativeView;
+                view.requestFocus();
+                view.setSelection(view.text.length);
+            }
+        };
+        focus(editing);
+        return { update: focus };
+    }
+
+    // the field has the height of its text: its own scrolling would take the touches of the list
+    function fixedField(node: NativeViewElementNode<TextView>) {
+        const view = node.nativeView;
+        const apply = () => {
+            if (__IOS__) {
+                view.nativeViewProtected.scrollEnabled = false;
+            }
+        };
+        if (view.nativeViewProtected) {
+            apply();
         } else {
-            const editText = view.nativeTextViewProtected;
-            // not `focus()`: it shows the keyboard
-            editText.requestFocus();
-            const layout = editText?.getLayout();
-            if (layout) {
-                editText.scrollTo(0, layout.getLineTop(layout.getLineForOffset(start)));
-            }
+            view.once('loaded', apply);
         }
     }
 
-    // the text view changes of size with the step: the selection stays in the part which is shown
-    function revealSelection() {
-        const view = textView?.nativeView;
-        if (__IOS__ && view && !editing) {
-            const nativeView = view.nativeViewProtected;
-            const range = nativeView?.selectedRange;
-            if (range?.length) {
-                nativeView.scrollRangeToVisible(range);
-            }
+    function startEdit(index: number) {
+        selectLine(index);
+        editingIndex = index;
+        updateLine(index, { editing: true });
+    }
+
+    function stopEdit() {
+        const index = editingIndex;
+        if (index === -1) {
+            return;
+        }
+        commitDraft();
+        editingIndex = -1;
+        updateLine(index, { editing: false });
+        Utils.dismissSoftInput();
+    }
+
+    function cancelEdit() {
+        const index = editingIndex;
+        const line = lines.getItem(index);
+        if (line) {
+            draft = null;
+            line.text = items[currentIndex].ocrData.blocks[index]?.text ?? '';
+        }
+        stopEdit();
+    }
+
+    function onLineBlur(index: number) {
+        if (editingIndex === index) {
+            stopEdit();
         }
     }
 
-    // Android: a text scrolls to its cursor when the sheet gets smaller. The cursor goes to the first visible line
-    function onDragStart() {
-        const editText = editing ? null : textView?.nativeView?.nativeTextViewProtected;
-        const layout = editText?.getLayout();
-        if (layout) {
-            textView.nativeView.clearFocus();
-            editText.setSelection(layout.getLineStart(layout.getLineForVertical(editText.getScrollY())));
+    function onLineTextChange(index: number, value: string) {
+        // setting the text of a field also sends the event: only what the user types is a change
+        if (editingIndex !== index || value === lines.getItem(index).text) {
+            return;
+        }
+        if (draft && draft.index !== index) {
+            commitDraft();
+        }
+        lines.getItem(index).text = value;
+        lines = lines;
+        draft = { index, text: value };
+    }
+
+    // the lines are no more the same: the list is loaded again
+    function changeLines(update: (ocrData: OCRData, index: number) => OCRData) {
+        const index = editingIndex;
+        stopEdit();
+        applyData(update(items[currentIndex].ocrData, index));
+        lines = getLines(currentIndex);
+        viewState.update((state) => ({ ...state, block: -1 }));
+    }
+
+    const deleteLine = () => changeLines(removeBlock);
+    const mergeLineUp = () => changeLines(mergeBlockUp);
+
+    function copyLine(index: number) {
+        try {
+            copyOCRToClipboard(lines.getItem(index).text);
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    async function shareLine(index: number) {
+        try {
+            await share({ message: lines.getItem(index).text });
+        } catch (error) {
+            showError(error);
+        }
+    }
+
+    // the list is as small as nothing in the image mode: it goes to the selected line when it has its size
+    let scrollToSelection = false;
+    function setMode(value: Mode) {
+        stopEdit();
+        scrollToSelection = value !== 'image' && selectedBlock !== -1;
+        mode = value;
+    }
+
+    function onListLayout() {
+        if (scrollToSelection) {
+            scrollToSelection = false;
+            collectionView?.nativeView?.scrollToIndex(selectedBlock, false);
         }
     }
 
@@ -144,61 +270,34 @@
         viewState.update((state) => ({ ...state, showText: !state.showText }));
     }
 
-    async function toggleEditing() {
-        editing = !editing;
-        await tick();
-        if (editing) {
-            if (stepIndex < EDIT_STEP_INDEX) {
-                sheet?.nativeView?.animateStepIndex(EDIT_STEP_INDEX);
-            }
-            textView?.nativeView?.focus();
-        } else {
-            textView?.nativeView?.blur();
-        }
-    }
-
     function close() {
         closeModal(false);
     }
 
-    function onTextChange(value: string) {
-        texts[currentIndex] = value;
-    }
-
     function copyText() {
         try {
-            copyOCRToClipboard(text);
+            commitDraft();
+            copyOCRToClipboard(items[currentIndex].ocrData.text);
         } catch (error) {
             showError(error);
         }
     }
 
-    // Save handler called by UI action bar: saves every page whose text was edited.
+    // saves every page whose text was edited
     async function saveEdit() {
         try {
+            commitDraft();
             for (let index = 0; index < items.length; index++) {
-                const item = items[index];
-                const edited = String(texts[index] || '');
-                if (edited === item.ocrData.text) {
+                const { ocrData, pageIndex } = items[index];
+                if (ocrData === saved[index]) {
                     continue;
                 }
-                DEV_LOG && console.log('ocrData', edited);
-                const updated = updateOCRBlocks(item.ocrData, edited);
-                item.ocrData = updated;
-                await document.updatePage(
-                    item.pageIndex,
-                    {
-                        ocrData: updated
-                    },
-                    false,
-                    true,
-                    true
-                );
+                await document.updatePage(pageIndex, { ocrData }, false, true, true);
+                saved[index] = ocrData;
             }
-            texts = texts;
-            viewState.update((state) => ({ ...state, version: state.version + 1 }));
-        } catch (err) {
-            showError(err);
+            saved = saved;
+        } catch (error) {
+            showError(error);
         }
     }
 </script>
@@ -210,7 +309,8 @@
         size="small"
         title={items.length > 1 ? `${currentIndex + 1} / ${items.length}` : ''}
         translucent={true}
-        android:backgroundColor="transparent">
+        android:backgroundColor="transparent"
+    >
         {#if __ANDROID__}
             <navigationButton {...{ 'android.systemIcon': 'ic_menu_close_clear_cancel' }} on:tap={close} />
         {:else}
@@ -219,40 +319,119 @@
         <appBarItem icon={appIcon('ocr_overlay')} ios.position="right" text={lc('ocr_show_text_on_image')} on:tap={toggleShowTextOnImage} />
         <appBarItem icon={appIcon('copy')} ios.position="right" text={lc('copy')} on:tap={copyText} />
         <appBarItem {...{ isEnabled: dirty }} icon={appIcon('save')} ios.position="right" text={lc('save')} on:tap={saveEdit} />
-        {#if $isLandscape}
-            <!-- landscape: the panel has no header, its action is in the bar -->
-            <appBarItem ios.position="right" prominent={editing} text={editing ? lc('done') : lc('edit')} on:tap={toggleEditing} />
-        {/if}
     </appBar>
-    <PageSheetLayout scrollAtAnyStep={true} scrollViewId="ocrText" stepIndex={START_STEP_INDEX} {steps} bind:sheet on:animated={revealSelection} on:dragStart={onDragStart} on:stepIndexChange={onStepIndexChange}>
-        <gridlayout slot="content" class="pageContent" height="100%" width="100%">
+    <gridlayout {rows}>
+        <gridlayout paddingTop={topInset} visibility={mode === 'text' ? 'collapse' : 'visible'}>
             <pager {items} selectedIndex={currentIndex} on:selectedIndexChange={onSelectedIndex}>
                 <Template let:item>
                     <OCRPageView {item} state={viewState} on:blockSelected={onBlockSelected} />
                 </Template>
             </pager>
-        </gridlayout>
-        <PersistentSheetFrame slot="sheet" height={$isLandscape ? '100%' : sheetHeight} panel={$isLandscape} rows="auto,*" width="100%">
-            {#if !$isLandscape}
-                <!-- the title and the button say if the text is read or edited -->
-                <SheetHeader doneText={editing ? lc('done') : lc('edit')} onDone={toggleEditing} row={1} showCancel={false} title={editing ? lc('ocr_text_editing') : lc('ocr_text')} />
+            {#if mode === 'image' && selectedText !== undefined}
+                <!-- the line of the selected box: read it, copy it or edit it -->
+                <gridlayout backgroundColor={colorSurfaceContainerLow} borderRadius={12} columns="*,auto" margin="0 12 12 12" padding="8 4 8 16" verticalAlignment="bottom">
+                    <textview
+                        color={colorOnSurface}
+                        editable={editingIndex === selectedBlock}
+                        fontSize={14}
+                        maxLines={CHIP_MAX_LINES}
+                        padding={0}
+                        {...{ selectable: false }}
+                        text={selectedText}
+                        variant="none"
+                        verticalAlignment="middle"
+                        on:blur={() => onLineBlur(selectedBlock)}
+                        on:textChange={(event) => onLineTextChange(selectedBlock, event.value)}
+                        use:focusWhenEditing={editingIndex === selectedBlock}
+                    />
+                    <stacklayout col={1} orientation="horizontal" verticalAlignment="center">
+                        {#if editingIndex === selectedBlock}
+                            <uibutton accessibilityLabel={lc('cancel')} {...{ src: appIcon('close') }} height={40} variant="text" width={48} on:tap={cancelEdit} />
+                            <uibutton accessibilityLabel={lc('done')} {...{ src: appIcon('check') }} height={40} variant="text" width={48} on:tap={stopEdit} />
+                        {:else}
+                            <uibutton accessibilityLabel={lc('copy')} {...{ src: appIcon('copy') }} height={40} variant="text" width={48} on:tap={() => copyLine(selectedBlock)} />
+                            <uibutton accessibilityLabel={lc('edit')} {...{ src: appIcon('edit') }} height={40} variant="text" width={48} on:tap={() => startEdit(selectedBlock)} />
+                        {/if}
+                    </stacklayout>
+                </gridlayout>
             {/if}
-            <textview
-                bind:this={textView}
-                id="ocrText"
-                backgroundColor={editing ? new Color(colorPrimary).setAlpha(25).hex : 'transparent'}
-                color={colorOnBackground}
-                editable={editing}
-                fontSize={16}
-                android:paddingBottom={$windowInset.bottom}
-                marginBottom={hiddenHeight}
-                paddingLeft={16}
-                paddingRight={16}
-                paddingTop={$isLandscape ? $actionBarHeight + $windowInset.top : 0}
-                row={2}
-                {text}
-                variant="none"
-                on:textChange={(e) => onTextChange(e.value)} />
-        </PersistentSheetFrame>
-    </PageSheetLayout>
+        </gridlayout>
+        <gridlayout
+            backgroundColor={colorSurface}
+            borderBottomWidth={0.5}
+            borderColor={colorOutlineVariant}
+            borderTopWidth={0.5}
+            columns="*,auto,*"
+            height={44}
+            marginBottom={mode === 'image' ? $windowInset.bottom : 0}
+            row={1}
+        >
+            <stacklayout col={1} orientation="horizontal" verticalAlignment="center">
+                {#each MODES as { icon, value }}
+                    <uibutton
+                        backgroundColor={mode === value ? colorPrimary : 'transparent'}
+                        color={mode === value ? colorOnPrimary : colorPrimary}
+                        height={36}
+                        variant="text"
+                        on:tap={() => setMode(value)}
+                    >
+                        <cspan fontFamily={$fonts.mdi} fontSize={16} text={icon} />
+                        <cspan text={modeLabels[value]} />
+                    </uibutton>
+                {/each}
+            </stacklayout>
+        </gridlayout>
+        <collectionview
+            bind:this={collectionView}
+            id="ocrLines"
+            backgroundColor={colorSurface}
+            items={lines}
+            row={2}
+            android:paddingBottom={$windowInset.bottom}
+            ios:animateItemUpdate={false}
+            ios:autoReloadItemOnLayout={true}
+            on:layoutChanged={onListLayout}
+        >
+            <Template let:index let:item>
+                <gridlayout
+                    backgroundColor={item.selected ? new Color(colorPrimary).setAlpha(46).hex : 'transparent'}
+                    columns="32,*"
+                    rows="12,auto,auto,12"
+                    on:longPress={() => copyLine(index)}
+                    on:tap={() => selectLine(index)}
+                >
+                    <stacklayout backgroundColor={colorPrimary} horizontalAlignment="left" rowSpan={4} visibility={item.selected ? 'visible' : 'collapsed'} width={3} />
+                    <label color={colorOnSurfaceVariant} fontSize={11} marginTop={NUMBER_MARGIN_TOP} row={1} text={index + 1} textAlignment="center" verticalAlignment="top" />
+                    <textview
+                        backgroundColor="transparent"
+                        col={1}
+                        color={colorOnSurface}
+                        editable={item.editing && mode !== 'image'}
+                        fontSize={16}
+                        marginRight={12}
+                        padding={0}
+                        row={1}
+                        {...{ selectable: false }}
+                        text={item.text}
+                        variant="none"
+                        on:blur={() => onLineBlur(index)}
+                        on:textChange={(event) => onLineTextChange(index, event.value)}
+                        use:fixedField
+                        use:focusWhenEditing={item.editing && mode !== 'image'}
+                    />
+                    <stacklayout col={1} horizontalAlignment="right" orientation="horizontal" row={2} visibility={item.editing && mode !== 'image' ? 'visible' : 'collapsed'}>
+                        <uibutton accessibilityLabel={lc('delete')} {...{ src: appIcon('delete') }} height={40} variant="text" width={48} on:tap={deleteLine} />
+                        <uibutton isEnabled={index > 0} text={lc('ocr_merge_up')} variant="text" on:tap={mergeLineUp} />
+                        <uibutton text={lc('cancel')} variant="text" on:tap={cancelEdit} />
+                        <uibutton text={lc('done')} variant="text" on:tap={stopEdit} />
+                    </stacklayout>
+                    <stacklayout col={1} horizontalAlignment="right" orientation="horizontal" row={2} visibility={item.selected && !(item.editing && mode !== 'image') ? 'visible' : 'collapsed'}>
+                        <uibutton accessibilityLabel={lc('edit')} {...{ src: appIcon('edit') }} height={40} variant="text" width={48} on:tap={() => startEdit(index)} />
+                        <uibutton accessibilityLabel={lc('copy')} {...{ src: appIcon('copy') }} height={40} variant="text" width={48} on:tap={() => copyLine(index)} />
+                        <uibutton accessibilityLabel={lc('share')} {...{ src: appIcon('share') }} height={40} variant="text" width={48} on:tap={() => shareLine(index)} />
+                    </stacklayout>
+                </gridlayout>
+            </Template>
+        </collectionview>
+    </gridlayout>
 </appPage>

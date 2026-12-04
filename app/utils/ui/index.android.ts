@@ -79,7 +79,7 @@ async function innerOnAndroidIntent(event: AndroidActivityNewIntentEventData) {
                     break;
                 case 'com.akylas.documentscanner.OCR_CAMERA_CLIPBOARD':
                     setTimeout(async () => {
-                        if (ocrService.downloadedLanguages.length === 0) {
+                        if (!ocrService.canRecognize()) {
                             showToast(lc('ocr_missing_languages'));
                             return;
                         }

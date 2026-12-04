@@ -11,8 +11,8 @@
     import { debounce, wrapNativeException } from '@nativescript/core/utils';
     import { showError } from '@shared/utils/showError';
     import { closeModal, navigate } from '@shared/utils/svelte/ui';
-    import { createAutoScanHandler, createQRCodeCallback } from 'plugin-nativeprocessor';
-    import { CropView } from 'plugin-nativeprocessor/CropView';
+    import { createAutoScanHandler, createQRCodeCallback } from 'plugin-documentdetector';
+    import { CropView } from 'plugin-documentdetector/CropView';
     import { onDestroy, onMount } from 'svelte';
     import { writable } from 'svelte/store';
     import { lc } from '~/helpers/locale';

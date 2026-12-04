@@ -1,0 +1,177 @@
+{
+  "source": "RapidOCR",
+  "version": "v3.10.0",
+  "baseUrl": "https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/",
+  "models": {
+    "ch_PP-OCRv5_det_mobile": {
+      "kind": "det",
+      "path": "mnn/PP-OCRv5/det/ch_PP-OCRv5_det_mobile.mnn",
+      "sha256": "945745e4ee741fca2cce057c1f900132516425120b6d62e2d76a8e7fda0d8018"
+    },
+    "arabic_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "98f9235a90c9457db4ecae565d050c7a681dd64f7a77247221132c039c330ec8",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/arabic_PP-OCRv5_rec_mobile/ppocrv5_arabic_dict.txt",
+        "sha256": "7f92f7dbb9b75a4787a83bfb4f6d14a8ab515525130c9d40a9036f61cf6999e9",
+        "bytes": 2369
+      }
+    },
+    "ch_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "9416adfd544bd09287a13725b78cf4e4ee8ec30950b2bf99b5d7f065154496ed",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/ch_PP-OCRv5_rec_mobile/ppocrv5_dict.txt",
+        "sha256": "d1979e9f794c464c0d2e0b70a7fe14dd978e9dc644c0e71f14158cdf8342af1b",
+        "bytes": 74012
+      }
+    },
+    "cyrillic_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "342c4b104d9a87774f27e6b81dec5c79c212c9e4e1c2b9e99ee7997faf2b0506",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/cyrillic_PP-OCRv5_rec_mobile/ppocrv5_cyrillic_dict.txt",
+        "sha256": "db40aa52ceb112055be80c694afdf655d5d2c4f7873704524cc16a447ca913ba",
+        "bytes": 2781
+      }
+    },
+    "devanagari_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "58b0e768777b7f396815a6732654535c524cebe1a5019846040c10a9bca3dc3e",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/devanagari_PP-OCRv5_rec_mobile/ppocrv5_devanagari_dict.txt",
+        "sha256": "09c7440bfc5477e5c41052304b6b185aff8c4a5e8b2b4c23c1c706f6fe1ee9fc",
+        "bytes": 1943
+      }
+    },
+    "el_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "a547d2860921900a14a4d79d0ea702ed233a8ded7e38176eac88c93911a203c7",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/el_PP-OCRv5_rec_mobile/ppocrv5_el_dict.txt",
+        "sha256": "31defc62c0c3ad3674a82da6192226a2ba98ef4ff014a7045cb88d59f9c3de31",
+        "bytes": 1103
+      }
+    },
+    "en_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/en_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "f3b9c63beee5a6c823bd350943882b7edd09aa3bc610dab230aad124a36dffb5",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/en_PP-OCRv5_rec_mobile/ppocrv5_en_dict.txt",
+        "sha256": "e025a66d31f327ba0c232e03f407ae8d105e1e709e7ccb3f408aa778c24e70d6",
+        "bytes": 1416
+      }
+    },
+    "eslav_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "487a26a3c36a454be0e65ad6679c8f6526adeaf92f03945b6df8114a6db1e8c4",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/eslav_PP-OCRv5_rec_mobile/ppocrv5_eslav_dict.txt",
+        "sha256": "3e95f1581557162870cacdba5af91a4c6be2890710d395b0c3c7578e7ee5e6eb",
+        "bytes": 1663
+      }
+    },
+    "korean_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "c55ecd24f787a9fdcb33c3987ba220d291370c4691503a822f742d625422a830",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile/ppocrv5_korean_dict.txt",
+        "sha256": "a88071c68c01707489baa79ebe0405b7beb5cca229f4fc94cc3ef992328802d7",
+        "bytes": 47451
+      }
+    },
+    "latin_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "6c2a566fb299f0c2e65ce6f801652871f66fe971032ec2f0de43e64bb0924cbb",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/latin_PP-OCRv5_rec_mobile/ppocrv5_latin_dict.txt",
+        "sha256": "3c0a8a79b612653c25f765271714f71281e4e955962c153e272b7b8c1d2b13ff",
+        "bytes": 1634
+      }
+    },
+    "ta_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "939ab21eea3ec169077f24f1fbfa3a2567d40d0fbb97b060f26fe1a7d3215c25",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/ta_PP-OCRv5_rec_mobile/ppocrv5_ta_dict.txt",
+        "sha256": "85b541352ae18dc6ba6d47152d8bf8adff6b0266e605d2eef2990c1bf466117b",
+        "bytes": 1723
+      }
+    },
+    "te_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "11e841cedb81872d378e1a703acdc57e821104d81c459affa4da40d11e31a1df",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/te_PP-OCRv5_rec_mobile/ppocrv5_te_dict.txt",
+        "sha256": "42f83f5d3fdb50778e4fa5b66c58d99a59ab7792151c5e74f34b8ffd7b61c9d6",
+        "bytes": 1831
+      }
+    },
+    "th_PP-OCRv5_rec_mobile": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile.mnn",
+      "sha256": "ec69b91c4d88d864a01d3f0acde5a4ff4a1c1d2a74deb393f356ab1122ae4a91",
+      "dict": {
+        "path": "paddle/PP-OCRv5/rec/th_PP-OCRv5_rec_mobile/ppocrv5_th_dict.txt",
+        "sha256": "57f5406f94bb6688fb7077f7be65f08bbd71cecf48c01ea26c522cb5c4836b7a",
+        "bytes": 1767
+      }
+    },
+    "multi_PP-OCRv6_det_tiny": {
+      "kind": "det",
+      "path": "mnn/PP-OCRv6/det/PP-OCRv6_det_tiny.mnn",
+      "sha256": "a3c943312c84dfc7fb65dc3c5e2b01e5f8654b5823e80b374ef446858f3d2913"
+    },
+    "multi_PP-OCRv6_det_small": {
+      "kind": "det",
+      "path": "mnn/PP-OCRv6/det/PP-OCRv6_det_small.mnn",
+      "sha256": "a41bcf051c24b67c46172005915f8b8f6a0272cb30b11bf9f16cca4231d21ee1"
+    },
+    "multi_PP-OCRv6_det_medium": {
+      "kind": "det",
+      "path": "mnn/PP-OCRv6/det/PP-OCRv6_det_medium.mnn",
+      "sha256": "d2873933fe2784dc746689246a4b54829af0202877a54901bc21ff158fd95289"
+    },
+    "multi_PP-OCRv6_rec_tiny": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv6/rec/PP-OCRv6_rec_tiny.mnn",
+      "sha256": "55f7d3f6f4f9b7d8f9892be25ff8fa97ae7a54788af26f534fb6757c43622048",
+      "dict": {
+        "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_tiny/ppocrv6_tiny_dict.txt",
+        "sha256": "c5cbe34ef40c29c4df07ed012bf96569cb69a2d2a01a07027e9f13cb832bd9cd",
+        "bytes": 27156
+      }
+    },
+    "multi_PP-OCRv6_rec_small": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv6/rec/PP-OCRv6_rec_small.mnn",
+      "sha256": "3ed704bdc5495002225237444384437617777bd962fa048d5d09d1444b98564b",
+      "dict": {
+        "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_small/ppocrv6_dict.txt",
+        "sha256": "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d",
+        "bytes": 74947
+      }
+    },
+    "multi_PP-OCRv6_rec_medium": {
+      "kind": "rec",
+      "path": "mnn/PP-OCRv6/rec/PP-OCRv6_rec_medium.mnn",
+      "sha256": "f9c478dac84bf5e9acec38a9e8f08811669a0f49e0cf4260a90293689741a002",
+      "dict": {
+        "path": "paddle/PP-OCRv6/rec/PP-OCRv6_rec_medium/ppocrv6_dict.txt",
+        "sha256": "b5f2bfe2bdd9448429e3e82b51c789775d9b42f2403d082b00662eb77e401c5d",
+        "bytes": 74947
+      }
+    }
+  }
+}

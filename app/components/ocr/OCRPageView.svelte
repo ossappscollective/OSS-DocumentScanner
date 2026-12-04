@@ -5,8 +5,8 @@
     import { createEventDispatcher } from '@shared/utils/svelte/ui';
     import { onDestroy } from 'svelte';
     import type { Writable } from 'svelte/store';
-    import { OCRData } from 'plugin-nativeprocessor';
-    import { Affine, OCRViewState, getAndroidFullMatrix, getBlockAt, getFitMatrix, multiply } from '~/components/ocr/OCROverlay';
+    import { OCRData } from 'plugin-documentdetector';
+    import { Affine, OCRViewState, getAndroidFullMatrix, getBlockAt, getFitMatrix, getQuadFrame, multiply } from '~/components/ocr/OCROverlay';
     import { isEInk } from '~/helpers/theme';
     import { IMAGE_CONTEXT_OPTIONS, IMAGE_DECODE_HEIGHT } from '~/utils/constants';
     import { colors } from '~/variables';
@@ -133,32 +133,37 @@
         canvas.save();
         canvas.concat(drawMatrix);
         item.ocrData.blocks.forEach((block, index) => {
-            const { height, width, x, y } = block.box;
+            const { box, quad } = block;
+            // a text line is drawn in its own frame, turned with the text
+            const frame = quad ? getQuadFrame(quad) : { x: box.x, y: box.y, angle: 0, width: box.width, height: box.height };
+            const radius = Math.min(frame.height * 0.2, 6 / Math.hypot(a, b));
             const selected = $state.page === item.pageIndex && index === $state.block;
             fillPaint.color = new Color(colorPrimary).setAlpha(selected ? 110 : 40).hex;
-            canvas.drawRect(x, y, x + width, y + height, fillPaint);
-            canvas.drawRect(x, y, x + width, y + height, boxPaint);
+            canvas.save();
+            canvas.translate(frame.x, frame.y);
+            canvas.rotate(frame.angle);
+            canvas.drawRoundRect(0, 0, frame.width, frame.height, radius, radius, fillPaint);
+            canvas.drawRoundRect(0, 0, frame.width, frame.height, radius, radius, boxPaint);
             if ($state.showText) {
-                drawBlockText(canvas, block, selected);
+                drawBlockText(canvas, block.text, frame, radius, selected);
             }
+            canvas.restore();
         });
         canvas.restore();
     }
 
-    // the lines of a block fill its box: the size comes from the height of a line, and shrinks when the widest line is too wide
-    function drawBlockText(canvas: Canvas, block: OCRData['blocks'][number], selected: boolean) {
-        const { height, width, x, y } = block.box;
-        const lines = block.text.split('\n');
+    // the lines of a block fill its frame: the size comes from the height of a line, and shrinks when the widest line is too wide
+    function drawBlockText(canvas: Canvas, text: string, { height, width }: { width: number; height: number }, radius: number, selected: boolean) {
+        const lines = text.split('\n');
         const lineHeight = height / lines.length;
         fillPaint.color = new Color(visualState).setAlpha(selected ? 235 : 200).hex;
-        canvas.drawRect(x, y, x + width, y + height, fillPaint);
+        canvas.drawRoundRect(0, 0, width, height, radius, radius, fillPaint);
         textPaint.color = textColor;
         textPaint.setTextSize(lineHeight * 0.8);
         const widest = Math.max(...lines.map((line) => textPaint.measureText(line)));
-        if (widest > width) {
-            textPaint.setTextSize(lineHeight * 0.8 * (width / widest));
-        }
-        lines.forEach((line, lineIndex) => canvas.drawText(line, x, y + (lineIndex + 1) * lineHeight - lineHeight * 0.2, textPaint));
+        // the text is stretched over the line it was read from, like Live Text
+        canvas.scale(widest > 0 ? Math.min(Math.max(width / widest, 0.25), 4) : 1, 1);
+        lines.forEach((line, lineIndex) => canvas.drawText(line, 0, (lineIndex + 1) * lineHeight - lineHeight * 0.2, textPaint));
     }
 
     // the zoom view keeps its touches: a tap is a touch which did not move

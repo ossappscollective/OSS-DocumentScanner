@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositories {
+        google()
+        mavenCentral()
+        // the OpenCV of plugin-opencv (headers and library through prefab), built by plugin-opencv/scripts/build-android-aar.sh
+        flatDir { dirs "$rootDir/../../../plugin-opencv/platforms/android" }
+    }
+}
+rootProject.name = "plugin-mnn"
+include ':mnn'

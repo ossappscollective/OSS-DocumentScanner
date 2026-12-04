@@ -1,6 +1,6 @@
 # Native libraries (OpenCV, Tesseract)
 
-Reproducible build of the C++ libraries `plugin-nativeprocessor` links, for **Android**, **iOS (device + simulator)** and **Mac Catalyst**.
+Reproducible build of the C++ libraries the native plugins link, for **Android**, **iOS (device + simulator)** and **Mac Catalyst**: OpenCV (`plugin-opencv`) and Tesseract (`plugin-tesseract`). On Android `plugin-tesseract` builds its own minimal Tesseract (`plugin-tesseract/scripts/build-android-tesseract.sh`, same sources and versions), so the `tesseract/android` of this script is not used by the app any more.
 The result is installed in `opencv/` and `tesseract/` at the repo root (both gitignored), exactly where the Android CMake and the iOS `build.xcconfig` look for it.
 
 ## What is built
@@ -103,8 +103,8 @@ and to go back, extract the release archive again (`fetch.sh ... all`). Then reb
 
 ## How Catalyst consumes it
 
-- **OpenCV**: `plugin-nativeprocessor/platforms/ios/opencv2.xcframework` is a symlink to `opencv/ios/opencv2.xcframework`; Xcode picks the `ios-arm64_x86_64-maccatalyst` slice by itself.
-- **Tesseract**: `plugin-nativeprocessor/platforms/ios/build.xcconfig` selects the libs by SDK, the Catalyst build uses the `macosx` SDK:
+- **OpenCV**: `plugin-opencv/platforms/ios/opencv2.xcframework` is a symlink to `opencv/ios/opencv2.xcframework`; Xcode picks the `ios-arm64_x86_64-maccatalyst` slice by itself.
+- **Tesseract**: `plugin-tesseract/platforms/ios/build.xcconfig` selects the libs by SDK, the Catalyst build uses the `macosx` SDK:
 
   ```
   OTHER_LDFLAGS[sdk=iphoneos*]        = -lleptonica-ios -lpng16-ios -ltesseract-ios

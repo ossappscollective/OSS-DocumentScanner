@@ -1,0 +1,8 @@
+ROOT = $(PROJECT_DIR)/../../..
+HEADER_SEARCH_PATHS = $(inherited) $(ROOT)/plugin-tesseract/build/tesseract/ios/include $(ROOT)/plugin-tesseract/platforms/ios/src/src $(ROOT)/cpp/src/include
+LIBRARY_SEARCH_PATHS = $(inherited) $(ROOT)/plugin-tesseract/build/tesseract/ios/lib
+OTHER_LDFLAGS[sdk=iphoneos*] = $(inherited) -lc++ -ltesseract-ios -lleptonica-ios
+OTHER_LDFLAGS[sdk=iphonesimulator*] = $(inherited) -lc++ -ltesseract-sim -lleptonica-sim
+OTHER_LDFLAGS[sdk=macosx*] = $(inherited) -lc++ -ltesseract-catalyst -lleptonica-catalyst
+CLANG_CXX_LANGUAGE_STANDARD = gnu++20
+CLANG_CXX_LIBRARY = libc++

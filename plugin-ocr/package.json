@@ -1,0 +1,21 @@
+{
+    "name": "plugin-ocr",
+    "version": "0.0.1",
+    "description": "OCR for NativeScript: Apple Vision on iOS, MNN PP-OCR on Android, Tesseract as a fallback, with the download of the models",
+    "main": "index",
+    "typings": "index.ts",
+    "license": "MIT",
+    "dependencies": {
+        "plugin-mnn": "portal:../plugin-mnn"
+    },
+    "peerDependencies": {
+        "@nativescript-community/https": "*",
+        "plugin-tesseract": "*"
+    },
+    "nativescript": {
+        "platforms": {
+            "ios": "6.2.1",
+            "android": "6.2.1"
+        }
+    }
+}

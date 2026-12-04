@@ -1,0 +1,7 @@
+android {
+    defaultConfig {
+        minSdkVersion 24
+    }
+}
+// plugin_mnn.aar only has arm64-v8a and armeabi-v7a libraries (the MNN release has no x86 / x86_64):
+// an app built for another ABI starts, and new MNNOcr() throws a clear error there.

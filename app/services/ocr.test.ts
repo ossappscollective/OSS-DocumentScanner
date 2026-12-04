@@ -1,8 +1,9 @@
 import { cancelRequest, request } from '@nativescript-community/https';
 import { ApplicationSettings, File, getFileAccess } from '@nativescript/core';
+import { createDefaultOcr } from 'plugin-ocr';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ocrService } from './ocr';
+import { OCRService, ocrService, toOCRData } from './ocr';
 
 const DESTINATION = '/docs/tesseract/best/jpn.traineddata';
 const PARTIAL = '/docs/tesseract/tmp/best_jpn.traineddata';
@@ -179,15 +180,21 @@ describe('OCRService languages', () => {
     });
 
     it('drops the empty language of a saved value', async () => {
-        ApplicationSettings.setString('tesseract_languages', '+jpn');
-        await ocrService.start('eng');
-        expect(ocrService.languages).toBe('jpn');
+        ApplicationSettings.setString('tesseract_languages', '+ja');
+        await ocrService.start('en');
+        expect(ocrService.languages).toBe('ja');
+    });
+
+    it('migrates the Tesseract codes of a saved value to the language ids', async () => {
+        ApplicationSettings.setString('tesseract_languages', 'eng+fra+chi_tra');
+        await ocrService.start('en');
+        expect(ocrService.languages).toBe('en+fr+zh-Hant');
     });
 
     it('uses the default language when the saved value is empty', async () => {
         ApplicationSettings.setString('tesseract_languages', '');
-        await ocrService.start('eng');
-        expect(ocrService.languages).toBe('eng');
+        await ocrService.start('fr_FR');
+        expect(ocrService.languages).toBe('fr');
     });
 
     it('stops quietly and keeps no file when cancelled', async () => {
@@ -231,5 +238,240 @@ describe('OCRService languages', () => {
         } finally {
             vi.useRealTimers();
         }
+    });
+});
+
+const QUAD: [[number, number], [number, number], [number, number], [number, number]] = [
+    [10, 20],
+    [110, 24],
+    [109, 44],
+    [9, 40]
+];
+const LINES = [
+    { text: 'Hello', confidence: 0.9, quad: QUAD, box: { x: 9, y: 20, width: 101, height: 24 } },
+    { text: 'World', confidence: 0.5, quad: QUAD, box: { x: 9, y: 60, width: 101, height: 24 } }
+];
+
+describe('toOCRData', () => {
+    it('joins the lines in the text and keeps the quad of each block', () => {
+        expect(toOCRData({ lines: LINES, imageWidth: 800, imageHeight: 600 })).toEqual({
+            text: 'Hello\nWorld',
+            blocks: [
+                { text: 'Hello', confidence: 90, quad: QUAD, box: LINES[0].box },
+                { text: 'World', confidence: 50, quad: QUAD, box: LINES[1].box }
+            ],
+            imageWidth: 800,
+            imageHeight: 600
+        });
+    });
+});
+
+const EMPTY_PROPOSALS = { models: [], tessdata: [], unsupported: [], totalBytes: 0 };
+
+function fakeEngine(proposals = EMPTY_PROPOSALS) {
+    const ocr = { plan: vi.fn(() => ({ rounds: [], proposals, unsupported: [] })), recognize: vi.fn(), isTesseractDataUseful: vi.fn((_name: string) => true) };
+    const store = { download: vi.fn(async () => undefined), cancel: vi.fn(), list: vi.fn(() => [] as string[]), remove: vi.fn() };
+    vi.mocked(createDefaultOcr).mockReturnValue({ ocr, store } as any);
+    return { ocr, store };
+}
+
+describe('OCRService.ocrPage', () => {
+    function documentWithPage() {
+        return { pages: [{ imagePath: '/docs/page.jpg', rotation: 0 }], updatePage: vi.fn(async () => undefined) } as any;
+    }
+
+    it('reads the page in the languages of the user and saves the data on it', async () => {
+        const { ocr } = fakeEngine();
+        ocr.recognize.mockResolvedValue({ lines: LINES, imageWidth: 800, imageHeight: 600 });
+        const document = documentWithPage();
+        const service = new OCRService();
+        service.languages = 'fra+eng';
+        const { ocrData } = await service.ocrPage({ document, pageIndex: 0 });
+        expect(ocr.recognize).toHaveBeenCalledWith('/docs/page.jpg', { languages: ['fra', 'eng'] });
+        expect(ocrData.text).toBe('Hello\nWorld');
+        expect(document.updatePage).toHaveBeenCalledWith(0, { ocrData }, false, true, true);
+    });
+
+    it('gives the progress of the engine, and none of its own', async () => {
+        const { ocr } = fakeEngine();
+        ocr.recognize.mockImplementation(async (_path, { onProgress }) => {
+            onProgress(40);
+            return { lines: [], imageWidth: 800, imageHeight: 600 };
+        });
+        const progresses: number[] = [];
+        const service = new OCRService();
+        service.languages = 'eng';
+        await service.ocrPage({ document: documentWithPage(), pageIndex: 0, onProgress: (progress) => progresses.push(progress) });
+        expect(progresses).toEqual([40]);
+    });
+
+    it('saves nothing and gives the suggestion when no line is found', async () => {
+        const { ocr } = fakeEngine();
+        const suggestion = { ...EMPTY_PROPOSALS, models: [{ id: 'multi_PP-OCRv6_rec_small', bytes: 1, languages: ['ja'], reason: 'script' }] };
+        ocr.recognize.mockResolvedValue({ lines: [], imageWidth: 800, imageHeight: 600, suggestion });
+        const document = documentWithPage();
+        const result = await new OCRService().ocrPage({ document, pageIndex: 0, languages: ['jpn'] });
+        expect(result).toEqual({ ocrData: undefined, suggestion });
+        expect(document.updatePage).not.toHaveBeenCalled();
+    });
+});
+
+describe('OCRService.recognize', () => {
+    it('reads one image at a time and keeps going after a failure', async () => {
+        const { ocr } = fakeEngine();
+        const running: string[] = [];
+        let release: () => void;
+        ocr.recognize.mockImplementationOnce(async () => {
+            running.push('first start');
+            await new Promise<void>((resolve) => (release = resolve));
+            running.push('first end');
+            throw new Error('failed');
+        });
+        ocr.recognize.mockImplementationOnce(async () => {
+            running.push('second start');
+            return { lines: LINES, imageWidth: 800, imageHeight: 600 };
+        });
+        const service = new OCRService();
+        const first = service.recognize('/docs/first.jpg', ['eng']);
+        const second = service.recognize('/docs/second.jpg', ['eng']);
+        await vi.waitFor(() => expect(running).toEqual(['first start']));
+        release();
+        await expect(first).rejects.toThrow('failed');
+        expect((await second).ocrData.text).toBe('Hello\nWorld');
+        expect(running).toEqual(['first start', 'first end', 'second start']);
+    });
+});
+
+describe('OCRService obsolete models', () => {
+    beforeEach(() => {
+        ocrService.mDataType = 'best';
+        ApplicationSettings.setString('tesseract_data_best', JSON.stringify(['heb', 'eng']));
+        writeFile('/docs/tesseract/best/heb.traineddata', 1000);
+        writeFile('/docs/tesseract/best/eng.traineddata', 400);
+        writeFile('/docs/tesseract/fast/eng.traineddata', 200);
+        fakeEngine().ocr.isTesseractDataUseful.mockImplementation((name) => name === 'heb');
+    });
+
+    it('lists the traineddata of every quality which no engine reads any more', () => {
+        expect(ocrService.getObsoleteModels().map((model) => `${model.dataType}/${model.language}`)).toEqual(['best/eng', 'fast/eng']);
+    });
+
+    it('removes them and keeps the others', () => {
+        ocrService.removeObsoleteModels();
+        expect(File.exists('/docs/tesseract/best/eng.traineddata')).toBe(false);
+        expect(File.exists('/docs/tesseract/fast/eng.traineddata')).toBe(false);
+        expect(File.exists('/docs/tesseract/best/heb.traineddata')).toBe(true);
+        expect(ocrService.getObsoleteModels()).toEqual([]);
+    });
+});
+
+describe('OCRService quality', () => {
+    it('is fast until the user chooses accurate, and is kept', () => {
+        const service = new OCRService();
+        expect(service.quality).toBe('fast');
+        service.quality = 'accurate';
+        expect(ApplicationSettings.getString('ocr_quality')).toBe('accurate');
+        expect(new OCRService().quality).toBe('accurate');
+    });
+
+    it('is read by the engines each time they plan', () => {
+        fakeEngine();
+        const service = new OCRService();
+        service.engine;
+        const { quality } = vi.mocked(createDefaultOcr).mock.calls.at(-1)[0];
+        expect(quality()).toBe('fast');
+        service.quality = 'accurate';
+        expect(quality()).toBe('accurate');
+    });
+});
+
+describe('OCRService.cancelDownload', () => {
+    it('cancels the model being downloaded and gives false', async () => {
+        const { store } = fakeEngine({ models: [{ id: 'multi_PP-OCRv6_rec_tiny', bytes: 1, languages: ['en'], reason: 'default' }], tessdata: [], unsupported: [], totalBytes: 1 });
+        const service = new OCRService();
+        store.download.mockImplementation(async () => {
+            service.cancelDownload();
+            throw Object.assign(new Error('cancelled'), { name: 'AbortError' });
+        });
+        const result = await service.checkOrDownload({ languages: ['eng'], confirmDownload: async () => true });
+        expect(store.cancel).toHaveBeenCalledWith('multi_PP-OCRv6_rec_tiny');
+        expect(result).toBe(false);
+    });
+
+    it('does not start the traineddata when cancelled once the models are done', async () => {
+        const { store } = fakeEngine({
+            models: [{ id: 'multi_PP-OCRv6_rec_tiny', bytes: 1, languages: ['en'], reason: 'default' }],
+            tessdata: [{ name: 'heb', languages: ['he'], reason: 'only' }],
+            unsupported: [],
+            totalBytes: 1
+        });
+        const service = new OCRService();
+        const downloadLanguages = vi.spyOn(service, 'downloadLanguages').mockResolvedValue(true);
+        store.download.mockImplementation(async () => service.cancelDownload());
+        const result = await service.checkOrDownload({ languages: ['eng', 'heb'], confirmDownload: async () => true });
+        expect(result).toBe(false);
+        expect(downloadLanguages).not.toHaveBeenCalled();
+    });
+});
+
+describe('OCRService.checkOrDownload', () => {
+    const PROPOSALS = {
+        models: [{ id: 'multi_PP-OCRv6_rec_tiny', bytes: 6000000, languages: ['fr'], reason: 'default' as const }],
+        tessdata: [{ name: 'heb', languages: ['he'], reason: 'only' as const }],
+        unsupported: [],
+        totalBytes: 6000000
+    };
+
+    it('needs nothing nor a confirmation when the languages are read', async () => {
+        const { ocr } = fakeEngine();
+        const confirmDownload = vi.fn();
+        expect(await new OCRService().checkOrDownload({ languages: ['fra'], confirmDownload })).toBe(true);
+        expect(ocr.plan).toHaveBeenCalledWith(['fra']);
+        expect(confirmDownload).not.toHaveBeenCalled();
+    });
+
+    it('downloads nothing when the user declines', async () => {
+        const { store } = fakeEngine(PROPOSALS);
+        const confirmDownload = vi.fn(async () => false);
+        expect(await new OCRService().checkOrDownload({ languages: ['fra', 'heb'], confirmDownload })).toBe(false);
+        expect(confirmDownload).toHaveBeenCalledWith(PROPOSALS);
+        expect(store.download).not.toHaveBeenCalled();
+    });
+
+    it('downloads the models then the traineddata when the user accepts', async () => {
+        const { store } = fakeEngine(PROPOSALS);
+        const service = new OCRService();
+        const downloadLanguages = vi.spyOn(service, 'downloadLanguages').mockResolvedValue(undefined);
+        const progresses: number[] = [];
+        const result = await service.checkOrDownload({ languages: ['fra', 'heb'], confirmDownload: async () => true, onProgress: async (progress) => void progresses.push(progress) });
+        expect(result).toBe(true);
+        expect(store.download).toHaveBeenCalledWith('multi_PP-OCRv6_rec_tiny', expect.objectContaining({ onProgress: expect.any(Function) }));
+        expect(downloadLanguages).toHaveBeenCalledWith(expect.objectContaining({ langArray: ['heb'] }));
+        expect(progresses.at(-1)).toBe(100);
+    });
+});
+
+describe('OCRService.readByVision', () => {
+    const VISION = { engine: 'vision' as const, languages: ['fr'], codes: ['fr-FR'] };
+    const MNN = { engine: 'mnn' as const, languages: ['he'], codes: [], model: 'multi_PP-OCRv6_rec_tiny' };
+
+    function planRounds(rounds: unknown[][]) {
+        const { ocr } = fakeEngine();
+        ocr.plan.mockReturnValue({ rounds, proposals: EMPTY_PROPOSALS, unsupported: [] } as any);
+    }
+
+    it('is true when the first round only has Vision', () => {
+        planRounds([[VISION], [MNN]]);
+        expect(new OCRService().readByVision(['fra'])).toBe(true);
+    });
+
+    it('is false when another engine has to read some of the languages', () => {
+        planRounds([[VISION, MNN]]);
+        expect(new OCRService().readByVision(['fra', 'heb'])).toBe(false);
+    });
+
+    it('is false when no engine reads the languages', () => {
+        planRounds([]);
+        expect(new OCRService().readByVision(['fra'])).toBe(false);
     });
 });

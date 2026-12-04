@@ -1,0 +1,14 @@
+{
+    "name": "plugin-mnn",
+    "version": "0.0.1",
+    "description": "MNN inference for NativeScript, with a PP-OCR text recognition pipeline",
+    "main": "index",
+    "typings": "index.d.ts",
+    "license": "MIT",
+    "nativescript": {
+        "platforms": {
+            "ios": "6.2.1",
+            "android": "6.2.1"
+        }
+    }
+}

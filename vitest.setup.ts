@@ -154,14 +154,21 @@ vi.mock('@nativescript-community/l', () => {
  * Native image/OCR/barcode processing. Only the shapes imported by app code are
  * provided; tests that exercise these paths should mock them per-test.
  */
-vi.mock('plugin-nativeprocessor', () => ({
+vi.mock('plugin-documentdetector', () => ({
     cropDocumentFromFile: vi.fn(),
-    ocrDocumentFromFile: vi.fn(),
     detectQRCodeFromFile: vi.fn(),
     generateQRCodeImage: vi.fn(),
     getSVGFromQRCode: vi.fn(),
     getColorPalette: vi.fn(),
     processFromFile: vi.fn()
+}));
+vi.mock('plugin-tesseract', () => ({
+    ocrDocumentFromFile: vi.fn()
+}));
+vi.mock('plugin-ocr', async () => ({
+    // the platform-only entry of the package cannot be loaded: the pure language functions are the real ones
+    ...(await import('plugin-ocr/src/languages')),
+    createDefaultOcr: vi.fn()
 }));
 
 /**

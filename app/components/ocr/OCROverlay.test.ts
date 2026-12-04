@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { Affine, applyToPoint, getAndroidFullMatrix, getBlockAt, getBlockRanges, getFitMatrix, invert, multiply } from './OCROverlay';
+import { Affine, applyToPoint, getAndroidFullMatrix, getBlockAt, getFitMatrix, getQuadFrame, invert, multiply } from './OCROverlay';
 
 const IDENTITY: Affine = [1, 0, 0, 1, 0, 0];
 
@@ -78,30 +78,6 @@ describe('getBlockAt', () => {
     });
 });
 
-describe('getBlockRanges', () => {
-    test('locates each block in order in the full text', () => {
-        const text = 'first\n\nsecond line\n\nthird';
-        const ranges = getBlockRanges(text, [{ text: 'first' }, { text: 'second line' }, { text: 'third' }]);
-        expect(ranges).toEqual([
-            { start: 0, end: 5 },
-            { start: 7, end: 18 },
-            { start: 20, end: 25 }
-        ]);
-    });
-
-    test('a block that cannot be found, or is empty, gets null and does not shift the others', () => {
-        const ranges = getBlockRanges('alpha\n\nomega', [{ text: 'alpha' }, { text: 'missing' }, { text: '' }, { text: 'omega' }]);
-        expect(ranges).toEqual([{ start: 0, end: 5 }, null, null, { start: 7, end: 12 }]);
-    });
-
-    test('identical blocks map to successive occurrences', () => {
-        expect(getBlockRanges('a\n\na', [{ text: 'a' }, { text: 'a' }])).toEqual([
-            { start: 0, end: 1 },
-            { start: 3, end: 4 }
-        ]);
-    });
-});
-
 describe('getAndroidFullMatrix', () => {
     // measured on an emulator: a 2400x3395 drawable of a 1240x1754 OCR image, at rest in a 1080x2400 view (density 2.625)
     const base = { density: 2.625, drawableWidth: 2400, drawableHeight: 3395, imageWidth: 1240, imageHeight: 1754 };
@@ -126,5 +102,51 @@ describe('getAndroidFullMatrix', () => {
         const matrix = getAndroidFullMatrix({ ...base, values: [0, -0.45, 1080, 0.45, 0, 0, 0, 0, 1] });
         expectPoint(matrix, 0, 0, [1080 / 2.625, 0]);
         expectPoint(matrix, 1240, 0, [1080 / 2.625, (1240 * (2400 / 1240) * 0.45) / 2.625]);
+    });
+});
+
+describe('getQuadFrame', () => {
+    test('an upright quad is not rotated', () => {
+        expect(
+            getQuadFrame([
+                [10, 20],
+                [110, 20],
+                [110, 40],
+                [10, 40]
+            ])
+        ).toEqual({ x: 10, y: 20, angle: 0, width: 100, height: 20 });
+    });
+
+    test('follows the top edge of a tilted quad', () => {
+        // 100 long and 20 high, turned 90 degrees clockwise (the text reads downwards)
+        const frame = getQuadFrame([
+            [50, 10],
+            [50, 110],
+            [30, 110],
+            [30, 10]
+        ]);
+        expect(frame.angle).toBeCloseTo(90);
+        expect(frame.width).toBeCloseTo(100);
+        expect(frame.height).toBeCloseTo(20);
+        expect(frame).toMatchObject({ x: 50, y: 10 });
+    });
+});
+
+describe('getBlockAt with quads', () => {
+    // a line tilted 45 degrees: its box covers the corner (110, 10) but the line does not
+    const quad: [[number, number], [number, number], [number, number], [number, number]] = [
+        [0, 0],
+        [100, 100],
+        [90, 110],
+        [-10, 10]
+    ];
+    const blocks = [{ box: { x: -10, y: 0, width: 110, height: 110 }, quad }];
+
+    test('finds the block on its quad', () => {
+        expect(getBlockAt(blocks, IDENTITY, 45, 55)).toBe(0);
+    });
+
+    test('does not find it in the corner of its box', () => {
+        expect(getBlockAt(blocks, IDENTITY, 90, 5)).toBe(-1);
     });
 });

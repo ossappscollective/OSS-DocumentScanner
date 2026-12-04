@@ -1,0 +1,15 @@
+{
+    "name": "plugin-documentdetector",
+    "main": "index",
+    "typings": "index.d.ts",
+    "dependencies": {
+        "@nativescript-community/ui-cameraview": "*",
+        "plugin-opencv": "portal:../plugin-opencv"
+    },
+    "nativescript": {
+        "platforms": {
+            "ios": "6.2.1",
+            "android": "6.2.1"
+        }
+    }
+}

@@ -32,7 +32,6 @@
             }
             if (result.OCREnabled && result.OCRLanguages.length) {
                 await checkOrDownloadOCRLanguages({
-                    dataType: result.OCRDataType,
                     languages: result.OCRLanguages,
                     shouldConfirm: false
                 });

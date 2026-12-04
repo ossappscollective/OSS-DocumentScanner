@@ -13,7 +13,7 @@
     import { showError } from '@shared/utils/showError';
     import { goBack, navigate, showModal } from '@shared/utils/svelte/ui';
     import dayjs from 'dayjs';
-    import { QRCodeData, QRCodeSingleData, detectQRCodeFromFile } from 'plugin-nativeprocessor';
+    import { QRCodeData, QRCodeSingleData, detectQRCodeFromFile } from 'plugin-documentdetector';
     import { onDestroy, onMount } from 'svelte';
     import RotableImageView from '~/components/common/RotableImageView.svelte';
     import PdfEdit from '~/components/edit/DocumentEdit.svelte';

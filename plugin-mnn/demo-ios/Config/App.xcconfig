@@ -1,0 +1,2 @@
+// Signing for a device: copy Local.xcconfig.example to Local.xcconfig (gitignored) or pass DEVELOPMENT_TEAM=<id> to xcodebuild
+#include? "Local.xcconfig"

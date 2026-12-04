@@ -1,0 +1,13 @@
+export { createDefaultOcr } from './src/defaults';
+export type { DefaultOcrOptions, EngineFactory } from './src/defaults';
+export { allLanguages, languageScript, normalizeLanguage, normalizeLanguages, tesseractCode } from './src/languages';
+export type { Script } from './src/languages';
+export { MODEL_BASE_URL, MODEL_ENTRIES, RECOGNIZERS, DownloadAbortedError, IncompleteDownloadError, ModelStore, recognizer } from './src/engines/mnn';
+export type { DownloadOptions, ModelEntry, ModelFile, ModelPaths, ModelProposal, ModelState, ModelStoreOptions, Quality, Recognizer } from './src/engines/mnn';
+export type { TessdataProposal } from './src/engines/tesseract';
+export { planOcr, languagesToSelect, proposeOcr, suggestAfterEmptyResult } from './src/plan';
+export type { OcrPlan } from './src/plan';
+export { Ocr, OcrFailedError, OcrUnavailableError } from './src/recognize';
+export type { AttemptReport, Recognition, RecognizeOptions } from './src/recognize';
+export { AFFINITY } from './src/types';
+export type { EngineProposals, OcrAttempt, OcrBox, OcrEngine, OcrEngineName, OcrImage, OcrLine, OcrResult, Proposals, Quad, QuadPoint } from './src/types';

@@ -8,7 +8,7 @@ import { GestureRootView } from '@nativescript-community/gesturehandler';
 import { CheckBox } from '@nativescript-community/ui-checkbox';
 import { Label } from '@nativescript-community/ui-label';
 import { showBottomSheet } from '@nativescript-community/ui-bottomsheet/svelte';
-import { MDCAlertControlerOptions, PromptOptions, confirm, prompt } from '@nativescript-community/ui-dialogs';
+import { MDCAlertControlerOptions, PromptOptions, alert, confirm, prompt } from '@nativescript-community/ui-dialogs';
 import { HorizontalPosition, PopoverOptions, VerticalPosition } from '@nativescript-community/ui-popover';
 import { closePopover, showPopover } from '@nativescript-community/ui-popover/svelte';
 import { Animation, AnimationDefinition, Application, ApplicationSettings, Color, File, GridLayout, ImageSource, ObservableArray, Screen, Utils, View, knownFolders, path } from '@nativescript/core';
@@ -34,7 +34,9 @@ import {
     importPdfToTempImages,
     printPDF,
     processFromFile
-} from 'plugin-nativeprocessor';
+} from 'plugin-documentdetector';
+import { normalizeLanguage, recognizer } from 'plugin-ocr';
+import type { Proposals } from 'plugin-ocr';
 import { zip } from 'plugin-zip';
 import type { ComponentProps } from 'svelte';
 import { get } from 'svelte/store';
@@ -45,7 +47,7 @@ import BottomSnack from '~/components/widgets/BottomSnack.svelte';
 import { getFileNameForDocument, getLocaleDisplayName, l, lang, lc, lcp, pluralKey } from '~/helpers/locale';
 import { DocFolder, ImportImageData, OCRDocument, OCRPage, PageData, getDocumentsService } from '~/models/OCRDocument';
 import { PKPassType } from '~/models/PKPass';
-import { OCRLanguages, ocrService } from '~/services/ocr';
+import { ocrService } from '~/services/ocr';
 import { getPDFDefaultExportOptions } from '~/services/pdf/PDFCanvas';
 import { getTransformedImage } from '~/services/pdf/PDFExportCanvas.common';
 import { exportPDFAsync } from '~/services/pdf/PDFExporter';
@@ -1384,28 +1386,39 @@ export async function hideSnackMessage() {
     }
 }
 
-export function localizedLanguage(key: string, languages: { [k: string]: string }) {
+/** the name of a language id in the language of the app, the id when the platform does not know it */
+export function localizedLanguage(key: string) {
     const result = getLocaleDisplayName(key, true);
-    return result?.length && result !== key ? result : languages[key];
+    return result?.length ? result : key;
+}
+
+function describeOCRProposals({ models, tessdata }: Proposals) {
+    return [
+        ...models.map((model) => `${recognizer(model.id)?.name ?? model.id} (${model.languages.map(localizedLanguage).join(', ')}) · ${filesize(model.bytes, { output: 'string' })}`),
+        ...tessdata.map((proposal) => proposal.languages.map(localizedLanguage).join(', '))
+    ].join('\n');
 }
 
 export async function checkOrDownloadOCRLanguages({
-    dataType = ocrService.dataType,
+    confirmKey = 'ocr_missing_languages_download',
     hideLoading: hideLoadingDialog = true,
     languages = ocrService.languagesArray,
+    proposals,
     shouldConfirm = true,
     showAsSnackMessage = false
 }: {
-    dataType?: string;
     languages?: string[];
+    /** what to download instead of what the languages need */
+    proposals?: Proposals;
+    confirmKey?: string;
     hideLoading?: boolean;
     shouldConfirm?: boolean;
     showAsSnackMessage?: boolean;
 }) {
     try {
         return await ocrService.checkOrDownload({
-            dataType,
-            languages: languages.join('+'),
+            languages,
+            proposals,
             onProgress: async (progress, remainingSeconds) => {
                 if (progress === 100) {
                     return;
@@ -1423,7 +1436,7 @@ export async function checkOrDownloadOCRLanguages({
             confirmDownload: (toDownload) =>
                 shouldConfirm
                     ? confirm({
-                          message: lc('ocr_missing_languages_download', toDownload.map((l) => localizedLanguage(l, OCRLanguages)).join(',')),
+                          message: lc(confirmKey, describeOCRProposals(toDownload)),
                           okButtonText: lc('download'),
                           cancelButtonText: lc('cancel')
                       })
@@ -1441,25 +1454,49 @@ export async function checkOrDownloadOCRLanguages({
     }
 }
 
+/** the traineddata of the time Tesseract read every language are not used any more: say so and remove them */
+export async function removeObsoleteOCRModels() {
+    const obsolete = ocrService.getObsoleteModels();
+    if (!obsolete.length) {
+        return;
+    }
+    const languages = [...new Set(obsolete.map((model) => localizedLanguage(normalizeLanguage(model.language))))];
+    const size = obsolete.reduce((sum, model) => sum + model.size, 0);
+    await alert({
+        title: lc('ocr'),
+        message: lc('ocr_obsolete_models', languages.join(', '), filesize(size, { output: 'string' })),
+        okButtonText: lc('ok')
+    });
+    ocrService.removeObsoleteModels();
+}
+
 export async function detectOCROnPage(document: OCRDocument, index: number) {
     try {
         if (!(await checkOrDownloadOCRLanguages({}))) {
             return;
         }
-        showLoading({ text: l('ocr_computing', 0), progress: 0 });
-        const ocrData = await ocrService.ocrPage({
-            document,
-            pageIndex: index,
-            onProgress: (progress: number) => {
-                updateLoadingProgress({ progress, text: l('ocr_computing', progress) });
+        // MNN and Vision give no progress: it is indeterminate until Tesseract (Vietnamese...) gives one
+        const ocrPage = () => {
+            showLoading({ text: lc('ocr_detecting') });
+            return ocrService.ocrPage({
+                document,
+                pageIndex: index,
+                onProgress: (progress: number) => {
+                    updateLoadingProgress({ progress, text: l('ocr_computing', progress) });
+                }
+            });
+        };
+        const { ocrData, suggestion } = await ocrPage();
+        // nothing found on a large page: other models may read it
+        if (!ocrData && suggestion) {
+            await hideLoading();
+            if (await checkOrDownloadOCRLanguages({ proposals: suggestion, confirmKey: 'ocr_no_text_download' })) {
+                return (await ocrPage()).ocrData;
             }
-        });
+        }
         return ocrData;
-    } catch (err) {
-        throw err;
     } finally {
         hideLoading();
-        // recycleImages(ocrImage);
     }
 }
 
@@ -1676,58 +1713,40 @@ export async function transformPages({ documents, pages }: { documents?: OCRDocu
 }
 export async function detectOCR({ documents, pages }: { documents?: OCRDocument[]; pages?: { page: OCRPage; pageIndex: number; document: OCRDocument }[] }) {
     try {
-        const OCRSettingsBottomSheet = (await import('~/components/ocr/OCRSettingsBottomSheet.svelte')).default;
-        const shouldStart = await showBottomSheet({
-            view: OCRSettingsBottomSheet,
-            skipCollapsedState: true,
-            props: {}
-        });
-        if (shouldStart) {
-            if (!(await checkOrDownloadOCRLanguages({ showAsSnackMessage: true }))) {
-                return;
-            }
-
-            // we want to ocr the full document.
-            const progress = 0;
-            if (!pages && documents) {
-                pages = [];
-                documents.forEach((document) => {
-                    pages.push(...document.pages.reduce((acc, page, pageIndex) => acc.concat([{ page, pageIndex, document }]), []));
-                });
-            }
-            const totalPages = pages.length;
-            let pagesDone = 0;
-            // the count only selects the plural form here, the printed argument is the progress
-            const ocrComputingKey = pluralKey('ocr_computing_document', documents?.length ?? 1);
-            showSnackMessage({
-                text: lc(ocrComputingKey, progress),
-                progress: 0
-            });
-            const runnningOcr: { [k: string]: number } = {};
-            await Promise.all(
-                pages.map(async (p, index) => {
-                    const pageId = p.page.id;
-                    runnningOcr[pageId] = 0;
-                    await ocrService.ocrPage({
-                        document: p.document,
-                        pageIndex: p.pageIndex,
-                        onProgress: (progress: number) => {
-                            runnningOcr[pageId] = progress;
-                            const totalProgress = Math.round((100 / totalPages) * pagesDone + Object.values(runnningOcr).reduce((a, b) => a + b) / totalPages);
-                            updateSnackMessage({
-                                text: lc(ocrComputingKey, totalProgress),
-                                progress: totalProgress
-                            });
-                        }
-                    });
-                    delete runnningOcr[pageId];
-                    pagesDone += 1;
-                })
-            );
-            return true;
+        if (!(await checkOrDownloadOCRLanguages({ showAsSnackMessage: true }))) {
+            return;
         }
-    } catch (error) {
-        throw error;
+
+        // we want to ocr the full document.
+        const progress = 0;
+        if (!pages && documents) {
+            pages = [];
+            documents.forEach((document) => {
+                pages.push(...document.pages.reduce((acc, page, pageIndex) => acc.concat([{ page, pageIndex, document }]), []));
+            });
+        }
+        const totalPages = pages.length;
+        let pagesDone = 0;
+        // the count only selects the plural form here, the printed argument is the progress
+        const ocrComputingKey = pluralKey('ocr_computing_document', documents?.length ?? 1);
+        showSnackMessage({
+            text: lc(ocrComputingKey, progress),
+            progress: 0
+        });
+        for (const { document, pageIndex } of pages) {
+            await ocrService.ocrPage({ document, pageIndex });
+            pagesDone += 1;
+            const totalProgress = Math.round((100 / totalPages) * pagesDone);
+            updateSnackMessage({
+                text: lc(ocrComputingKey, totalProgress),
+                progress: totalProgress
+            });
+        }
+        if (totalPages === 1) {
+            hideSnackMessage();
+            await showOCRData(pages[0].document, pages[0].pageIndex);
+        }
+        return true;
     } finally {
         hideSnackMessage();
     }

@@ -12,7 +12,7 @@
     import { showError } from '@shared/utils/showError';
     import { goBack, showModal } from '@shared/utils/svelte/ui';
     import { allowSwipeBack } from '~/utils/swipeBack';
-    import { OCRData, QRCodeData, Quad, getImageSize } from 'plugin-nativeprocessor';
+    import { OCRData, QRCodeData, Quad, getImageSize } from 'plugin-documentdetector';
     import { onDestroy, onMount } from 'svelte';
     import { Writable } from 'svelte/store';
     import PageCounter from '~/components/common/PageCounter.svelte';
@@ -33,7 +33,7 @@
     import { hasOriginalImage } from '~/utils/originals';
     import { createPageSheetTranslation, getPageFit, setPageFit } from '~/utils/pageSheet';
     import { getIOSBottomInset, getIOSViewBottomInset, measureWidth } from '~/utils/safeArea';
-    import { detectOCROnPage, getExportMenu, hideLoading, onBackButton, showLoading, showOCRData, showSnack } from '~/utils/ui';
+    import { detectOCROnPage, getExportMenu, hideLoading, onBackButton, removeObsoleteOCRModels, showLoading, showOCRData, showSnack } from '~/utils/ui';
     import { colors, isLandscape, screenHeightDips, windowInset } from '~/variables';
 
     // technique for only specific properties to get updated on store change
@@ -167,11 +167,34 @@
             const ocrData = await detectOCROnPage(document, currentIndex);
             if (ocrData) {
                 currentItemOCRData = ocrData;
+                await showCurrentOCRData();
             } else {
                 showSnack({ message: lc('no_text_found_in_page') });
             }
         } catch (err) {
             showError(err);
+        }
+    }
+
+    // the text was already detected: the languages and the quality can be changed before detecting it again
+    async function onOCRTap() {
+        if (!currentItemOCRData) {
+            return detectOCR();
+        }
+        try {
+            await removeObsoleteOCRModels();
+            const OCRSettingsBottomSheet = (await import('~/components/ocr/OCRSettingsBottomSheet.svelte')).default;
+            const shouldStart = await showBottomSheet({
+                parent: page,
+                skipCollapsedState: true,
+                view: OCRSettingsBottomSheet,
+                props: { askStart: true }
+            });
+            if (shouldStart) {
+                detectOCR();
+            }
+        } catch (error) {
+            showError(error);
         }
     }
 
@@ -190,22 +213,6 @@
         }
     }
 
-    async function showOCRSettings() {
-        try {
-            const OCRSettingsBottomSheet = (await import('~/components/ocr/OCRSettingsBottomSheet.svelte')).default;
-            const shouldStart = await showBottomSheet({
-                parent: page,
-                skipCollapsedState: true,
-                view: OCRSettingsBottomSheet,
-                props: {}
-            });
-            if (shouldStart) {
-                detectOCR();
-            }
-        } catch (error) {
-            showError(error);
-        }
-    }
     async function detectQRCode() {
         if (CARD_APP) {
             try {
@@ -562,12 +569,12 @@
                               text: lc('detect'),
                               icon: appIcon('search'),
                               menu: [
-                                  { title: lc('ocr_document'), icon: appIcon('ocr'), onSelect: showOCRSettings },
+                                  { title: lc('ocr_document'), icon: appIcon('ocr'), onSelect: onOCRTap },
                                   { title: lc('detect_qrcode'), icon: appIcon('qrcode'), onSelect: detectQRCode }
                               ]
                           }
                       ]
-                    : [{ id: 'ocr_document', text: lc('ocr_document'), icon: appIcon('ocr'), onTap: showOCRSettings }])
+                    : [{ id: 'ocr_document', text: lc('ocr_document'), icon: appIcon('ocr'), onTap: onOCRTap }])
             ]
         ];
     }

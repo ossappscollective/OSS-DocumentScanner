@@ -28,7 +28,7 @@ module.exports = {
     android: {
         ignoredNativeDependencies: ['@akylas/nativescript-inapp-purchase'],
         plugins: {
-            'plugin-nativeprocessor': {
+            'plugin-documentdetector': {
                 // based on the app the plugin is built with our without qrcode.
                 // so both apps cant use the same aar. we use a suffix to differentiate them
                 aarSuffix: CARD_APP ? '-cardwallet' : '-documentscanner'
