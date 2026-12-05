@@ -3,10 +3,16 @@ import { generateDigestAuthHeader, parseDigestAuth } from './auth/digest';
 import { mergeHeaders } from './tools/headers';
 import { RequestOptions, RequestOptionsWithState, WebDAVClientContext, WebDAVMethodOptions } from './types';
 
+const TRANSIENT_STATUS_CODES = [408, 423, 429, 502, 503, 504];
+const MAX_WEBDAV_RETRIES = 2;
+
 export function prepareRequestOptions(requestOptions: RequestOptions | RequestOptionsWithState, context: WebDAVClientContext, userOptions: WebDAVMethodOptions): RequestOptionsWithState {
     const finalOptions = { ...requestOptions, ...(userOptions || {}) } as RequestOptionsWithState;
     finalOptions.headers = mergeHeaders(context.headers, finalOptions.headers || {}, userOptions.headers || {});
     finalOptions.responseOnMainThread = false;
+    finalOptions.timeout = finalOptions.timeout ?? 60;
+    finalOptions.retries = finalOptions.retries ?? MAX_WEBDAV_RETRIES;
+    finalOptions.retryStatusCodes = finalOptions.retryStatusCodes ?? TRANSIENT_STATUS_CODES;
     finalOptions.body = requestOptions.data as any;
 
     if (context.digest) {

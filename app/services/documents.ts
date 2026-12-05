@@ -19,6 +19,7 @@ import {
 import { groupByArray } from '@shared/utils';
 import { missingFolderAncestors } from '~/services/folderUtils';
 import { StorageSizes } from '~/utils/originals';
+import { basename } from '~/utils/path';
 import DatabaseInterface from 'kiss-orm/dist/Databases/DatabaseInterface';
 import QueryIdentifier from 'kiss-orm/dist/Queries/QueryIdentifier';
 export const sql = SqlQuery.createFromTemplateString;
@@ -354,6 +355,32 @@ export class PKPassRepository extends BaseRepository<PKPass, PKPass> {
                 modifiedDate: createdDate
             })
         );
+    }
+
+    // pages of a backup or a remote carry their pkpass nested, with the image paths of the device which wrote it
+    async createFromPages(doc: OCRDocument, pages: OCRPage[]) {
+        for (const { id, pkpass } of pages) {
+            if (pkpass) {
+                // foreign keys are off: the row of a deleted document is still there and must not win over the incoming pass
+                const existing = await this.getByPageId(id);
+                if (existing) {
+                    await this.delete(existing);
+                }
+                const stored = await this.createPKPass(
+                    Object.assign(new PKPass(pkpass.id, id, pkpass.passType), pkpass, {
+                        page_id: id,
+                        images: Object.fromEntries(Object.entries(pkpass.images ?? {}).map(([key, imagePath]) => [key, basename(imagePath)]))
+                    })
+                );
+                // the pages of doc were created without it and a loaded page holds absolute paths
+                const pkpassFolder = doc.folderPath.getFolder(id).getFolder('pkpass');
+                stored.images = Object.fromEntries(Object.entries(stored.images ?? {}).map(([key, name]) => [key, path.join(pkpassFolder.path, name)]));
+                const page = doc.pages.find((docPage) => docPage.id === id);
+                if (page) {
+                    page.pkpass = stored;
+                }
+            }
+        }
     }
 
     async update(pkpass: PKPass, data?: Partial<PKPass>) {
