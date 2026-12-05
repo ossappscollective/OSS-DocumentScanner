@@ -1,8 +1,9 @@
 <script context="module" lang="ts">
     import { lc } from '@nativescript-community/l';
     import { Template } from '@nativescript-community/svelte-native/components';
+    import { NativeViewElementNode } from '@nativescript-community/svelte-native/dom';
     import { TextField } from '@nativescript-community/ui-textfield';
-    import type { PropertyChangeData } from '@nativescript/core';
+    import type { GridLayout, PropertyChangeData } from '@nativescript/core';
     import FormTextField from '~/components/common/FormTextField.svelte';
     import SheetHeader from '~/components/common/SheetHeader.svelte';
     import SvgView from '~/components/common/SVGView.svelte';
@@ -30,16 +31,16 @@
 
     export let format: string = BARCODE_FORMATS.QR_CODE;
     export let text: string = '';
-    export let widthMm: number = undefined;
+    export let widthMm: number;
     /** the editor is shown inside another sheet instead of its own: called with the result (undefined when cancelled) */
-    export let onClose: (result?: { format: string; text: string; widthMm?: number }) => void = undefined;
+    export let onClose: (result?: { format: string; text: string; widthMm?: number }) => void;
 
     let currentFormat = format;
     let currentText = text ?? '';
     let currentWidthMm = widthMm;
     // not bound to the width: the clamped value must not rewrite what is being typed
     const initialWidth = widthMm?.toString() ?? '';
-    let rootView;
+    let rootView: NativeViewElementNode<GridLayout>;
 
     // all the formats are drawn before the list changes, so that a recycled cell never shows another format while its own is computed
     let svgs: Record<string, string> = {};
@@ -88,11 +89,25 @@
             <SvgView item={{ svg: svgs[currentFormat] }} stretch="aspectFit" />
         </gridlayout>
         <FormTextField col={1} keyboardType="number" label={lc('barcode_width_mm')} margin="0 0 8 0" onChange={onWidthChange} text={initialWidth} />
-        <FormTextField id="barcodeText" colSpan={2} keyboardType={getBarcodeInputRule(currentFormat).numeric ? 'number' : undefined} label={currentFormat} margin="0 0 8 0" onChange={onTextChange} row={1} text={currentText} />
+        <FormTextField
+            id="barcodeText"
+            colSpan={2}
+            keyboardType={getBarcodeInputRule(currentFormat).numeric ? 'number' : undefined}
+            label={currentFormat}
+            margin="0 0 8 0"
+            onChange={onTextChange}
+            row={1}
+            text={currentText} />
     </gridlayout>
     <collectionview colWidth="50%" {items} paddingBottom={16} row={2} rowHeight={120}>
         <Template let:item>
-            <gridlayout borderColor={item.selected ? colorPrimary : colorOutlineVariant} borderRadius={16} borderWidth={item.selected ? 3 : 1} margin="4 8" rows="*,auto" on:tap={() => selectFormat(item.format)}>
+            <gridlayout
+                borderColor={item.selected ? colorPrimary : colorOutlineVariant}
+                borderRadius={16}
+                borderWidth={item.selected ? 3 : 1}
+                margin="4 8"
+                rows="*,auto"
+                on:tap={() => selectFormat(item.format)}>
                 <gridlayout backgroundColor="white" borderRadius={13} padding="10">
                     <SvgView {item} stretch="aspectFit" />
                 </gridlayout>
