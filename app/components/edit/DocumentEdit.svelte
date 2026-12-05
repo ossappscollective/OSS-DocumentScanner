@@ -33,7 +33,7 @@
     import { hasOriginalImage } from '~/utils/originals';
     import { createPageSheetTranslation, getPageFit, setPageFit } from '~/utils/pageSheet';
     import { getIOSBottomInset, getIOSViewBottomInset, measureWidth } from '~/utils/safeArea';
-    import { detectOCROnPage, getExportMenu, hideLoading, onBackButton, showLoading, showOCRData, showSnack } from '~/utils/ui';
+    import { applyPagesTransforms, detectOCROnPage, getExportMenu, hideLoading, onBackButton, showLoading, showOCRData, showSnack } from '~/utils/ui';
     import { colors, isLandscape, screenHeightDips, windowInset } from '~/variables';
 
     // technique for only specific properties to get updated on store change
@@ -363,6 +363,25 @@
         }
     }
 
+    async function applyToAllPages() {
+        try {
+            const confirmed = await confirm({
+                title: lc('apply_to_all_pages'),
+                message: lc('confirm_apply_to_all_pages'),
+                okButtonText: lc('apply'),
+                cancelButtonText: lc('cancel')
+            });
+            if (!confirmed) {
+                return;
+            }
+            const { brightness, colorMatrix, colorType, contrast, transforms } = items.getItem(currentIndex);
+            const pages = document.pages.map((page, pageIndex) => ({ page, pageIndex, document })).filter(({ pageIndex }) => pageIndex !== currentIndex);
+            await applyPagesTransforms(pages, transforms ?? '', { brightness, colorMatrix, colorType, contrast });
+        } catch (error) {
+            showError(error);
+        }
+    }
+
     function showAdjustments() {
         if (adjusting) {
             closeAdjustments();
@@ -625,10 +644,15 @@
             panel={$isLandscape}
             rows={$isLandscape ? 'auto,*' : 'auto,auto'}
             width={$isLandscape ? '100%' : sheetWidth}>
-            {#if !$isLandscape}
-                <!-- the quick way to close it: the sheet is not modal, the page stays in use. In landscape the button of the bar closes it -->
-                <SheetHeader doneText={lc('done')} onDone={closeAdjustments} row={1} showCancel={false} title={lc('adjust')} />
-            {/if}
+            <!-- the quick way to close it: the sheet is not modal, the page stays in use. In landscape the button of the bar closes it -->
+            <SheetHeader
+                doneText={$isLandscape ? undefined : lc('done')}
+                onDone={closeAdjustments}
+                onStart={applyToAllPages}
+                row={1}
+                showCancel={false}
+                startText={lc('apply_to_all')}
+                title={lc('adjust')} />
             <AdjustSheet
                 bind:this={adjustSheet}
                 {bottomInset}
