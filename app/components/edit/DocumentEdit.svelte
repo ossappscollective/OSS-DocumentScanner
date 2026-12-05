@@ -7,7 +7,7 @@
     import { MenuItem } from '@nativescript-community/ui-menu';
     import { Pager } from '@nativescript-community/ui-pager';
     import type { PersistentBottomSheet } from '@nativescript-community/ui-persistent-bottomsheet';
-    import { AndroidActivityBackPressedEventData, Application, EventData, Frame, ObservableArray, Page, Utils, View } from '@nativescript/core';
+    import { AndroidActivityBackPressedEventData, Application, Frame, ObservableArray, Page, Utils, View } from '@nativescript/core';
     import { debounce, throttle } from '@nativescript/core/utils';
     import { showError } from '@shared/utils/showError';
     import { goBack, showModal } from '@shared/utils/svelte/ui';
@@ -124,22 +124,17 @@
             .map(({ item, view }) => ({ target: view, fit: getFitFor(item) }))
             .filter((current) => !!current.fit)
     );
-    // a page which is shown after the sheet opened, or which the pager reuses: it is at the fit of the sheet, or as it is
-    function syncPageViews() {
-        getPageViews().forEach(({ item, view }) => setPageFit(view, sheetOpen ? getFitFor(item) : undefined));
-    }
-    function onPageViewLoaded(item: OCRPage, event: EventData) {
-        if (event.object instanceof View) {
-            setPageFit(event.object, sheetOpen ? getFitFor(item) : undefined);
-        }
+    // a page is put at its fit when it is bound, a reused one included: the sheet animates the transform itself, so an attribute would not be set again for a cell which got back its old value
+    function fitPage(node: NativeViewElementNode<View>, item: OCRPage) {
+        const apply = (current: OCRPage) => setPageFit(node.nativeView, sheetOpen ? getFitFor(current) : undefined);
+        apply(item);
+        return { update: apply };
     }
     // the sheet follows its steps: the gesture too, so this is where it opens and closes
     function onSheetStep(event) {
         adjusting = event.value > 0;
         if (adjusting) {
             sheetShown = true;
-        } else {
-            toolbarHidden = false;
         }
     }
     // the closed sheet is hidden: on iOS its top (the Done button) shows under the bottom toolbar. It stays until the closing animation ends
@@ -148,6 +143,8 @@
         updateBottomInset();
         if (!adjusting) {
             sheetShown = false;
+            // the toolbar changes the layout: while the sheet closes, it would cut the animation of the pages
+            toolbarHidden = false;
         }
     }
     function closeAdjustments() {
@@ -230,16 +227,11 @@
         currentItemQRCodeData = currentItem?.qrcode;
         transforms = currentItem?.transforms?.split(TRANSFORMS_SPLIT) || [];
     }
-        // the rows of the sheet only show the new page once the props have reached it
-        tick().then(() => adjustSheet?.refresh());
     function onSelectedIndex(event) {
         currentIndex = event.object.selectedIndex;
-        // the pager creates the next pages while it moves: they get their fit once they are there
-        if (sheetOpen) {
-            setTimeout(syncPageViews, 50);
-        }
-
         updateCurrentItem(items.getItem(currentIndex));
+        // the rows of the sheet only show the new page once the props have reached it
+        tick().then(() => adjustSheet?.refresh());
     }
 
     async function onImageRotated(item, event) {
@@ -616,7 +608,7 @@
                 <Template let:item>
                     <gridlayout width="100%">
                         <!-- the page scales and moves in this one: the pager transformer owns the scale of the page view -->
-                        <gridlayout id="fit" on:loaded={(event) => onPageViewLoaded(item, event)}>
+                        <gridlayout id="fit" use:fitPage={item}>
                             <RotableImageView id="imageView" {item} sharedTransitionTag={`document_${document.id}_${item.id}`} zoomable={true} on:rotated={(e) => onImageRotated(item, e)} />
                         </gridlayout>
                     </gridlayout>
@@ -630,7 +622,6 @@
             slot="sheet"
             height={$isLandscape ? '100%' : sheetHeight + bottomInset}
             opacity={sheetShown || $isLandscape ? 1 : 0}
-                bind:this={adjustSheet}
             panel={$isLandscape}
             rows={$isLandscape ? 'auto,*' : 'auto,auto'}
             width={$isLandscape ? '100%' : sheetWidth}>
@@ -639,6 +630,7 @@
                 <SheetHeader doneText={lc('done')} onDone={closeAdjustments} row={1} showCancel={false} title={lc('adjust')} />
             {/if}
             <AdjustSheet
+                bind:this={adjustSheet}
                 {bottomInset}
                 brightness={typeof currentItem?.brightness === 'number' ? currentItem.brightness : DEFAULT_BRIGHTNESS}
                 cameraOptionsStore={null}
