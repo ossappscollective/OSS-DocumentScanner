@@ -13,7 +13,7 @@
     import { goBack, showModal } from '@shared/utils/svelte/ui';
     import { allowSwipeBack } from '~/utils/swipeBack';
     import { OCRData, QRCodeData, Quad, getImageSize } from 'plugin-nativeprocessor';
-    import { onDestroy, onMount } from 'svelte';
+    import { onDestroy, onMount, tick } from 'svelte';
     import { Writable } from 'svelte/store';
     import PageCounter from '~/components/common/PageCounter.svelte';
     import PageSheetLayout from '~/components/common/PageSheetLayout.svelte';
@@ -45,6 +45,7 @@
     export let transitionOnBack = true;
     let pager: NativeViewElementNode<Pager>;
     let page: NativeViewElementNode<Page>;
+    let adjustSheet: AdjustSheet;
 
     const items: ObservableArray<OCRPage> = document.getObservablePages();
     let currentIndex = startPageIndex;
@@ -229,6 +230,8 @@
         currentItemQRCodeData = currentItem?.qrcode;
         transforms = currentItem?.transforms?.split(TRANSFORMS_SPLIT) || [];
     }
+        // the rows of the sheet only show the new page once the props have reached it
+        tick().then(() => adjustSheet?.refresh());
     function onSelectedIndex(event) {
         currentIndex = event.object.selectedIndex;
         // the pager creates the next pages while it moves: they get their fit once they are there
@@ -627,6 +630,7 @@
             slot="sheet"
             height={$isLandscape ? '100%' : sheetHeight + bottomInset}
             opacity={sheetShown || $isLandscape ? 1 : 0}
+                bind:this={adjustSheet}
             panel={$isLandscape}
             rows={$isLandscape ? 'auto,*' : 'auto,auto'}
             width={$isLandscape ? '100%' : sheetWidth}>
