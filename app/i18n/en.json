@@ -165,6 +165,8 @@
     "data_sync_settings": "data sync settings",
     "debugging": "debugging",
     "debugging_settings_desc": "debugging settings",
+    "default_custom_text": "default custom text",
+    "default_custom_text_desc": "global default value for the {freetext} placeholder in naming templates",
     "default_value": "default",
     "delete": "delete",
     "delete_after_sync": "delete after sync",

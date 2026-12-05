@@ -8,7 +8,7 @@
     import { shortcutService } from '~/services/shortcuts';
     import { showError } from '@shared/utils/showError';
     import { SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
-    import { formatNamingTemplate, hasTemplateTokensOrPlaceholders } from '~/utils/namingTemplates';
+    import { formatNamingTemplate, getDefaultCustomText, hasTemplateTokensOrPlaceholders } from '~/utils/namingTemplates';
     import { colors } from '~/variables';
 
     let { colorBackground } = $colors;
@@ -28,7 +28,7 @@
     async function saveDocumentTitle(event) {
         try {
             const rawValue = (editingTitleTextField.nativeElement.text || '').trim();
-            const customText = (typeof document?.extra?.customText === 'string' ? document.extra.customText : '') || '';
+            const customText = (typeof document?.extra?.customText === 'string' ? document.extra.customText : '') || getDefaultCustomText();
             const newValue =
                 document && hasTemplateTokensOrPlaceholders(rawValue)
                     ? formatNamingTemplate(rawValue, {

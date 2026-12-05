@@ -22,8 +22,7 @@
         getDefaultCustomText,
         getNamingTemplates,
         hasTemplateTokensOrPlaceholders,
-        setActiveNamingPattern,
-        setDefaultCustomText
+        setActiveNamingPattern
     } from '~/utils/namingTemplates';
     import { colors, windowInset } from '~/variables';
 
@@ -39,10 +38,8 @@
 
     const sampleDate = document?.createdDate ?? Date.now();
     const pageCount = document?.pages?.length ?? 1;
-    let customText =
-        (typeof document?.extra?.customText === 'string' ? document.extra.customText : '') ||
-        getDefaultCustomText() ||
-        '';
+    const hasSavedDocCustomText = typeof document?.extra?.customText === 'string';
+    let customText = hasSavedDocCustomText ? document.extra.customText : '';
     const savedDocPattern = typeof document?.extra?.templatePattern === 'string' ? document.extra.templatePattern : '';
     const configuredGlobalPattern = ApplicationSettings.getString(SETTINGS_DOCUMENT_NAME_FORMAT, DOCUMENT_NAME_FORMAT);
     const defaultTemplatePattern =
@@ -57,11 +54,14 @@
 
     // If opening for an existing document that already had a plain custom name (and no saved customText yet),
     // pre-fill customText with that plain name so the user's text is never lost.
-    if (document && !customText && document.name && !hasTemplateTokensOrPlaceholders(document.name)) {
+    if (document && !hasSavedDocCustomText && document.name && !hasTemplateTokensOrPlaceholders(document.name)) {
         const defaultDateTitle = formatNamingTemplate(DOCUMENT_NAME_FORMAT, { date: sampleDate, clean: false });
         if (document.name !== defaultDateTitle) {
             customText = document.name;
         }
+    }
+    if (!hasSavedDocCustomText && !customText) {
+        customText = getDefaultCustomText();
     }
 
     let templates: NamingTemplate[] = getNamingTemplates();
@@ -187,7 +187,6 @@
             const cleanPattern = pattern.trim();
             const cleanCustom = customText.trim();
             setActiveNamingPattern(cleanPattern);
-            setDefaultCustomText(cleanCustom);
             if (document) {
                 const nextName = resolvedDocumentName.trim();
                 const nameChanged = nextName !== document.name;

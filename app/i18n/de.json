@@ -164,6 +164,8 @@
     "data_sync_settings": "Einstellungen der Datensynchronisierung",
     "debugging": "Fehlerbeseitigung",
     "debugging_settings_desc": "Einstellungen der Fehlerbeseitigung",
+    "default_custom_text": "Standard-Freitext",
+    "default_custom_text_desc": "Globaler Standardwert für den Platzhalter {freetext} in Benennungsvorlagen",
     "default_value": "Standard",
     "delete": "Löschen",
     "delete_after_sync": "Nach dem Synchronisieren löschen",

@@ -83,6 +83,7 @@
         USE_SYSTEM_CAMERA
     } from '~/utils/constants';
     import { copyFolderContent, removeFolderContent } from '~/utils/file';
+    import { SETTINGS_DEFAULT_CUSTOM_TEXT, getDefaultCustomText } from '~/utils/namingTemplates';
     import { StorageSizes } from '~/utils/originals';
     import { PDF_OPTIONS } from '~/utils/localized_constant';
     import { getSettingsIconProps, getSettingsRowProps } from '~/utils/settingsRows';
@@ -483,6 +484,15 @@
                                 return true;
                             }
                         }
+                    },
+                    {
+                        id: 'setting',
+                        key: SETTINGS_DEFAULT_CUSTOM_TEXT,
+                        title: lc('default_custom_text'),
+                        description: lc('default_custom_text_desc'),
+                        valueType: 'string',
+                        rightValue: () => getDefaultCustomText(),
+                        type: 'prompt'
                     },
                     {
                         type: 'sectionheader',
