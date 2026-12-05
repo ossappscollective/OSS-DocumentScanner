@@ -695,7 +695,7 @@ export class OCRDocument extends Observable implements Document {
         DEV_LOG && console.log('updatePageTransforms', this.id, pageIndex, this.pages.length, page?.imagePath, transforms, file.path, file.parent.path);
         const imageExportSettings = getImageExportSettings();
         // without the original image the transforms can't be recomputed: only the other updates are applied
-        if (transforms === page.transforms || !page.sourceImagePath) {
+        if ((transforms || '') === (page.transforms || '') || !page.sourceImagePath) {
             await this.updatePage(
                 pageIndex,
                 {
