@@ -8,10 +8,9 @@ export interface WebdavDirectoryEntry {
 }
 
 /**
- * Normalizes a WebDAV URL. If the host looks like a Seafile server
- * or `forceSeafile` is true and no path is given, `/seafdav` is appended automatically.
+ * Normalizes a WebDAV URL by ensuring an http(s) scheme and stripping trailing slashes.
  */
-export function normalizeWebdavBrowserUrl(rawUrl: string, forceSeafile = false): string {
+export function normalizeWebdavBrowserUrl(rawUrl: string): string {
     if (!rawUrl || !rawUrl.trim()) {
         return '';
     }
@@ -19,21 +18,7 @@ export function normalizeWebdavBrowserUrl(rawUrl: string, forceSeafile = false):
     if (!/^https?:\/\//i.test(url)) {
         url = 'https://' + url;
     }
-    url = url.replace(/\/+$/, '');
-
-    try {
-        const withoutProto = url.replace(/^https?:\/\//i, '');
-        const slashIdx = withoutProto.indexOf('/');
-        const host = (slashIdx === -1 ? withoutProto : withoutProto.slice(0, slashIdx)).toLowerCase();
-        const pathPart = slashIdx === -1 ? '' : withoutProto.slice(slashIdx);
-
-        if ((forceSeafile || host.includes('seafile')) && (!pathPart || pathPart === '/')) {
-            url = `${url}/seafdav`;
-        }
-    } catch (_e) {
-        // keep normalized url
-    }
-    return url;
+    return url.replace(/\/+$/, '');
 }
 
 export function normalizeWebdavBrowserFolder(folder?: string): string {
@@ -89,7 +74,7 @@ function buildWebdavBrowserClient(options: Partial<WebdavSyncOptions> & { ha1?: 
 }
 
 /**
- * Fetches available remote folders (e.g. Seafile Libraries and subdirectories) from the WebDAV server
+ * Fetches available remote directories from the WebDAV server
  * so the user can pick the target folder from a selection list instead of typing paths manually.
  */
 export async function listWebdavDirectories(options: Partial<WebdavSyncOptions>, currentFolder: string = '/'): Promise<WebdavDirectoryEntry[]> {

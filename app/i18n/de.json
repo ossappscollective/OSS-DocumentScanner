@@ -1,13 +1,10 @@
 {
     "$com.akylas.cardwallet": {
         "app": {
-    "create_new_subfolder": "Neuer Unterordner",
             "name": "OSS Kartenetui"
         },
         "ios": {
             "info": {
-    "nextcloud_preset": "Nextcloud (/remote.php/dav)",
-    "parent_folder": "Übergeordneter Ordner",
                 "plist": {
                     "NSCameraUsageDescription": "Erlaubt den Zugriff auf die Kamera, um damit Karten scannen zu können",
                     "NSPhotoLibraryUsageDescription": "Erlaubt den Zugriff auf gespeicherte Bilder, um Karten aus der Bibliothek scannen zu können"
@@ -114,11 +111,6 @@
         "default": "Standard",
         "dynamic": "Dynamische Farben",
         "eink": "E-Ink",
-    "seafile_append_seafdav": "Seafile (/seafdav)",
-    "seafile_dav_preset": "Seafile (/dav)",
-    "seafile_root_folder_warning": "Hinweis für Seafile: Im Hauptverzeichnis (/) können keine Dateien gespeichert werden. Bitte wähle unten eine Bibliothek (z. B. /Meine Bibliothek) als Zielordner aus.",
-    "select_remote_folder": "Zielordner auf Server auswählen",
-    "select_remote_folder_from_list": "Ordner vom Server durchsuchen",
         "title": "Farbthema"
     },
     "columns": "Spalten",
@@ -156,6 +148,7 @@
     "create_backup": "Backup erstellen",
     "create_backup_desc": "Vollständiges Backup aller Dokumente, Ordner und Einstellungen erstellen",
     "create_barcode": "einen Barcode erstellen",
+    "create_new_subfolder": "Neuer Unterordner",
     "creating_backup": "Backup wird erstellt...",
     "crop": "Beschneiden",
     "crop_edit_doc": "Berühre den Bildschirm nahe einer Ecke, um das Bild zu beschneiden. Die App wählt die nächstgelegene Ecke aus.",
@@ -454,6 +447,7 @@
     "paper_size": "Seitengröße",
     "paperless_config": "Paperless-ngx Konfiguration",
     "paperless_token_hint": "Gib einen API Token ein (generiert von deinem Paperless-ngx Profil) oder Benutzername/Passwort, um automatisch ein Token zu erhalten",
+    "parent_folder": "Übergeordneter Ordner",
     "passbooks_saved": "Passbooks exportiert",
     "passcode_creation": "Erstelle einen PIN",
     "password": "Passwort",
@@ -547,6 +541,8 @@
     "select_documents_to_import": "Dokumente für den Seitenimport auswählen",
     "select_language": "Sprache wählen",
     "select_pages": "Seiten auswählen",
+    "select_remote_folder": "Zielordner auf Server auswählen",
+    "select_remote_folder_from_list": "Ordner vom Server durchsuchen",
     "select_sync_service": "Auswahl Synchronisationsservice",
     "select_theme": "Thema auswählen",
     "selected_one": "%1$s ausgewählt",
@@ -652,7 +648,6 @@
     "wallet_pass": "Wallet Pass",
     "webdav_auto_sync": "beim Starten und bei Änderungen von Dokumenten automatisch mit WebDAV synchronisieren",
     "webdav_config": "WebDAV-Einstellungen",
-    "webdav_endpoint_presets": "Schnellauswahl für WebDAV-Endpunkte",
     "webdav_error": "WebDAV Fehler",
     "webdav_server": "WebDAV Server",
     "webdav_sync": "WebDAV Dokumenten-Synchronisierung",

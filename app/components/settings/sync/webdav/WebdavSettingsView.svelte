@@ -23,7 +23,7 @@
     import { AuthType } from '~/webdav';
 
     $: ({ authType } = $store);
-    $: ({ colorError, colorOnSurfaceVariant, colorOutlineVariant, colorSurfaceContainer } = $colors);
+    $: ({ colorOnSurfaceVariant, colorOutlineVariant, colorSurfaceContainer } = $colors);
     $: authRowProps = getSettingsRowProps({ position: 'only' }, $colors, __IOS__);
     const fieldMargin = '4 16 4 16';
 
@@ -34,45 +34,10 @@
     let currentBrowsePath = '/';
     let remoteDirectories: WebdavDirectoryEntry[] = [];
 
-    $: isSeafileServer = /seafile|\/(?:seaf)?dav(?:\/|$)/i.test($store.remoteURL || '');
-    $: showSeafileRootWarning = isSeafileServer && (!$store.remoteFolder || $store.remoteFolder === '/');
     $: parentBrowsePath =
         currentBrowsePath && currentBrowsePath !== '/'
             ? currentBrowsePath.slice(0, currentBrowsePath.lastIndexOf('/')) || '/'
             : null;
-
-    function applyEndpointPreset(preset: 'seafile_dav' | 'seafile_seafdav' | 'nextcloud') {
-        const raw = ($store.remoteURL || '').trim();
-        if (!raw) {
-            if (preset === 'seafile_dav') {
-                $store.remoteURL = 'https://seafile.example.com/dav';
-            } else if (preset === 'seafile_seafdav') {
-                $store.remoteURL = 'https://seafile.example.com/seafdav';
-            } else {
-                $store.remoteURL = 'https://cloud.example.com/remote.php/dav/files/' + ($store.username || 'USERNAME');
-            }
-        } else {
-            let base = raw;
-            if (!/^https?:\/\//i.test(base)) {
-                base = 'https://' + base;
-            }
-            const withoutProto = base.replace(/^https?:\/\//i, '');
-            const slashIdx = withoutProto.indexOf('/');
-            const origin = slashIdx === -1 ? base : base.slice(0, base.length - withoutProto.slice(slashIdx).length);
-            if (preset === 'seafile_dav') {
-                $store.remoteURL = `${origin}/dav`;
-            } else if (preset === 'seafile_seafdav') {
-                $store.remoteURL = `${origin}/seafdav`;
-            } else {
-                const userPart = ($store.username || '').trim() || 'USERNAME';
-                $store.remoteURL = `${origin}/remote.php/dav/files/${userPart}`;
-            }
-        }
-        if (!$store.authType) {
-            $store.authType = AuthType.Password;
-        }
-        testConnectionSuccess = 0;
-    }
 
     async function selectAuthentication(event) {
         try {
@@ -304,37 +269,6 @@
             testConnectionSuccess = 0;
         }} />
 
-    <label color={colorOnSurfaceVariant} fontSize={11} fontWeight="600" margin="2 16 4 16" text={lc('webdav_endpoint_presets')} />
-    <wraplayout margin="0 16 8 16">
-        <uibutton
-            borderRadius={16}
-            fontSize={12}
-            height={30}
-            margin="0 6 4 0"
-            padding="0 10"
-            text={lc('seafile_append_seafdav')}
-            variant={/\/seafdav$/i.test($store.remoteURL || '') ? 'contained' : 'outline'}
-            on:tap={() => applyEndpointPreset('seafile_seafdav')} />
-        <uibutton
-            borderRadius={16}
-            fontSize={12}
-            height={30}
-            margin="0 6 4 0"
-            padding="0 10"
-            text={lc('seafile_dav_preset')}
-            variant={/\/dav$/i.test($store.remoteURL || '') ? 'contained' : 'outline'}
-            on:tap={() => applyEndpointPreset('seafile_dav')} />
-        <uibutton
-            borderRadius={16}
-            fontSize={12}
-            height={30}
-            margin="0 6 4 0"
-            padding="0 10"
-            text={lc('nextcloud_preset')}
-            variant={/\/remote\.php\/dav/i.test($store.remoteURL || '') ? 'contained' : 'outline'}
-            on:tap={() => applyEndpointPreset('nextcloud')} />
-    </wraplayout>
-
     <ListItemAutoSize item={{ title: lc('authentication'), rightValue: (authType || AuthType.Password).toUpperCase() }} {...authRowProps} on:tap={selectAuthentication} />
     {#if authType === AuthType.Token}
         <FormTextField
@@ -368,15 +302,6 @@
     <TestConnectionButton success={testConnectionSuccess} {testing} on:tap={testConnection} />
 
     <RemoteFolderField {store} onTrailingTap={() => openRemoteFolderPicker($store.remoteFolder || '/')} on:returnPress={testConnection} />
-
-    {#if showSeafileRootWarning}
-        <label
-            color={colorError}
-            fontSize={12}
-            margin="0 16 6 16"
-            text={lc('seafile_root_folder_warning')}
-            textWrap={true} />
-    {/if}
 
     <gridlayout columns="*,auto" margin="2 16 8 16">
         <uibutton
