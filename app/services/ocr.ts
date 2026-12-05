@@ -211,7 +211,6 @@ export class OCRService extends Observable {
         ApplicationSettings.setString('tesseract_datatype', value);
         this.currentDataPath = path.join(this.baseDataPath, value);
         this.updateDownloadedLanguages();
-        return true;
     }
     get dataType() {
         return this.mDataType;
