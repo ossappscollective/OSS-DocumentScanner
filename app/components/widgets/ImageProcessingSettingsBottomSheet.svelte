@@ -96,10 +96,12 @@
     let listView: NativeViewElementNode<CollectionView>;
     let filtersView: CollectionView;
 
-    const filters = ColorMatricesTypes.map((k) => ({
+    // the preview is in the items: a cell only reads what depends on its item
+    $: filters = ColorMatricesTypes.map((k) => ({
         ...k,
         text: lc(k.id),
-        colorType: k.id
+        colorType: k.id,
+        previewSrc
     }));
 
     function addOrRemoveTransform(transform: string) {
@@ -121,6 +123,11 @@
     }
     function refreshCollectionView() {
         filtersView?.refreshVisibleItems();
+    }
+    // the cells of the lists only read the values when they are bound: the caller refreshes them when the values change under the sheet
+    export function refresh() {
+        listView?.nativeView?.refreshVisibleItems();
+        refreshCollectionView();
     }
 
     function onColorMatrixChange(type, value, refreshCV = false) {
@@ -424,7 +431,7 @@
                             colorMatrix={getColorMatrix(item.colorType)}
                             decodeWidth={128}
                             height={64}
-                            src={previewSrc}
+                            src={item.previewSrc}
                             stretch="aspectFill"
                             width={64} />
                         <label
