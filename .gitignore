@@ -103,5 +103,4 @@ opencv/**/*
 !opencv/**/README.md
 tesseract/**/*
 !tesseract/**/README.md
-/webpdfviewer/**/*.css
 /app/assets/**/*.html

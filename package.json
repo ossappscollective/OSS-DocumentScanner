@@ -133,10 +133,6 @@
         "svelte-loader": "3.2.4",
         "vitest": "5.1.0"
     },
-    "resolutions": {
-        "@akylas/nativescript": "portal:../NativeScript/dist/packages/core",
-        "@nativescript-community/ui-appbar": "portal:/Volumes/dev/nativescript/ui-native-components/packages/ui-appbar"
-    },
     "commitlint": {
         "extends": [
             "@commitlint/config-conventional"
@@ -144,8 +140,7 @@
     },
     "workspaces": [
         "./",
-        "./plugin-nativeprocessor",
-        "./webpdfviewer"
+        "./plugin-nativeprocessor"
     ],
     "packageManager": "yarn@4.18.1"
 }

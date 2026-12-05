@@ -11,8 +11,6 @@
         "tools/**/*.svelte",
         "typings/*.d.ts",
         "plugin-nativeprocessor/*.ts",
-        "plugin-nativeprocessor/typings",
-        "webpdfviewer/*.ts",
-        "webpdfviewer/*.svelte"
+        "plugin-nativeprocessor/typings"
     ]
 }

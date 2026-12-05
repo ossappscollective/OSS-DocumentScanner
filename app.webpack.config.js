@@ -649,8 +649,17 @@ module.exports = (env, params = {}) => {
                     comments: false,
                     semicolons: !isAnySourceMapEnabled
                 },
+                mangle: {
+                    properties: {
+                        // webpack mangleExports emits 2-char export names like `mR`: they must not match
+                        reserved: ['__metadata', 'mFontInternal', 'mNeedsFontUpdate'],
+                        regex: /^m[A-Z][A-Za-z0-9_$]{3,}/
+                    }
+                },
                 compress: {
-                    booleans_as_integers: false,
+                    ecma: 2020,
+                    directives: false, // messed span vertical align
+                    unused: false, //breaks css on first start
                     // The Android SBG has problems parsing the output
                     // when these options are enabled
                     collapse_vars: platform !== 'android',
@@ -661,10 +670,5 @@ module.exports = (env, params = {}) => {
             }
         })
     ];
-    // return config;
-
-    if (env.adhoc || env.adhoc_sentry) {
-        config.plugins.push(new WaitPlugin(join(projectRoot, appPath, 'assets', 'webpdfviewer', 'index.html'), 100, 60000));
-    }
-    return [require('./webpdfviewer/webpack.config.js')(env), config];
+    return config;
 };

@@ -60,7 +60,7 @@ Beyond those:
 
 ## Repo layout
 
-A **svelte-native** app (`@nativescript-community/svelte-native`, `@akylas/nativescript`). Package manager is **yarn 4 (Berry)** — npm breaks the `portal:` local deps, so always use `yarn`. Yarn workspaces (`./`, `./plugin-nativeprocessor`, `./webpdfviewer`); no nx / lerna. Entry: `app/bootstrap.ts` → `app/app.ts`.
+A **svelte-native** app (`@nativescript-community/svelte-native`, `@akylas/nativescript`). Package manager is **yarn 4 (Berry)** — npm breaks the `portal:` local deps, so always use `yarn`. Yarn workspaces (`./`, `./plugin-nativeprocessor`); no nx / lerna. Entry: `app/bootstrap.ts` → `app/app.ts`.
 
 All app code lives under `app/`:
 
@@ -69,7 +69,7 @@ All app code lives under `app/`:
 - `app/models/`, `app/utils/`, `app/helpers/`, `app/transformers/`, `app/workers/`, `app/i18n/`, `app/themes/`, `app/assets/`.
 - State: light **svelte stores** (`app/utils/svelte/store.ts`) plus the service singletons above.
 
-Native/support: `App_Resources/`, `plugin-nativeprocessor`, `webpdfviewer`, and git submodules (`tools`, `zxingcpp`, native libs). Sentry is available but gated behind `NS_SENTRY=1` / `.sentry` build variants.
+Native/support: `App_Resources/`, `plugin-nativeprocessor`, and git submodules (`tools`, `zxingcpp`, native libs). Sentry is available but gated behind `NS_SENTRY=1` / `.sentry` build variants.
 
 ## Library documentation
 
