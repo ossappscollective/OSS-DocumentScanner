@@ -1617,6 +1617,33 @@ export async function recompressImages({ documents, pages }: { documents?: OCRDo
     showSnack({ message: freedSize ? lc('image_size_reduced', filesize(freedSize, { output: 'string' })) : lc('no_image_size_reduced') });
     return true;
 }
+/** sets the same transforms and adjustments on the pages, one batch at a time with a progress snack */
+export async function applyPagesTransforms(pages: PageTransformData[], transforms: string, otherUpdates: Partial<OCRPage>) {
+    try {
+        const totalPages = pages.length;
+        let pagesDone = 0;
+        showSnackMessage({
+            text: lc('updating_pages', 0),
+            progress: 0
+        });
+        await doInBatch(
+            pages,
+            async (p: PageTransformData) => {
+                await p.document.updatePageTransforms(p.pageIndex, transforms, otherUpdates);
+
+                pagesDone += 1;
+                const progress = Math.round((pagesDone / totalPages) * 100);
+                updateSnackMessage({
+                    text: lc('updating_pages', progress),
+                    progress
+                });
+            },
+            ApplicationSettings.getNumber(SETTINGS_TRANSFORM_BATCH_SIZE, TRANSFORM_BATCH_SIZE)
+        );
+    } finally {
+        hideSnackMessage();
+    }
+}
 export async function transformPages({ documents, pages }: { documents?: OCRDocument[]; pages?: PageTransformData[] }) {
     try {
         const view = (await import('~/components/widgets/ImageProcessingSettingsBottomSheet.svelte')).default;
@@ -1638,34 +1665,12 @@ export async function transformPages({ documents, pages }: { documents?: OCRDocu
             }
         });
         if (updateOptions) {
-            // await showLoading(lc('computing'));
-
             // we want to ocr the full document.
-            const progress = 0;
             if (!pages && documents) {
                 pages = getPagesFromDocuments(documents);
             }
-            const totalPages = pages.length;
-            let pagesDone = 0;
-            showSnackMessage({
-                text: lc('updating_pages', progress),
-                progress: 0
-            });
             const { transforms, ...otherUpdates } = updateOptions;
-            await doInBatch(
-                pages,
-                async (p: PageTransformData, index) => {
-                    await p.document.updatePageTransforms(p.pageIndex, transforms.join(TRANSFORMS_SPLIT), otherUpdates);
-
-                    pagesDone += 1;
-                    const progress = Math.round((pagesDone / totalPages) * 100);
-                    updateSnackMessage({
-                        text: lc('updating_pages', progress),
-                        progress
-                    });
-                },
-                ApplicationSettings.getNumber(SETTINGS_TRANSFORM_BATCH_SIZE, TRANSFORM_BATCH_SIZE)
-            );
+            await applyPagesTransforms(pages, transforms.join(TRANSFORMS_SPLIT), otherUpdates);
             return true;
         }
     } catch (error) {
