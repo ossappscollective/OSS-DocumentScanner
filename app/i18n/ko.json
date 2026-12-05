@@ -47,6 +47,8 @@
     "appearance": "외관",
     "appearance_settings": "테마 및 기타 외관 설정",
     "apply": "적용",
+    "apply_to_all": "전체에 적용",
+    "apply_to_all_pages": "전체 페이지에 적용",
     "ascending": "오름차순",
     "ask_everytime": "항상 묻기",
     "aspect_fill": "화면 채움",
