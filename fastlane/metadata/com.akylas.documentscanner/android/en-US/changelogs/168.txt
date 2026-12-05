@@ -1,0 +1,13 @@
+Features:
+- set the width of a barcode in mm
+- name exported images after their document
+- show the list progress bar while a sync runs
+- edit a barcode in a dedicated editor
+- add and create a barcode with the barcode editor
+- recompress stored images to a lower jpeg quality
+- replace the text sheet by an image and list split with per-line editing
+- apply the adjustments of a page to all the pages
+
+Bug fixes:
+- keep the text sheet at its step, selectable and draggable from the text
+- keep the t
