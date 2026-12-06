@@ -121,6 +121,7 @@
     "comments": "의견",
     "computing": "계산 중...",
     "condensed": "조밀하게",
+    "confirm_apply_to_all_pages": "나머지 모든 페이지의 변환, 필터, 밝기, 대비를 이 페이지의 설정으로 대체하며, 되돌릴 수 없습니다",
     "confirm_delete": "정말로 이 문서를 삭제하시겠습니까?",
     "confirm_delete_document": "정말로 이 문서를 삭제하시겠습니까?",
     "confirm_delete_documents_one": "정말로 이 문서를 삭제하시겠습니까?",
