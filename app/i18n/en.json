@@ -251,6 +251,8 @@
     "filename_date_format_desc": "exported filename is based on current time. This allows you to change the format",
     "filename_date_format_fulldesc": "defines the date format used while export files\n* use %1$s for %2$s format\n* use %3$s for epoch (duration in ms since 1970) timestamp\n* use custom format using %4$s. You can find more %5$s",
     "filename_use_document_name": "use document name when possible",
+    "filename_allow_spaces": "allow spaces in exported filenames",
+    "filename_allow_spaces_desc": "keep ordinary spaces; forbidden characters, tabs, and line breaks are still replaced",
     "filters": "filters",
     "finish": "finish",
     "flash_mode": "flash mode",

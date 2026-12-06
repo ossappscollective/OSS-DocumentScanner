@@ -41,6 +41,7 @@
         DEFAULT_TRASH_ENABLED,
         DOCUMENT_NAME_FORMAT,
         DOCUMENT_NOT_DETECTED_MARGIN,
+        FILENAME_ALLOW_SPACES,
         FILENAME_DATE_FORMAT,
         FILENAME_USE_DOCUMENT_NAME,
         IMG_COMPRESS,
@@ -56,6 +57,7 @@
         SETTINGS_DOCUMENT_NAME_FORMAT,
         SETTINGS_DRAW_FOLDERS_BACKGROUND,
         SETTINGS_ENABLE_CRASH_REPORT,
+        SETTINGS_FILE_NAME_ALLOW_SPACES,
         SETTINGS_FILE_NAME_FORMAT,
         SETTINGS_FILE_NAME_USE_DOCUMENT_NAME,
         SETTINGS_FONT_CAM_MIRRORED,
@@ -478,6 +480,12 @@
                         title: lc('export_settings')
                     },
                     switchItem(SETTINGS_FILE_NAME_USE_DOCUMENT_NAME, FILENAME_USE_DOCUMENT_NAME, lc('filename_use_document_name')),
+                    switchItem(
+                        SETTINGS_FILE_NAME_ALLOW_SPACES,
+                        FILENAME_ALLOW_SPACES,
+                        lc('filename_allow_spaces'),
+                        lc('filename_allow_spaces_desc')
+                    ),
                     {
                         id: 'setting',
                         key: SETTINGS_FILE_NAME_FORMAT,

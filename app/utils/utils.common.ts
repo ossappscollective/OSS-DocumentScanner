@@ -1,7 +1,7 @@
 import { ApplicationSettings } from '@nativescript/core';
 import dayjs from 'dayjs';
 import type { OCRDocument } from '~/models/OCRDocument';
-import { FILENAME_DATE_FORMAT, FILENAME_USE_DOCUMENT_NAME, SETTINGS_FILE_NAME_FORMAT, SETTINGS_FILE_NAME_USE_DOCUMENT_NAME } from '~/utils/constants';
+import { FILENAME_ALLOW_SPACES, FILENAME_DATE_FORMAT, FILENAME_USE_DOCUMENT_NAME, SETTINGS_FILE_NAME_ALLOW_SPACES, SETTINGS_FILE_NAME_FORMAT, SETTINGS_FILE_NAME_USE_DOCUMENT_NAME } from '~/utils/constants';
 export { restartApp } from '@akylas/nativescript-app-utils';
 
 // type Many<T> = T | T[];
@@ -14,8 +14,18 @@ export function omit<T extends object, U extends keyof T>(object: T, ...props: U
         .reduce((newObj, key) => Object.assign(newObj, { [key]: object[key] }), {} as any);
 }
 
-export function cleanFilename(str, wsRep = (w) => '_') {
-    return str.replace(/[\x00-\x1F\x7F"*/<>?\\:|]+/g, wsRep).replace(/\s/g, wsRep);
+export function cleanFilename(str, wsRep = (w) => '_', allowSpaces = false) {
+    const replaceWhitespace = (whitespace) => {
+        if (allowSpaces && whitespace === ' ') {
+            return whitespace;
+        }
+        return typeof wsRep === 'function' ? wsRep(whitespace) : wsRep;
+    };
+    return str.replace(/[\x00-\x1F\x7F"*/<>?\\:|]+/g, wsRep).replace(/\s/g, replaceWhitespace);
+}
+
+export function cleanExportFilename(str: string) {
+    return cleanFilename(str, undefined, ApplicationSettings.getBoolean(SETTINGS_FILE_NAME_ALLOW_SPACES, FILENAME_ALLOW_SPACES));
 }
 export function getFormatedDateForFilename(value?: number, dateFormat = ApplicationSettings.getString(SETTINGS_FILE_NAME_FORMAT, FILENAME_DATE_FORMAT), clean = true) {
     const now = dayjs(value);
@@ -33,7 +43,7 @@ export function getFormatedDateForFilename(value?: number, dateFormat = Applicat
             result = now.format(dateFormat);
             break;
     }
-    return clean ? cleanFilename(result) : result;
+    return clean ? cleanExportFilename(result) : result;
 }
 
 export function getFileNameForDocument(
@@ -43,7 +53,7 @@ export function getFileNameForDocument(
     dateFormat?: string
 ) {
     if (useDocumentName === true && document?.name) {
-        return cleanFilename(document.name);
+        return cleanExportFilename(document.name);
     }
     return getFormatedDateForFilename(date, dateFormat);
 }
