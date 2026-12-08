@@ -31,6 +31,13 @@ describe('cleanFilename', () => {
         expect(cleanFilename('a b:c', () => '-')).toBe('a-b-c');
     });
 
+    it('preserves ordinary spaces when requested while replacing other whitespace', () => {
+        expect(cleanFilename('my document', undefined, true)).toBe('my document');
+        expect(cleanFilename('tab\there', undefined, true)).toBe('tab_here');
+        expect(cleanFilename('new\nline', undefined, true)).toBe('new_line');
+        expect(cleanFilename('a/b:c', undefined, true)).toBe('a_b_c');
+    });
+
     it('leaves safe characters unchanged', () => {
         expect(cleanFilename('invoice_2024-01-01')).toBe('invoice_2024-01-01');
         expect(cleanFilename('report.pdf')).toBe('report.pdf');

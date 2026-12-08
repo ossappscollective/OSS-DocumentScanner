@@ -4,7 +4,7 @@
  */
 import { ApplicationSettings } from '@nativescript/core';
 import { FILENAME_USE_DOCUMENT_NAME, SETTINGS_FILE_NAME_USE_DOCUMENT_NAME } from './constants';
-import { cleanFilename, getFormatedDateForFilename } from './utils.common';
+import { cleanExportFilename, getFormatedDateForFilename } from './utils.common';
 
 /**
  * Given an ordered list of filenames that may contain runs of identical
@@ -67,7 +67,7 @@ export function buildExportImageNames(
 ): string[] {
     return deduplicateFilenames(
         pages.map(({ createdDate, documentName, pageIndex = 0 }) =>
-            useDocumentName && documentName ? cleanFilename(documentName) + '_' + (pageIndex + 1) : getFormatedDateForFilename(createdDate, dateFormat)
+            useDocumentName && documentName ? cleanExportFilename(documentName) + '_' + (pageIndex + 1) : getFormatedDateForFilename(createdDate, dateFormat)
         )
     );
 }
