@@ -47,7 +47,7 @@
     },
     "dependencies": {
         "@akylas/kiss-orm": "2.1.14",
-        "@akylas/nativescript": "9.1.4",
+        "@akylas/nativescript": "9.1.6",
         "@akylas/nativescript-app-tools": "file:tools",
         "@akylas/nativescript-app-utils": "2.2.15",
         "@akylas/nativescript-inapp-purchase": "0.0.5",
