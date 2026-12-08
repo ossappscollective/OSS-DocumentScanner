@@ -113,6 +113,7 @@
     } from '~/utils/ui';
     import { sortByKey } from '~/utils/utils.common';
     import { colors, fontScale, fonts, isLandscape, onFolderBackgroundColorChanged, onFontScaleChanged, startOnCam, windowInset } from '~/variables';
+    import { CollectionViewWithSwipeMenu } from '@nativescript-community/ui-collectionview-swipemenu';
 
     type Subscription = [Pick<Observable, 'on' | 'off'>, string, (event: any) => void];
 
@@ -132,7 +133,7 @@
     let showNoDocument = false;
     let mounted = false;
     let page: NativeViewElementNode<Page>;
-    export let collectionView: NativeViewElementNode<CollectionView>;
+    export let collectionView: NativeViewElementNode<CollectionView | CollectionViewWithSwipeMenu>;
     let foldersCollectionView: NativeViewElementNode<CollectionView>;
     // let lottieView: NativeViewElementNode<LottieView>;
     export let fabHolder: NativeViewElementNode<StackLayout> = null;
