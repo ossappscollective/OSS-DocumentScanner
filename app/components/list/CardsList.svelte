@@ -293,7 +293,7 @@
         </CardTile>
     </Template>
     <Template key="list" let:item>
-        <CardRow height={itemRowHeight} {item} {selectionMode} on:tap={() => onItemTap(item)} on:longPress={(e) => onItemLongPress(item, e)}>
+        <CardRow height={itemRowHeight} {item} {selectionMode} syncColors={getSyncColors(item)} {syncEnabled} on:tap={() => onItemTap(item)} on:longPress={(e) => onItemLongPress(item, e)}>
             <CardRowTile {item} />
         </CardRow>
     </Template>
@@ -332,7 +332,7 @@
         </CardTile>
     </Template>
     <Template key="photo_list" let:item>
-        <CardRow height={itemRowHeight} {item} {selectionMode} on:tap={() => onItemTap(item)} on:longPress={(e) => onItemLongPress(item, e)}>
+        <CardRow height={itemRowHeight} {item} {selectionMode} syncColors={getSyncColors(item)} {syncEnabled} on:tap={() => onItemTap(item)} on:longPress={(e) => onItemLongPress(item, e)}>
             <CardRowPhoto {item} />
         </CardRow>
     </Template>
@@ -371,7 +371,7 @@
         </CardTile>
     </Template>
     <Template key="pkpass_list" let:item>
-        <CardRow height={itemRowHeight} {item} pkPassCell={true} {selectionMode} on:tap={() => onItemTap(item)} on:longPress={(e) => onItemLongPress(item, e)}>
+        <CardRow height={itemRowHeight} {item} pkPassCell={true} {selectionMode} syncColors={getSyncColors(item)} {syncEnabled} on:tap={() => onItemTap(item)} on:longPress={(e) => onItemLongPress(item, e)}>
             <CardRowPass {item} />
         </CardRow>
     </Template>
