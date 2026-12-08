@@ -10,6 +10,8 @@ export function prepareRequestOptions(requestOptions: RequestOptions | RequestOp
     const finalOptions = { ...requestOptions, ...(userOptions || {}) } as RequestOptionsWithState;
     finalOptions.headers = mergeHeaders(context.headers, finalOptions.headers || {}, userOptions.headers || {});
     finalOptions.responseOnMainThread = false;
+    // iOS adds If-None-Match from a cached GET to the next request of the same url: wsgidav answers 412 to a PROPFIND
+    finalOptions.cachePolicy = finalOptions.cachePolicy ?? 'ignoreCache';
     finalOptions.timeout = finalOptions.timeout ?? 60;
     finalOptions.retries = finalOptions.retries ?? MAX_WEBDAV_RETRIES;
     finalOptions.retryStatusCodes = finalOptions.retryStatusCodes ?? TRANSIENT_STATUS_CODES;
