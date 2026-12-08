@@ -442,7 +442,10 @@
                     }
                 }
             }
-            refreshFolders();
+            // refreshing the folders rebuilds their rows at the top of the list: the list jumps on each document a sync updates
+            if (event.changedProps.has('folders')) {
+                refreshFolders();
+            }
         }
     }
     function onFolderAdded(event: DocumentFolderAddedEventData) {
@@ -1245,7 +1248,7 @@
     }
     const iosRight = { 'ios.position': 'right' };
     // the items at the right of the bar, in order: `onTap` is the tap listener, `key` is only for the {#each}
-    let appBarItems: { key: string; icon?: string; text?: string; menu?: MenuItem[] | (() => Promise<MenuItem[]>); prominent?: boolean; onTap?: (event) => void; 'ios.position'?: string }[] = [];
+    let appBarItems: { key: string; icon?: string; text?: string; menu?: MenuItem[] | (() => Promise<MenuItem[]>); prominent?: boolean; busy?: boolean; onTap?: (event) => void; 'ios.position'?: string }[] = [];
     $: if (selecting) {
         appBarItems = __IOS__
             ? [{ key: 'cancel', ...iosRight, prominent: true, text: lc('cancel'), onTap: unselectAll }]
@@ -1268,8 +1271,9 @@
             { key: 'color', icon: appIcon('color'), ...iosRight, text: lc('color'), onTap: setFolderColor }
         ];
     } else if (__IOS__) {
+        // a spinner in the bar replaces the sync button while it runs: UIKit has no indeterminate progress bar
         appBarItems = [
-            ...(syncEnabled ? [{ key: 'sync', icon: appIcon('sync'), ...iosRight, text: lc('sync'), onTap: syncDocuments }] : []),
+            ...(syncEnabled ? [{ key: 'sync', icon: appIcon('sync'), ...iosRight, text: lc('sync'), busy: syncRunning, onTap: syncRunning ? undefined : syncDocuments }] : []),
             { key: 'preferences', icon: appIcon('settings'), ...iosRight, text: lc('preferences'), onTap: openPreferences },
             { key: 'more', icon: appIcon('more'), ...iosRight, menu: iosMenu }
         ];
@@ -1328,10 +1332,12 @@
         {#if (__ANDROID__ && selecting) || modal || (__ANDROID__ && canGoBack)}
             <navigationButton {...{ 'android.systemIcon': selecting ? 'ic_menu_close_clear_cancel' : 'ic_menu_back' }} on:tap={selecting ? unselectAll : actionBarOnGoBack} />
         {/if}
-        <!-- the items are added in the order they are made: all of them are made again when the selection starts, or the new ones come in reverse order -->
-        {#key selecting}
-            {#each appBarItems as { key, onTap, ...props } (key)}
-                {#if onTap}
+        <!-- the items are added in the order they are made: all of them are made again when the selection starts or the sync state changes, or the new ones come in reverse order -->
+        {#key `${selecting}${syncRunning}`}
+            {#each appBarItems as { key, onTap, busy, ...props } (key)}
+                {#if busy}
+                    <appBarItem {...props}><activityindicator busy={true} height={24} width={24} /></appBarItem>
+                {:else if onTap}
                     <appBarItem {...props} on:tap={onTap} />
                 {:else}
                     <appBarItem {...props} />
@@ -1392,7 +1398,7 @@
             </Template>
             <slot />
         </collectionView>
-        <progress backgroundColor="transparent" busy={true} indeterminate={true} row={2} verticalAlignment="top" visibility={loading || syncRunning ? 'visible' : 'hidden'} />
+        <progress backgroundColor="transparent" busy={true} indeterminate={true} row={2} verticalAlignment="top" visibility={__ANDROID__ && (loading || syncRunning) ? 'visible' : 'collapse'} />
         {#if showNoDocument && !isTrash && !searching}
             <CardsEmpty
                 actionText={CARD_APP ? lc('scan_card') : lc('scan_document')}
