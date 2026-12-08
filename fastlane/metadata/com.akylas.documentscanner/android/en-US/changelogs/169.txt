@@ -1,0 +1,8 @@
+Features:
+- add option to preserve spaces in filenames
+
+Bug fixes:
+- ignore the native url cache on requests
+- show the sync dots on the card rows
+- show the sync in the app bar and stop the list jumping
+- Translations update
