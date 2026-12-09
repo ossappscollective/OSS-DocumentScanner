@@ -98,10 +98,10 @@ void bitmap_to_mat(JNIEnv *env, jobject &srcBitmap, Mat &srcMat) {
         uint32_t srcWidth = srcBitmapInfo.width;
         srcMat.create(srcHeight, srcWidth, CV_8UC4);
         if (srcBitmapInfo.format == ANDROID_BITMAP_FORMAT_RGBA_8888) {
-            Mat tmp(srcHeight, srcWidth, CV_8UC4, srcPixels);
+            Mat tmp(srcHeight, srcWidth, CV_8UC4, srcPixels, srcBitmapInfo.stride);
             tmp.copyTo(srcMat);
         } else {
-            Mat tmp = Mat(srcHeight, srcWidth, CV_8UC2, srcPixels);
+            Mat tmp = Mat(srcHeight, srcWidth, CV_8UC2, srcPixels, srcBitmapInfo.stride);
             cvtColor(tmp, srcMat, COLOR_BGR5652RGBA);
         }
         AndroidBitmap_unlockPixels(env, srcBitmap);
@@ -133,7 +133,7 @@ void mat_to_bitmap(JNIEnv *env, Mat &srcMat, jobject &dstBitmap) {
         uint32_t dstHeight = dstBitmapInfo.height;
         uint32_t dstWidth = dstBitmapInfo.width;
         if (dstBitmapInfo.format == ANDROID_BITMAP_FORMAT_RGBA_8888) {
-            Mat tmp(dstHeight, dstWidth, CV_8UC4, dstPixels);
+            Mat tmp(dstHeight, dstWidth, CV_8UC4, dstPixels, dstBitmapInfo.stride);
             if (srcMat.type() == CV_8UC1) {
                 cvtColor(srcMat, tmp, COLOR_GRAY2RGBA);
             } else if (srcMat.type() == CV_8UC3) {
@@ -142,7 +142,7 @@ void mat_to_bitmap(JNIEnv *env, Mat &srcMat, jobject &dstBitmap) {
                 srcMat.copyTo(tmp);
             }
         } else {
-            Mat tmp = Mat(dstHeight, dstWidth, CV_8UC2, dstPixels);
+            Mat tmp = Mat(dstHeight, dstWidth, CV_8UC2, dstPixels, dstBitmapInfo.stride);
             if (srcMat.type() == CV_8UC1) {
                 cvtColor(srcMat, tmp, COLOR_GRAY2BGR565);
             } else if (srcMat.type() == CV_8UC3) {

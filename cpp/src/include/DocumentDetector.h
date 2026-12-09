@@ -3,6 +3,7 @@
 
 #include <opencv2/opencv.hpp>
 #include <jsoncons/json.hpp>
+#include "CleanColorTransform.h"
 
 using namespace cv;
 using namespace std;
@@ -37,7 +38,8 @@ namespace detector {
         cv::Mat resizeImageMax();
         cv::Mat resizeImageToSize(int size);
 
-        static void applyTransforms(Mat &srcMat, std::string transforms, bool useRGB = false);
+        static void applyTransforms(Mat &srcMat, std::string transforms, bool useRGB = false,
+                                    CropColorLayout layout = CropColorLayout::Standalone);
         cv::Mat image;
         cv::Mat resizedImage;
 

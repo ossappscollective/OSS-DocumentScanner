@@ -61,6 +61,7 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 add_app(scanner
     scanner.cpp
     src/DocumentDetector.cpp
+    src/CleanColorTransform.cpp
     src/WhitePaperTransform.cpp
     src/WhitePaperTransform2.cpp
     src/Utils.cpp
