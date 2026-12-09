@@ -247,6 +247,8 @@
     "file_naming_settings": "匯出時與影像/PDF 名稱相關的設定",
     "file_naming_template": "檔案命名模板",
     "filename": "檔案名稱",
+    "filename_allow_spaces": "允許匯出檔案名稱使用空格",
+    "filename_allow_spaces_desc": "保留一般空格；禁止使用的字元、定位字元與換行仍會被取代",
     "filename_date_format": "檔案名稱日期格式",
     "filename_date_format_desc": "已匯出的檔案名稱是基於當前時間。 這樣你就可以變更格式",
     "filename_date_format_fulldesc": "定義用於文件命名的日期格式\n* 使用 %1$s 表示 %2$s 格式\n* 使用 %3$s 表示紀元（從1970年算起，精度毫秒）\n* %4$s用作自訂格式. 你可以從這瞭解 %5$s",
