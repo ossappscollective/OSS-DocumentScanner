@@ -249,6 +249,8 @@
     "file_naming_settings": "ustawienia związane z nazwami obrazów/plików PDF podczas eksportowania",
     "file_naming_template": "szablon nazewnictwa plików",
     "filename": "nazwa pliku",
+    "filename_allow_spaces": "zezwalaj na spacje w eksportowanych nazwach plików",
+    "filename_allow_spaces_desc": "zachowuje zwykłe spacje; niedozwolone znaki, tabulatory oraz znaki podziału wiersza są nadal zastępowane",
     "filename_date_format": "format daty nazwy pliku",
     "filename_date_format_desc": "Nazwa eksportowanego pliku jest na podstawie bieżącego czasu. Tutaj możesz zmienić format",
     "filename_date_format_fulldesc": "Zdefiniuj format daty używany w nazwach dokumentów\n* wpisz %1$s aby użyć formatu %2$s\n* wpisz %3$s aby korzystać z czasu unixowego (czas w ms od roku 1970)\n* wpisz własny format przy użyciu: %4$s. Dowiedz się więcej %5$s",

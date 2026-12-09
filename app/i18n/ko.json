@@ -247,6 +247,8 @@
     "file_naming_settings": "내보낼 사진/PDF의 이름 관련 설정",
     "file_naming_template": "파일 이름 템플릿",
     "filename": "파일 이름",
+    "filename_allow_spaces": "내보내는 파일 이름에 공백 허용",
+    "filename_allow_spaces_desc": "일반 공백은 유지합니다. 금지 문자, 탭, 줄바꿈은 여전히 치환됩니다",
     "filename_date_format": "파일 이름 날짜 형식",
     "filename_date_format_desc": "현재 시각을 기반으로 내보낸 파일명을 설정합니다. 형식을 변경할 수 있습니다",
     "filename_date_format_fulldesc": "파일을 내보낼 때 사용할 날짜 형식 지정\n* %2$s 형식에는 %1$s 사용\n* 유닉스 시간(1970년 이후로 경과한 밀리초 단위 시간)에는 %3$s 사용\n* 사용자 지정 형식에는 %4$s 사용. %5$s에서 자세한 내용 확인",
