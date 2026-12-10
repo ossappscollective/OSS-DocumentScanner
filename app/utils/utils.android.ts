@@ -26,11 +26,13 @@ export async function saveImage(
     } else if (exportDirectory.startsWith(ANDROID_CONTENT)) {
         const context = Utils.android.getApplicationContext();
         const outdocument = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, android.net.Uri.parse(exportDirectory));
+        // "image/jpg" is not a known MIME type: the provider would then append " (1)" after the extension
+        const mimeType = imageFormat === 'png' ? 'image/png' : 'image/jpeg';
         let outfile: androidx.documentfile.provider.DocumentFile;
         if (overwrite) {
-            outfile = outdocument.findFile(destinationName) || outdocument.createFile('image/' + imageFormat, destinationName);
+            outfile = outdocument.findFile(destinationName) || outdocument.createFile(mimeType, destinationName);
         } else {
-            outfile = outdocument.createFile('image/' + imageFormat, destinationName) || outdocument.findFile(destinationName);
+            outfile = outdocument.createFile(mimeType, destinationName) || outdocument.findFile(destinationName);
         }
         if (!outfile) {
             throw new Error(`error creating file "${destinationName}" in "${exportDirectory}"`);
