@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { cleanFilename, ellipsize, getFileNameForDocument, getFormatedDateForFilename, omit, pick, sortByKey } from './utils.common';
+import { File } from '@nativescript/core';
+import { cleanFilename, ellipsize, getFileNameForDocument, getFormatedDateForFilename, getUniqueFileName, omit, pick, sortByKey } from './utils.common';
 
 // ─── cleanFilename ────────────────────────────────────────────────────────────
 
@@ -246,5 +247,29 @@ describe('getFileNameForDocument', () => {
         const doc: any = { name: 'report: Q1/2024' };
         const result = getFileNameForDocument(doc, true);
         expect(result).toBe('report__Q1_2024');
+    });
+});
+
+// ─── getUniqueFileName ────────────────────────────────────────────────────────
+
+describe('getUniqueFileName', () => {
+    it('keeps the name when no file uses it', () => {
+        expect(getUniqueFileName('/out', 'scan.jpg')).toBe('scan.jpg');
+    });
+
+    it('adds a counter before the extension when the name is taken', () => {
+        File.fromPath('/out/scan.jpg').writeSync([1]);
+        expect(getUniqueFileName('/out', 'scan.jpg')).toBe('scan (1).jpg');
+    });
+
+    it('skips counters already taken', () => {
+        File.fromPath('/out/scan.jpg').writeSync([1]);
+        File.fromPath('/out/scan (1).jpg').writeSync([1]);
+        expect(getUniqueFileName('/out', 'scan.jpg')).toBe('scan (2).jpg');
+    });
+
+    it('only looks in the given directory', () => {
+        File.fromPath('/other/scan.jpg').writeSync([1]);
+        expect(getUniqueFileName('/out', 'scan.jpg')).toBe('scan.jpg');
     });
 });

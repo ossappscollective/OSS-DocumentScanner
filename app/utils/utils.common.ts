@@ -1,4 +1,4 @@
-import { ApplicationSettings } from '@nativescript/core';
+import { ApplicationSettings, File, path } from '@nativescript/core';
 import dayjs from 'dayjs';
 import type { OCRDocument } from '~/models/OCRDocument';
 import { FILENAME_ALLOW_SPACES, FILENAME_DATE_FORMAT, FILENAME_USE_DOCUMENT_NAME, SETTINGS_FILE_NAME_ALLOW_SPACES, SETTINGS_FILE_NAME_FORMAT, SETTINGS_FILE_NAME_USE_DOCUMENT_NAME } from '~/utils/constants';
@@ -26,6 +26,17 @@ export function cleanFilename(str, wsRep = (w) => '_', allowSpaces = false) {
 
 export function cleanExportFilename(str: string) {
     return cleanFilename(str, undefined, ApplicationSettings.getBoolean(SETTINGS_FILE_NAME_ALLOW_SPACES, FILENAME_ALLOW_SPACES));
+}
+/** `name.ext` already in `directory` gives `name (1).ext`, `name (2).ext`... like the Android storage provider does */
+export function getUniqueFileName(directory: string, fileName: string) {
+    const extensionIndex = fileName.lastIndexOf('.');
+    const baseName = extensionIndex > 0 ? fileName.slice(0, extensionIndex) : fileName;
+    const extension = extensionIndex > 0 ? fileName.slice(extensionIndex) : '';
+    let result = fileName;
+    for (let index = 1; File.exists(path.join(directory, result)); index++) {
+        result = `${baseName} (${index})${extension}`;
+    }
+    return result;
 }
 export function getFormatedDateForFilename(value?: number, dateFormat = ApplicationSettings.getString(SETTINGS_FILE_NAME_FORMAT, FILENAME_DATE_FORMAT), clean = true) {
     const now = dayjs(value);
