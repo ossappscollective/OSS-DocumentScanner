@@ -1,6 +1,7 @@
 import { AndroidActivityResultEventData, Application, ApplicationSettings, File, Folder, ImageSource, Utils, path } from '@nativescript/core';
 import { SDK_VERSION } from '@nativescript/core/utils';
 import { ANDROID_CONTENT, SETTINGS_QUICK_TOGGLE_ENABLED } from './constants';
+import { getUniqueFileName } from './utils.common';
 
 export * from './utils.common';
 
@@ -26,11 +27,13 @@ export async function saveImage(
     } else if (exportDirectory.startsWith(ANDROID_CONTENT)) {
         const context = Utils.android.getApplicationContext();
         const outdocument = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, android.net.Uri.parse(exportDirectory));
+        // "image/jpg" is not a known MIME type: the provider would then append " (1)" after the extension
+        const mimeType = imageFormat === 'png' ? 'image/png' : 'image/jpeg';
         let outfile: androidx.documentfile.provider.DocumentFile;
         if (overwrite) {
-            outfile = outdocument.findFile(destinationName) || outdocument.createFile('image/' + imageFormat, destinationName);
+            outfile = outdocument.findFile(destinationName) || outdocument.createFile(mimeType, destinationName);
         } else {
-            outfile = outdocument.createFile('image/' + imageFormat, destinationName) || outdocument.findFile(destinationName);
+            outfile = outdocument.createFile(mimeType, destinationName) || outdocument.findFile(destinationName);
         }
         if (!outfile) {
             throw new Error(`error creating file "${destinationName}" in "${exportDirectory}"`);
@@ -51,6 +54,9 @@ export async function saveImage(
             }
         }
     } else {
+        if (!overwrite) {
+            destinationName = getUniqueFileName(exportDirectory, destinationName);
+        }
         const destinationPath = path.join(exportDirectory, destinationName);
 
         if (overwrite && File.exists(destinationPath)) {

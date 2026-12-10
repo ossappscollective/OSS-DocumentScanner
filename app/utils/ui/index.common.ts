@@ -924,6 +924,7 @@ async function exportImages(pages: { page: OCRPage; document: OCRDocument }[], e
                             fileName,
                             toGallery,
                             ...imageExportSettings,
+                            overwrite: false,
                             reportName: canSetName
                         });
                     }

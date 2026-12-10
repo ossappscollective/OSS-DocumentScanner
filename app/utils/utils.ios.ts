@@ -2,6 +2,7 @@ import { wrapNativeException } from '@nativescript/core/utils';
 import { File, ImageSource, path } from '@nativescript/core';
 import { lc } from '@nativescript-community/l';
 import { PermissionError } from '@akylas/nativescript-app-utils/error';
+import { getUniqueFileName } from './utils.common';
 
 export * from './utils.common';
 
@@ -62,6 +63,9 @@ export async function saveImage(
         destinationName += '.' + imageFormat;
     }
 
+    if (!overwrite && !toGallery) {
+        destinationName = getUniqueFileName(exportDirectory, destinationName);
+    }
     const destinationPath = path.join(exportDirectory, destinationName);
     if (overwrite && File.exists(destinationPath)) {
         await File.fromPath(destinationPath).remove();
