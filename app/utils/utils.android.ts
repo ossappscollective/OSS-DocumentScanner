@@ -1,6 +1,7 @@
 import { AndroidActivityResultEventData, Application, ApplicationSettings, File, Folder, ImageSource, Utils, path } from '@nativescript/core';
 import { SDK_VERSION } from '@nativescript/core/utils';
 import { ANDROID_CONTENT, SETTINGS_QUICK_TOGGLE_ENABLED } from './constants';
+import { getUniqueFileName } from './utils.common';
 
 export * from './utils.common';
 
@@ -53,6 +54,9 @@ export async function saveImage(
             }
         }
     } else {
+        if (!overwrite) {
+            destinationName = getUniqueFileName(exportDirectory, destinationName);
+        }
         const destinationPath = path.join(exportDirectory, destinationName);
 
         if (overwrite && File.exists(destinationPath)) {
