@@ -1,21 +1,33 @@
 import { HTTPError } from '@akylas/nativescript-app-utils/error';
 import { parseRawXML } from './tools/dav';
 import { Response, ResponseDataDetailed, WebDAVClientContext } from './types';
-import { lc } from '@nativescript-community/l';
 import { RequestResponse } from '~/services/api';
+import { toWebdavError } from './errorMessages';
 
 export async function createErrorFromResponse(response: RequestResponse, requestParams, prefix: string = '') {
-    const serverResponse = await response.text();
-    const result = await parseRawXML(serverResponse);
-
-    let error = result.error?.message;
-    if (!error && result.html) {
-        error = result.html?.head?.title + (result.html?.body?.p ? ': ' + result.html?.body?.p : '');
+    let rawErrorText = '';
+    try {
+        const serverResponse = await response.text();
+        const result = await parseRawXML(serverResponse);
+        rawErrorText = result?.error?.message || '';
+        if (!rawErrorText && result?.html) {
+            rawErrorText = (result.html?.head?.title || '') + (result.html?.body?.p ? ': ' + result.html?.body?.p : '');
+        }
+        if (!rawErrorText) {
+            rawErrorText = serverResponse || '';
+        }
+    } catch {
+        // ignore XML parse errors on empty or non-XML responses
     }
+    const webdavError = toWebdavError(
+        { statusCode: response.statusCode, message: rawErrorText, requestParams },
+        response.statusCode,
+        { url: requestParams?.url, method: requestParams?.method }
+    );
     return new HTTPError({
         statusCode: response.statusCode,
-        title: lc('webdav_error'),
-        message: prefix + (error || serverResponse),
+        title: webdavError.title,
+        message: prefix ? `${prefix}: ${webdavError.message}` : webdavError.message,
         requestParams
     });
 }
