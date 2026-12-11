@@ -249,6 +249,8 @@
     "file_naming_settings": "ajustes relacionados con el nombre de las imágenes/PDF durante la exportación",
     "file_naming_template": "plantilla para nombrar archivos",
     "filename": "nombre del archivo",
+    "filename_allow_spaces": "permitir espacios en los nombres de archivo exportados",
+    "filename_allow_spaces_desc": "mantener los espacios normales; los caracteres no permitidos, tabulaciones y saltos de línea se siguen reemplazando",
     "filename_date_format": "formato de la fecha del nombre del archivo",
     "filename_date_format_desc": "El nombre del archivo exportado se basa en la hora actual. Esto te permite cambiar el formato",
     "filename_date_format_fulldesc": "Define el formato de fecha utilizado al exportar archivos\n* usa %1$s para el formato %2$s\n* usa %3$s para la marca temporal epoch (duración en ms desde 1970)\n* usa un formato personalizado con %4$s. Puedes encontrar más información en %5$s",
