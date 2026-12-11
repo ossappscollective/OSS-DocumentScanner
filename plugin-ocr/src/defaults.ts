@@ -3,9 +3,10 @@ import { MnnEngine } from './engines/mnn/engine';
 import type { MnnCreateOptions } from './engines/mnn/create';
 import type { TesseractCreateOptions } from './engines/tesseract/create';
 import { Ocr } from './recognize';
+import type { OcrOptions } from './recognize';
 import type { OcrEngine } from './types';
 
-export type DefaultOcrOptions = MnnCreateOptions & TesseractCreateOptions;
+export type DefaultOcrOptions = MnnCreateOptions & TesseractCreateOptions & OcrOptions;
 
 /** creates an engine of the platform, see src/engines/index.<platform>.ts */
 export type EngineFactory = (options: DefaultOcrOptions) => OcrEngine;
@@ -17,5 +18,5 @@ export function createDefaultOcr(options: DefaultOcrOptions) {
     if (!mnn) {
         throw new Error('the platform has no MNN engine');
     }
-    return { ocr: new Ocr(engines), store: mnn.store };
+    return { ocr: new Ocr(engines, options), store: mnn.store };
 }

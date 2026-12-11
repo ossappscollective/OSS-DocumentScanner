@@ -31,6 +31,7 @@
     const languagesDescription = __IOS__ ? lc('ocr_languages_desc_ios') : lc('ocr_languages_desc_android');
 
     // the languages which can be read with what is downloaded
+    let tesseractOnly = ocrService.tesseractOnly;
     let ready: string[] = [];
     let readByVision = false;
     let toDownload: { id: string; name: string; size: string }[] = [];
@@ -93,6 +94,12 @@
             ocrService.quality = qualities[event.object.selectedIndex];
             refresh(languages);
         }
+    }
+
+    function onTesseractOnlyChanged(event: { value: boolean }) {
+        tesseractOnly = event.value;
+        ocrService.tesseractOnly = tesseractOnly;
+        refresh(languages);
     }
 
     async function addLanguages(event) {
@@ -190,6 +197,15 @@
                 onDone={() => closeBottomSheet(true)}
                 title={lc('ocr')} />
         {/if}
+        <label class="settingsSectionHeader" text={lc('ocr_engine')} />
+        <stacklayout backgroundColor={colorSurfaceContainerLow} margin="0 16 0 16" padding="14 16 14 16" {...getRowCorners('only', __IOS__)}>
+            <gridlayout columns="*,auto">
+                <label color={colorOnSurface} fontSize={16} text={lc('ocr_tesseract_only')} textWrap={true} verticalAlignment="center" />
+                <switch checked={tesseractOnly} col={1} verticalAlignment="center" on:checkedChange={onTesseractOnlyChanged} />
+            </gridlayout>
+            <label color={colorOnSurfaceVariant} fontSize={14} marginTop={8} text={lc('ocr_tesseract_only_desc')} textWrap={true} />
+        </stacklayout>
+
         <label class="settingsSectionHeader" text={lc('quality')} />
         <stacklayout backgroundColor={colorSurfaceContainerLow} margin="0 16 0 16" padding="14 16 14 16" {...getRowCorners('only', __IOS__)}>
             {#if readByVision}

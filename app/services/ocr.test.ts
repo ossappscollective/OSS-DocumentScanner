@@ -383,6 +383,17 @@ describe('OCRService quality', () => {
         service.quality = 'accurate';
         expect(quality()).toBe('accurate');
     });
+
+    it('asks for Tesseract alone each time they plan, and saves the choice', () => {
+        fakeEngine();
+        const service = new OCRService();
+        service.engine;
+        const { tesseractOnly } = vi.mocked(createDefaultOcr).mock.calls.at(-1)[0];
+        expect(tesseractOnly()).toBe(false);
+        service.tesseractOnly = true;
+        expect(tesseractOnly()).toBe(true);
+        expect(ApplicationSettings.getBoolean('ocr_tesseract_only', false)).toBe(true);
+    });
 });
 
 describe('OCRService.cancelDownload', () => {

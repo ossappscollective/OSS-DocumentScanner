@@ -92,23 +92,36 @@ function mergeResults(attempts: { result: OcrResult; preferred: boolean }[]): Oc
     };
 }
 
+export interface OcrOptions {
+    /** asked at each use: the user wants Tesseract alone, whatever the other engines read better */
+    tesseractOnly?(): boolean;
+}
+
 export class Ocr {
     /** the engines of the platform, in the order of their attempts in a round */
-    constructor(readonly engines: readonly OcrEngine[]) {}
+    constructor(
+        readonly engines: readonly OcrEngine[],
+        private readonly options: OcrOptions = {}
+    ) {}
+
+    /** the engines which plan and run now */
+    private get active() {
+        return this.options.tesseractOnly?.() ? this.engines.filter((engine) => engine.name === 'tesseract') : this.engines;
+    }
 
     plan(languages: string[] = []): OcrPlan {
-        return planOcr(this.engines, languages);
+        return planOcr(this.active, languages);
     }
 
     /** the languages the user has to choose to get them read, see languagesToSelect */
     languagesToSelect(): string[] {
-        return languagesToSelect(this.engines);
+        return languagesToSelect(this.active);
     }
 
     /** whether a traineddata of the app is still read by something, see TesseractEngine.isDataUseful */
     isTesseractDataUseful(name: string): boolean {
         const tesseract = this.engines.find((engine) => engine instanceof TesseractEngine);
-        return !!tesseract && tesseract.isDataUseful(name, this.engines);
+        return !!tesseract && tesseract.isDataUseful(name, this.active);
     }
 
     private async runAttempt(image: OcrImage, attempt: OcrAttempt, reports: AttemptReport[], onProgress?: (progress: number) => void) {
@@ -152,7 +165,7 @@ export class Ocr {
             }
         }
         if (empty) {
-            const suggestion = suggestAfterEmptyResult(this.engines, languages, empty.imageWidth, empty.imageHeight);
+            const suggestion = suggestAfterEmptyResult(this.active, languages, empty.imageWidth, empty.imageHeight);
             return { ...empty, reports, suggestion };
         }
         if (reports.length) {

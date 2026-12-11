@@ -33,7 +33,7 @@ export class OCRService extends Observable {
     private mEngine: ReturnType<typeof createDefaultOcr>;
     /** the models of the engines are not loaded before they are needed */
     get engine() {
-        return (this.mEngine ??= createDefaultOcr({ tesseractDataPath: () => this.currentDataPath, quality: () => this.quality }));
+        return (this.mEngine ??= createDefaultOcr({ tesseractDataPath: () => this.currentDataPath, quality: () => this.quality, tesseractOnly: () => this.tesseractOnly }));
     }
     /** accurate: the biggest model that reads a language is used, even for Latin (31 MB instead of 6 MB) */
     get quality() {
@@ -41,6 +41,13 @@ export class OCRService extends Observable {
     }
     set quality(value: Quality) {
         ApplicationSettings.setString('ocr_quality', value);
+    }
+    /** the user wants Tesseract alone, whatever the other engines read better */
+    get tesseractOnly() {
+        return ApplicationSettings.getBoolean('ocr_tesseract_only', false);
+    }
+    set tesseractOnly(value: boolean) {
+        ApplicationSettings.setBoolean('ocr_tesseract_only', value);
     }
     /** the Tesseract traineddata, the fallback for the languages no other engine reads */
     get currentDataPath() {

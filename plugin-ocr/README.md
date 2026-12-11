@@ -63,6 +63,8 @@ Languages read by one model are one attempt (`['en', 'vi']` with only the tiny m
 
 `quality: 'fast' | 'accurate'` (`createDefaultOcr({ quality: () => ... })`, an option of the MNN engine). Fast (default) reads a language with the smallest model that reads it well. Accurate reads it with the biggest one: Latin and Chinese go to v6 small instead of v6 tiny (31 MB instead of 6 MB, slower), and it is proposed (reason `accuracy`) even when tiny is installed. Until the small model is downloaded the installed one is used. Scripts that have a single model (Korean, Cyrillic...) are not affected, nor is Vision.
 
+`tesseractOnly: () => boolean` (`createDefaultOcr({ tesseractOnly: () => ... })`, an option of `Ocr`, asked at each use): the user wants Tesseract alone. Only the Tesseract engine plans and runs, so the languages are read from their traineddata, which is what `proposals` asks to download, and a language without traineddata is `unsupported`. The traineddata of a language is then never obsolete.
+
 ### Plan: rounds
 
 `planOcr` returns `rounds: OcrAttempt[][]`.

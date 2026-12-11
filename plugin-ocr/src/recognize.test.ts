@@ -164,3 +164,47 @@ describe('Ocr.recognize', () => {
         expect(plan.proposals.models.map((model) => model.id)).toEqual(['korean_PP-OCRv5_rec_mobile']);
     });
 });
+
+describe('Ocr with Tesseract only', () => {
+    function createForcedOcr(environment: TestEnvironment = {}) {
+        const engines = createTestEngines({ installedModels: [TINY], visionLanguages: ['fr-FR'], ...environment });
+        const forced = { value: true };
+        return { engines, forced, ocr: new Ocr(engines, { tesseractOnly: () => forced.value }) };
+    }
+
+    it('runs Tesseract alone, even when another engine reads the language', async () => {
+        const { engines, ocr } = createForcedOcr({ tesseractData: ['fra'] });
+        const vision = stub(engines, 'vision', [line('vision', 10)]);
+        const mnn = stub(engines, 'mnn', [line('model', 10)]);
+        stub(engines, 'tesseract', [line('tesseract', 10)]);
+        const recognition = await ocr.recognize('/page.jpg', { languages: ['fr'] });
+        expect(recognition.engine).toBe('tesseract');
+        expect(vision).toEqual([]);
+        expect(mnn).toEqual([]);
+    });
+
+    it('proposes the traineddata, not the models, when it is missing', () => {
+        const { ocr } = createForcedOcr();
+        const { proposals } = ocr.plan(['fr', 'ja']);
+        expect(proposals.models).toEqual([]);
+        expect(proposals.tessdata.map((proposal) => proposal.name)).toEqual(['fra', 'jpn']);
+    });
+
+    it('has no round without the traineddata', async () => {
+        const { ocr } = createForcedOcr();
+        await expect(ocr.recognize('/page.jpg', { languages: ['fr'] })).rejects.toBeInstanceOf(OcrUnavailableError);
+    });
+
+    it('goes back to the engines of the platform when it is switched off', () => {
+        const { forced, ocr } = createForcedOcr({ tesseractData: ['fra'] });
+        forced.value = false;
+        expect(ocr.plan(['fr']).rounds[0][0].engine).toBe('vision');
+    });
+
+    it('keeps the traineddata of the languages the other engines read', () => {
+        const { forced, ocr } = createForcedOcr();
+        expect(ocr.isTesseractDataUseful('fra')).toBe(true);
+        forced.value = false;
+        expect(ocr.isTesseractDataUseful('fra')).toBe(false);
+    });
+});
