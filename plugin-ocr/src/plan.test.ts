@@ -98,6 +98,13 @@ describe('planOcr on Android', () => {
         ]);
     });
 
+    it('reads Arabic with Tesseract first, with the model as a loss only when the data is not there', () => {
+        const withData = plan({ languages: ['ar'], installedModels: [ARABIC], tesseractData: ['ara'] });
+        expect(withData.rounds).toEqual([[{ engine: 'tesseract', languages: ['ar'], codes: ['ara'] }]]);
+        const withoutData = plan({ languages: ['ar'], installedModels: [ARABIC] });
+        expect(withoutData.rounds).toEqual([[{ engine: 'mnn', languages: ['ar'], codes: [], model: ARABIC }]]);
+    });
+
     it('reads Vietnamese with Tesseract first, with the model as a loss only when the data is not there', () => {
         const withData = plan({ languages: ['vi'], installedModels: [TINY], tesseractData: ['vie'] });
         expect(withData.rounds).toEqual([[{ engine: 'tesseract', languages: ['vi'], codes: ['vie'] }]]);
@@ -180,6 +187,11 @@ describe('planOcr on iOS', () => {
     it('skips Vision when it supports none of the languages', () => {
         const result = ios({ languages: ['he'], tesseractData: ['heb'] });
         expect(result.rounds).toEqual([[{ engine: 'tesseract', languages: ['he'], codes: ['heb'] }]]);
+    });
+
+    it('falls back on the Arabic traineddata when Vision finds nothing', () => {
+        const result = ios({ languages: ['ar'], tesseractData: ['ara'] });
+        expect(result.rounds).toEqual([[{ engine: 'vision', languages: ['ar'], codes: ['ar-SA'] }], DETECT, [{ engine: 'tesseract', languages: ['ar'], codes: ['ara'] }]]);
     });
 
     it('falls back on the Vietnamese traineddata when Vision finds nothing', () => {
@@ -266,8 +278,8 @@ describe('proposeModels', () => {
     });
 
     it('does not count the detector of an installed model', () => {
-        const proposals = proposeModels({ languages: ['ar'], installedModels: [CYRILLIC] });
-        expect(proposals.models).toEqual([{ id: ARABIC, bytes: 7975344 + 2369, languages: ['ar'], reason: 'script' }]);
+        const proposals = proposeModels({ languages: ['fa'], installedModels: [CYRILLIC] });
+        expect(proposals.models).toEqual([{ id: ARABIC, bytes: 7975344 + 2369, languages: ['fa'], reason: 'script' }]);
     });
 
     it('never proposes what Vision reads', () => {
@@ -282,6 +294,13 @@ describe('proposeModels', () => {
         expect(proposals.models).toEqual([]);
         expect(proposals.tessdata).toEqual([{ name: 'vie', languages: ['vi'], reason: 'better' }]);
         expect(proposeModels({ languages: ['vi'], installedModels: [], tesseractData: ['vie'] }).tessdata).toEqual([]);
+    });
+
+    it('proposes Tesseract for Arabic, unless its data is there', () => {
+        const proposals = proposeModels({ languages: ['ar-IQ'], installedModels: [ARABIC] });
+        expect(proposals.models).toEqual([]);
+        expect(proposals.tessdata).toEqual([{ name: 'ara', languages: ['ar'], reason: 'better' }]);
+        expect(proposeModels({ languages: ['ar'], installedModels: [], tesseractData: ['ara'] }).tessdata).toEqual([]);
     });
 
     it('proposes Tesseract for the languages without a model, and reports the ones nothing reads', () => {

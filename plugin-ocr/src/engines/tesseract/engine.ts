@@ -39,7 +39,7 @@ export interface TesseractEngineOptions {
 const TEXT_LINE_LEVEL = 2;
 
 /** the languages whose text Tesseract reads better than the MNN models: tried first when its traineddata is there */
-export const PREFER_TESSERACT = new Set(['vi']);
+export const PREFER_TESSERACT = new Set(['vi', 'ar']);
 
 /**
  * Tesseract through plugin-tesseract, with the options of OCRService: a small fallback for the languages that have no MNN model (Hebrew...)

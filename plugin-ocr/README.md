@@ -4,7 +4,7 @@ One OCR API for the app, over three engines, with the download of the models:
 
 - **Apple Vision** (`VNRecognizeTextRequest`, accurate) on iOS: the fastest, as good or better than the others for the languages it supports.
 - **MNN PP-OCR** (`plugin-mnn`) for what Vision does not read, and on Android. The recognizers are downloaded on demand.
-- **Tesseract** (`plugin-tesseract`) as a small fallback, for the languages that have no MNN model (Hebrew, Punjabi...) and for Vietnamese on Android.
+- **Tesseract** (`plugin-tesseract`) as a small fallback, for the languages that have no MNN model (Hebrew, Punjabi...) and for Vietnamese and Arabic on Android.
 
 `app/services/ocr.ts` is the app side: it builds the engines of the platform with `createDefaultOcr`, turns a `Recognition` into `OCRData` (with the `quad` of each line) and downloads the proposed models.
 
@@ -90,7 +90,7 @@ Numbers come from the benchmark on real phones (plugin-mnn). "tiny" is v6 tiny (
 | ko | Vision | v5 korean | |
 | ru uk | Vision | v5 cyrillic | v5 eslav also reads ru/uk/be, cyrillic was the one benchmarked |
 | bg be sr mk | v5 cyrillic | v5 cyrillic | kk ky mn tg tt use it too: dictionary has the letters, not benchmarked |
-| ar | Vision | v5 arabic | right-to-left is handled in the core |
+| ar | Vision | Tesseract `ara` when its data is installed, else v5 arabic | v5 arabic finds about a third of the characters of dense book scans (page CER 70%) and Tesseract is as good on photos (60% against 62%): the model stays as the loss when `ara` is not installed. Right-to-left is handled in the core |
 | fa ur | v5 arabic | v5 arabic | ur: the dictionary has the Urdu letters, **not benchmarked** |
 | hi mr | Vision | v5 devanagari | ne, sa use it too |
 | th | Vision | v5 th | |
