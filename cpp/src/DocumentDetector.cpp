@@ -659,7 +659,7 @@ std::vector<std::string> split(const std::string& str, const std::string& token)
     return result;
 }
 
-void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool useRGB)
+void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool useRGB, CropColorLayout layout)
 {
     if (srcMat.empty() || transforms.empty()) {
         return;
@@ -671,6 +671,18 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
         {
             std::string transform = transformArray[i];
             std::vector<std::string> options = split(transform, "_");
+
+            if (!options.empty() && options[0] == "cleancolor")
+            {
+                if (options.size() <= 2) {
+                    try {
+                        cleanColorTransform(srcMat, options.size() == 2 ? options[1] : std::string(), useRGB, layout);
+                    } catch (const std::exception &) {
+                        // Ignore a malformed transform, as with the legacy filters.
+                    }
+                }
+                continue;
+            }
 
             // use rfind(,0) instead of starts_with for wider compiler compatibility
             if (transform.rfind("whitepaper2", 0) == 0)

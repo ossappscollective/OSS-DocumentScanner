@@ -318,7 +318,7 @@ static void native_crop(JNIEnv *env, jobject type, jobject srcBitmap, jstring po
     std::string transformsStd{jstringToString(env, transforms)};
     if (!transformsStd.empty())
     {
-        detector::DocumentDetector::applyTransforms(dstBitmapMat, transformsStd, false);
+        detector::DocumentDetector::applyTransforms(dstBitmapMat, transformsStd, false, detector::CropColorLayout::RGBA);
     }
 //    __android_log_print(ANDROID_LOG_INFO,     TAG, "native_crop transform %d ms\n", duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - t_start).count());
     mat_to_bitmap(env, dstBitmapMat, outBitmap);

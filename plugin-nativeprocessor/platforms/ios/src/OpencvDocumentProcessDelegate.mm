@@ -394,7 +394,10 @@ uint32_t bitmapInfo = kCGImageAlphaPremultipliedLast;
         std::string transformsStd = std::string([transforms UTF8String]);
         if (transformsStd.length() > 0)
         {
-          detector::DocumentDetector::applyTransforms(dstBitmapMat, transformsStd);
+          // CGImageToMat supplies RGBA for alpha images and RGBX for opaque color images.
+          const bool hasAlpha = CGImageGetAlphaInfo(image.CGImage) != kCGImageAlphaNone;
+          const auto layout = hasAlpha ? detector::CropColorLayout::RGBA : detector::CropColorLayout::RGBX;
+          detector::DocumentDetector::applyTransforms(dstBitmapMat, transformsStd, false, layout);
         }
       }
       if (saveInFolder != nil && ![saveInFolder isEqual:[NSNull null]]) {

@@ -105,6 +105,8 @@
     "cards_count_one": "%1$s card",
     "cards_count_other": "%1$s cards",
     "choose": "choose",
+    "cleancolor": "Clean Color",
+    "cleancolor_desc": "Whiten paper while preserving ink and photo colors.",
     "close": "close",
     "code": "code",
     "color": "color",
