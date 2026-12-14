@@ -38,10 +38,8 @@ Things the shared skills cannot derive; they point here.
 
 ## Code style (this repo)
 
-On top of the shared rules:
+On top of the shared rules (the layout rules are in the shared svelte rule):
 
-- Layouts are declarative: sizes are constants, `%`, `auto` or star rows/columns. Never compute a size in JS from a measured view (e.g. the height of another block), from image dimensions or ratios — that needs a second render pass and makes the screen jump. One layout per case (with/without code, with/without photos...), the content fits its slot: an image sizes itself (`aspectFit`, centered, `aspectRatio` from the data) and keeps its own rounded corners. The only measure allowed is the height of the page itself.
-- Simplify layouts: one `label` with `span`s (and a `\n`) instead of a stack of labels; no `{#if __IOS__}` / `{#if __ANDROID__}` around markup in templates. Share the markup and style the platform difference with CSS (`app.ios.scss` / `app.android.scss`), `ios:` / `android:` prefixed attributes, or a variant name both platforms map (`ui-button`: `contained`, `flat`, `text`, `outline`). A platform ternary is fine in a script.
 - Icons: `sys://` symbols on iOS and `res://` vector drawables on Android, so that no bitmap is created per icon. Without a native one, use an icon font glyph. Avoid `ImageSource` icons.
 
 ## Repo layout
