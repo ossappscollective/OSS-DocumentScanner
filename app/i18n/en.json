@@ -79,6 +79,7 @@
     "balance": "balance",
     "barcode": "barcode",
     "barcode_width_mm": "width (mm), optional",
+    "barcode_encoding": "encoding",
     "barcode_type": "barcode type",
     "barcore_qrcode": "barcode / QRCode",
     "batch_mode": "batch mode",

@@ -141,6 +141,19 @@ std::string readQRCode(cv::Mat &srcMat, int jRotation, string options, double sc
   return s;
 }
 
+// CreatorOptions takes one string: every call to options() replaces the previous one
+static std::string creatorOptions(const jsoncons::json& j)
+{
+  std::string result;
+  if (j.contains("ecclevel")) {
+    result = "ecLevel=" + j["ecclevel"].as<string>();
+  }
+  if (j.contains("eci")) {
+    result += (result.empty() ? "" : ",") + std::string("eci=") + j["eci"].as<string>();
+  }
+  return result;
+}
+
 cv::Mat generateQRCode(std::string text, std::string format, int width, int height, std::string options)
 {
   //    auto writer = ZXing::MultiFormatWriter(ZXing::BarcodeFormatFromString(format));
@@ -154,9 +167,7 @@ cv::Mat generateQRCode(std::string text, std::string format, int width, int heig
     //        if (j.contains("encoding")) {
     //            wOpts = wOpts.setEncoding(ZXing::CharacterSetFromString(j["encoding"].as<string>()));
     //        }
-    if (j.contains("ecclevel")) {
-      cOpts.options("ecLevel=" + j["ecclevel"].as<string>());
-    }
+    cOpts.options(creatorOptions(j));
     //        if (j.contains("margin")) {
     //            wOpts = wOpts.setMargin(j["margin"].as<int>());
     //        }
@@ -233,9 +244,7 @@ std::string generateQRCodeSVG(std::string text, std::string format, int size_hin
       //        if (j.contains("encoding")) {
       //            wOpts = wOpts.setEncoding(ZXing::CharacterSetFromString(j["encoding"].as<string>()));
       //        }
-      if (j.contains("ecclevel")) {
-        cOpts.options("ecLevel=" + j["ecclevel"].as<string>());
-      }
+      cOpts.options(creatorOptions(j));
       //        if (j.contains("margin")) {
       //            wOpts = wOpts.setMargin(j["margin"].as<int>());
       //        }
@@ -249,10 +258,7 @@ std::string generateQRCodeSVG(std::string text, std::string format, int size_hin
     if (j != nullptr && j.contains("fallbackText")) {
       try {
         // the options own a zint symbol which keeps the content of the failed creation: reusing it aborts
-        auto fallbackOpts = ZXing::CreatorOptions(parseBarcodeFormat(format));
-        if (j.contains("ecclevel")) {
-          fallbackOpts.options("ecLevel=" + j["ecclevel"].as<string>());
-        }
+        auto fallbackOpts = ZXing::CreatorOptions(parseBarcodeFormat(format), creatorOptions(j));
         std::string result = WriteBarcodeToSVG(CreateBarcodeFromText(j["fallbackText"].as<string>(), fallbackOpts), wOpts);
         return prepareSVGCode(result, j, true);
       } catch(const std::exception&) {

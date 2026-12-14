@@ -10,6 +10,7 @@
     import { OCRDocument } from '~/models/OCRDocument';
     import { shortcutService } from '~/services/shortcuts';
     import { appIcon } from '~/utils/appIcons';
+    import type { BarcodeEncoding } from '~/utils/barcodeInput';
     import { formatExtraValue, getExtraFields } from '~/utils/extraFields';
     import { pickColor } from '~/utils/ui';
     import { colors, isLandscape } from '~/variables';
@@ -25,6 +26,7 @@
         text: string;
         format: string;
         widthMm?: number;
+        encoding?: BarcodeEncoding;
         removed: boolean;
     }
     interface FieldRow {
@@ -51,7 +53,7 @@
     const codes: CodeRow[] = [];
     document.pages.forEach((page, pageIndex) => {
         (page.qrcode || []).forEach((qrcode) => {
-            codes.push({ pageIndex, original: qrcode, text: qrcode.text, format: qrcode.format, widthMm: qrcode.widthMm, removed: false });
+            codes.push({ pageIndex, original: qrcode, text: qrcode.text, format: qrcode.format, widthMm: qrcode.widthMm, encoding: qrcode.encoding, removed: false });
         });
     });
     const fields: FieldRow[] = getExtraFields(document.extra).map(({ extra, name: key, label }) => ({ key, name: label, extra: { ...extra }, removed: false }));
@@ -140,7 +142,7 @@
         fieldForm = null;
         return formOpen;
     };
-    function onBarcodeFormClose(result?: { format: string; text: string; widthMm?: number }) {
+    function onBarcodeFormClose(result?: { format: string; text: string; widthMm?: number; encoding?: BarcodeEncoding }) {
         const code = barcodeForm?.code;
         barcodeForm = null;
         if (code && result) {
@@ -157,12 +159,12 @@
         try {
             const pagesChanged = new Set<number>();
             codes.forEach((code) => {
-                if (code.removed || code.text !== code.original.text || code.format !== code.original.format || code.widthMm !== code.original.widthMm) {
+                if (code.removed || code.text !== code.original.text || code.format !== code.original.format || code.widthMm !== code.original.widthMm || code.encoding !== code.original.encoding) {
                     pagesChanged.add(code.pageIndex);
                 }
             });
             for (const pageIndex of pagesChanged) {
-                const qrcode = codes.filter((code) => code.pageIndex === pageIndex && !code.removed).map((code) => ({ ...code.original, text: code.text, format: code.format, widthMm: code.widthMm }));
+                const qrcode = codes.filter((code) => code.pageIndex === pageIndex && !code.removed).map((code) => ({ ...code.original, text: code.text, format: code.format, widthMm: code.widthMm, encoding: code.encoding }));
                 await document.updatePage(pageIndex, { qrcode }, false, false);
             }
             const extra = { ...(document.extra || {}) };
@@ -188,7 +190,7 @@
 
 <gesturerootview bind:this={rootView} horizontalAlignment={$isLandscape ? 'center' : 'stretch'} rows="auto,*" width={$isLandscape ? EDIT_SHEET_LANDSCAPE_WIDTH : undefined}>
     {#if barcodeForm}
-        <svelte:component this={barcodeForm.BarcodeEditor} format={barcodeForm.code.format} onClose={onBarcodeFormClose} rowSpan={2} text={barcodeForm.code.text} widthMm={barcodeForm.code.widthMm} />
+        <svelte:component this={barcodeForm.BarcodeEditor} format={barcodeForm.code.format} onClose={onBarcodeFormClose} rowSpan={2} text={barcodeForm.code.text} widthMm={barcodeForm.code.widthMm} encoding={barcodeForm.code.encoding} />
     {/if}
     {#if fieldForm}
         <svelte:component this={fieldForm.ExtraFieldPicker} name={fieldForm.field?.name} editing={!!fieldForm.field} onClose={onFieldFormClose} rowSpan={2} {...fieldForm.field?.extra || {}} />

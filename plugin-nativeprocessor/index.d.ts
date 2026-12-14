@@ -38,6 +38,8 @@ export interface QRCodeSingleData {
     scale?: number;
     /** the width the code is shown with, in mm: automatic when undefined */
     widthMm?: number;
+    /** the encoding of the text in the code: automatic when undefined */
+    encoding?: 'ISO-8859-1' | 'UTF-8';
 }
 export type QRCodeData = QRCodeSingleData[];
 export type ColorPaletteData = string[];
@@ -103,6 +105,8 @@ export interface GenerateQRCodeOptions {
     margin?: number;
     color?: string | Color;
     fallbackColor?: string | Color;
+    /** forces the encoding of the text: the drawing is empty when the text does not fit it */
+    eci?: 'ISO-8859-1' | 'UTF-8';
 }
 export interface PDFImportOptions extends LoadImageOptions {
     importPDFImages?: boolean;

@@ -929,7 +929,8 @@
                     text: q.text,
                     format: q.format,
                     position: q.position,
-                    widthMm: q.widthMm
+                    widthMm: q.widthMm,
+                    encoding: q.encoding
                 }))
             )
         });
