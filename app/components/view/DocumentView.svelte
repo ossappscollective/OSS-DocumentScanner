@@ -58,6 +58,7 @@
         tryCatchFunction
     } from '~/utils/ui';
     import { getHorizontalInsets } from '~/utils/safeArea';
+    import { getSelectionBarStyle } from '~/utils/selectionBar';
     import { colors, hasCamera, isLandscape, screenHeightDips, screenWidthDips, windowInset } from '~/variables';
 
     // 16 from the screen edge to a tile, 12 between two tiles
@@ -73,7 +74,8 @@
 <script lang="ts">
     /* eslint-disable svelte/infinite-reactive-loop -- reactive statements only build menus whose closures update nbSelected, never run in them */
     // technique for only specific properties to get updated on store change
-    $: ({ colorBackground, colorError, colorOnBackground, colorOnPrimaryContainer, colorPrimary, colorPrimaryContainer } = $colors);
+    $: ({ colorBackground, colorError, colorOnPrimaryContainer, colorPrimary, colorPrimaryContainer } = $colors);
+    $: selectionBar = getSelectionBarStyle(__ANDROID__ && nbSelected > 0, $colors);
 
     export let document: OCRDocument;
     export let transitionOnBack = true;
@@ -596,11 +598,11 @@
     );
 </script>
 
-<appPage bind:this={page} id="documentView">
+<appPage bind:this={page} id="documentView" android:statusBarStyle={selectionBar.statusBarStyle}>
     <appBar
         {bottomItems}
-        android:backgroundColor={nbSelected > 0 ? colorPrimaryContainer : colorBackground}
-        color={colorOnBackground}
+        android:backgroundColor={selectionBar.backgroundColor ?? colorBackground}
+        color={selectionBar.color}
         iosIconRenderingMode="alwaysTemplate"
         scrollBehavior="lift"
         scrollTargetId="documentPages"

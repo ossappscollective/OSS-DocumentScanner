@@ -18,6 +18,7 @@
     import { getCardVariant } from '~/utils/cardCell';
     import { updateRowPositions } from '~/utils/groupedRows';
     import { StorageSizes, computeStorageSizes } from '~/utils/originals';
+    import { getSelectionBarStyle } from '~/utils/selectionBar';
     import { deleteDocumentsWithConfirm, deleteOriginalImages, goToDocumentView, recompressImages } from '~/utils/ui';
     import { colors, isLandscape, windowInset } from '~/variables';
 
@@ -31,8 +32,9 @@
 
 <script lang="ts">
     /* eslint-disable svelte/infinite-reactive-loop -- reactive statements only build menus whose closures update nbSelected, never run in them */
-    let { colorError, colorOnBackground, colorPrimaryContainer } = $colors;
-    $: ({ colorError, colorOnBackground, colorPrimaryContainer } = $colors);
+    let { colorError } = $colors;
+    $: ({ colorError } = $colors);
+    $: selectionBar = getSelectionBarStyle(__ANDROID__ && nbSelected > 0, $colors);
 
     let items: ObservableArray<StorageItem> = new ObservableArray([]);
     let totals: StorageSizes = { size: 0, sourceSize: 0, total: 0 };
@@ -165,11 +167,11 @@
     refresh();
 </script>
 
-<appPage id="storageView">
+<appPage id="storageView" android:statusBarStyle={selectionBar.statusBarStyle}>
     <appBar
-        android:backgroundColor={nbSelected > 0 ? colorPrimaryContainer : undefined}
+        android:backgroundColor={selectionBar.backgroundColor}
         {bottomItems}
-        color={colorOnBackground}
+        color={selectionBar.color}
         iosIconRenderingMode="alwaysTemplate"
         scrollBehavior="lift"
         android:scrollBehavior="none"

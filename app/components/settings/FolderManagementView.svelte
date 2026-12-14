@@ -20,6 +20,7 @@
     import { appIcon } from '~/utils/appIcons';
     import { DEFAULT_TRASH_ENABLED, SETTINGS_TRASH_ENABLED } from '~/utils/constants';
     import { updateRowPositions } from '~/utils/groupedRows';
+    import { getSelectionBarStyle } from '~/utils/selectionBar';
     import { colors, windowInset } from '~/variables';
 
     // every row shows its marker: a tap selects
@@ -27,7 +28,8 @@
 </script>
 
 <script lang="ts">
-    $: ({ colorError, colorOnBackground, colorPrimaryContainer } = $colors);
+    $: ({ colorError } = $colors);
+    $: selectionBar = getSelectionBarStyle(__ANDROID__ && nbSelected > 0, $colors);
 
     let collectionView: NativeViewElementNode<CollectionView>;
     let items: ObservableArray<Item> = new ObservableArray([]);
@@ -188,11 +190,11 @@
     refresh();
 </script>
 
-<appPage id="folderManagementView">
+<appPage id="folderManagementView" android:statusBarStyle={selectionBar.statusBarStyle}>
     <appBar
-        android:backgroundColor={nbSelected > 0 ? colorPrimaryContainer : undefined}
+        android:backgroundColor={selectionBar.backgroundColor}
         {bottomItems}
-        color={colorOnBackground}
+        color={selectionBar.color}
         iosIconRenderingMode="alwaysTemplate"
         scrollBehavior="lift"
         scrollTargetId="folderCollectionView"
