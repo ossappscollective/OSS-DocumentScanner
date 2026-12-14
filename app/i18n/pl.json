@@ -78,6 +78,7 @@
     "backup_restored": "kopia zapasowa została pomyślnie przywrócona",
     "balance": "saldo",
     "barcode": "kod kreskowy",
+    "barcode_encoding": "kodowanie",
     "barcode_type": "rodzaj kodu kreskowego",
     "barcode_width_mm": "szerokość (mm), opcjonalnie",
     "barcore_qrcode": "kod kreskowy / kod QR",
