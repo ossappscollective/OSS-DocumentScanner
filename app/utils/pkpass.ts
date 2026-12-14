@@ -9,6 +9,7 @@ import { unzip, zip } from 'plugin-zip';
 import type { OCRDocument } from '~/models/OCRDocument';
 import { PKBarcodeFormat, PKPass, type PKPassBarcode, type PKPassData, type PKPassField, type PKPassImages, type PKPassStructure, PKPassStyle, PKPassTransitType, PKPassType } from '~/models/PKPass';
 import { type CardStatus, formatShortDate, getExpirationState } from './cardStatus';
+import { type BarcodeEncoding, toBarcodeEncoding } from './barcodeInput';
 import { CARD_RATIO } from './constants';
 import { loadImage, recycleImages } from './images';
 
@@ -635,9 +636,10 @@ export async function getBarcodeSVG({ barcode, foregroundColor, width = 300 }: {
     const barcodeFormat = getBarcodeFormat(barcode);
     try {
         const color = new Color(foregroundColor);
-        return await getSVGFromQRCode(barcode.message, barcodeFormat, width, {
-            color: color instanceof Color ? color.hex : color
-        });
+        const draw = (eci?: BarcodeEncoding) => getSVGFromQRCode(barcode.message, barcodeFormat, width, { color: color instanceof Color ? color.hex : color, eci });
+        const encoding = toBarcodeEncoding(barcode.messageEncoding);
+        // an encoding the text does not fit gives an empty svg: draw it again as before
+        return (encoding && (await draw(encoding))) || (await draw());
     } catch (error) {
         console.error('Error generating barcode image:', error);
         return undefined;

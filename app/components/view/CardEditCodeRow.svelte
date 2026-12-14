@@ -5,24 +5,25 @@
     import CardEditDeleteButton from '~/components/view/CardEditDeleteButton.svelte';
     import { qrcodeService } from '~/services/qrcode';
     import { appIcon } from '~/utils/appIcons';
+    import type { BarcodeEncoding } from '~/utils/barcodeInput';
     import { colors, screenWidthDips } from '~/variables';
 
     $: ({ colorOnSurface, colorOnSurfaceVariant } = $colors);
 
-    export let code: { original: any; text: string; format: string; widthMm?: number };
+    export let code: { original: any; text: string; format: string; widthMm?: number; encoding?: BarcodeEncoding };
     export let onEdit: () => void;
     export let onRemove: () => void;
 
     let svg: string;
 
-    async function update(format: string, text: string) {
+    async function update(format: string, text: string, encoding: BarcodeEncoding) {
         try {
-            svg = await qrcodeService.getQRCodeSVG({ ...code.original, format, text }, screenWidthDips, 'black');
+            svg = await qrcodeService.getQRCodeSVG({ ...code.original, format, text, encoding }, screenWidthDips, 'black');
         } catch (error) {
             svg = null;
         }
     }
-    $: update(code.format, code.text);
+    $: update(code.format, code.text, code.encoding);
 </script>
 
 <!-- the barcode is drawn on the left, its edit chip over it: everything is changed in the barcode editor -->

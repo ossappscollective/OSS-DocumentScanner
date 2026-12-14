@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BARCODE_FORMATS } from './barcodeFormats';
-import { barcodeWidthToDips, getBarcodeInputRule, sanitizeBarcodeInput, sanitizeBarcodeWidth } from './barcodeInput';
+import { barcodeWidthToDips, getBarcodeInputRule, sanitizeBarcodeInput, sanitizeBarcodeWidth, toBarcodeEncoding } from './barcodeInput';
 
 describe('sanitizeBarcodeInput', () => {
     it('keeps only digits and the length of an EAN-13', () => {
@@ -53,5 +53,17 @@ describe('barcodeWidthToDips', () => {
     });
     it('is undefined without a width', () => {
         expect(barcodeWidthToDips(undefined)).toBeUndefined();
+    });
+});
+
+describe('toBarcodeEncoding', () => {
+    it('reads the name of an encoding whatever its case', () => {
+        expect(toBarcodeEncoding('iso-8859-1')).toBe('ISO-8859-1');
+        expect(toBarcodeEncoding('utf-8')).toBe('UTF-8');
+    });
+    it('is undefined (automatic) for a name the app does not offer', () => {
+        expect(toBarcodeEncoding('windows-1252')).toBeUndefined();
+        expect(toBarcodeEncoding('')).toBeUndefined();
+        expect(toBarcodeEncoding(undefined)).toBeUndefined();
     });
 });

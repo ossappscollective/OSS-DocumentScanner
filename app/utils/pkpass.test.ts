@@ -2,11 +2,51 @@ import { File } from '@nativescript/core';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PKBarcodeFormat, PKPass, PKPassTransitType, PKPassType } from '~/models/PKPass';
-import { documentHasPKPassData, getBarcodeFormat, getFieldTextAlignment, getPKPassColors, getPKPassDisplayName, getPKPassStatus, getStoredPassFormat, getTransitIcon, isPKPassFile } from './pkpass';
+import { getSVGFromQRCode } from 'plugin-nativeprocessor';
+import {
+    documentHasPKPassData,
+    getBarcodeFormat,
+    getBarcodeSVG,
+    getFieldTextAlignment,
+    getPKPassColors,
+    getPKPassDisplayName,
+    getPKPassStatus,
+    getStoredPassFormat,
+    getTransitIcon,
+    isPKPassFile
+} from './pkpass';
 
 // Pass parsing/display rules for the wallet app mode. These map Apple's
 // PKPass vocabulary onto what the UI renders, so a silent change here shows up
 // as wrong barcodes, wrong icons or wrongly named passes.
+
+describe('getBarcodeSVG', () => {
+    const barcode = { format: PKBarcodeFormat.QR, message: 'Café', messageEncoding: 'iso-8859-1' };
+    beforeEach(() => vi.mocked(getSVGFromQRCode).mockReset());
+
+    it('draws with the encoding of the pass', async () => {
+        vi.mocked(getSVGFromQRCode).mockResolvedValue('<svg/>');
+        expect(await getBarcodeSVG({ barcode, foregroundColor: '#000000' })).toBe('<svg/>');
+        expect(getSVGFromQRCode).toHaveBeenCalledTimes(1);
+        expect(getSVGFromQRCode).toHaveBeenCalledWith('Café', 'QRCode', 300, expect.objectContaining({ eci: 'ISO-8859-1' }));
+    });
+    it('draws again without encoding when the text does not fit it', async () => {
+        vi.mocked(getSVGFromQRCode).mockResolvedValueOnce('').mockResolvedValueOnce('<svg/>');
+        expect(await getBarcodeSVG({ barcode: { ...barcode, message: '€5' }, foregroundColor: '#000000' })).toBe('<svg/>');
+        expect(getSVGFromQRCode).toHaveBeenCalledTimes(2);
+        expect(vi.mocked(getSVGFromQRCode).mock.calls[1][3]).not.toHaveProperty('eci', 'ISO-8859-1');
+    });
+    it('gives no barcode when drawing again fails too', async () => {
+        vi.mocked(getSVGFromQRCode).mockResolvedValueOnce('').mockRejectedValueOnce(new Error('native'));
+        expect(await getBarcodeSVG({ barcode: { ...barcode, message: '€5' }, foregroundColor: '#000000' })).toBeUndefined();
+    });
+    it('draws once without encoding when the pass has none the app offers', async () => {
+        vi.mocked(getSVGFromQRCode).mockResolvedValue('<svg/>');
+        await getBarcodeSVG({ barcode: { ...barcode, messageEncoding: 'windows-1252' }, foregroundColor: '#000000' });
+        expect(getSVGFromQRCode).toHaveBeenCalledTimes(1);
+        expect(vi.mocked(getSVGFromQRCode).mock.calls[0][3].eci).toBeUndefined();
+    });
+});
 
 describe('getBarcodeFormat', () => {
     it('maps each Apple barcode format to the renderer name', () => {

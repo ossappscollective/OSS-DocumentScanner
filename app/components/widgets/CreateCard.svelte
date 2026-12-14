@@ -2,6 +2,7 @@
     import { lc } from '@nativescript-community/l';
     import { SilentError } from '@akylas/nativescript-app-utils/error';
     import { showError } from '@shared/utils/showError';
+    import type { BarcodeEncoding } from '~/utils/barcodeInput';
     import { pickColor } from '~/utils/ui';
     import { colors } from '~/variables';
     import CardEditCodeRow from '~/components/view/CardEditCodeRow.svelte';
@@ -18,7 +19,7 @@
     /** back, a tap outside and a drag down close the barcode editor which replaces the sheet, not the sheet */
     export let dismissGuard: { closeForm?: () => boolean } = {};
     // the barcode is optional: a card can be only a name and a color
-    let barcode: { original: object; text: string; format: string; widthMm?: number } = null;
+    let barcode: { original: object; text: string; format: string; widthMm?: number; encoding?: BarcodeEncoding } = null;
     let barcodeEditor: any = null;
     let rootView;
 
@@ -36,6 +37,7 @@
                 code: barcode?.text,
                 codeFormat: barcode?.format,
                 widthMm: barcode?.widthMm,
+                encoding: barcode?.encoding,
                 color
             });
         } catch (error) {
@@ -56,7 +58,7 @@
             showError(error);
         }
     }
-    function onBarcodeEditorClose(result?: { format: string; text: string; widthMm?: number }) {
+    function onBarcodeEditorClose(result?: { format: string; text: string; widthMm?: number; encoding?: BarcodeEncoding }) {
         closeBarcodeEditor();
         if (result) {
             barcode = { original: {}, ...result };
@@ -81,7 +83,7 @@
 
 <gesturerootview bind:this={rootView} rows="auto,*">
     {#if barcodeEditor}
-        <svelte:component this={barcodeEditor} format={barcode?.format} onClose={onBarcodeEditorClose} rowSpan={2} text={barcode?.text} widthMm={barcode?.widthMm} />
+        <svelte:component this={barcodeEditor} format={barcode?.format} onClose={onBarcodeEditorClose} rowSpan={2} text={barcode?.text} widthMm={barcode?.widthMm} encoding={barcode?.encoding} />
     {/if}
     <SheetHeader doneEnabled={name?.length > 0} doneText={lc('add')} onCancel={close} onDone={add} title={lc('create')} visibility={barcodeEditor ? 'collapse' : 'visible'} />
     <gridlayout columns="*,auto" padding="0 16 16 16" row={1} rows="auto,auto,auto" visibility={barcodeEditor ? 'collapse' : 'visible'}>

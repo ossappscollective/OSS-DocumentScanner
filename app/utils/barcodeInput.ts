@@ -61,3 +61,11 @@ export function sanitizeBarcodeWidth(text: string) {
 export function barcodeWidthToDips(widthMm: number) {
     return widthMm ? (widthMm / MM_PER_INCH) * DIPS_PER_INCH : undefined;
 }
+
+export const BARCODE_ENCODINGS = ['ISO-8859-1', 'UTF-8'] as const;
+export type BarcodeEncoding = (typeof BARCODE_ENCODINGS)[number];
+
+/** the encoding of the picker named by a pass (`iso-8859-1`...): undefined (automatic) when the app does not offer it */
+export function toBarcodeEncoding(name?: string): BarcodeEncoding | undefined {
+    return BARCODE_ENCODINGS.find((encoding) => encoding === name?.toUpperCase());
+}

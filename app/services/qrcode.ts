@@ -5,7 +5,7 @@ import { QRCodeSingleData, detectQRCodeFromFile, generateQRCodeImage, getSVGFrom
 import { OCRDocument, OCRPage } from '~/models/OCRDocument';
 import { QRCODE_RESIZE_THRESHOLD, SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
 import { BARCODE_FORMATS } from '~/utils/barcodeFormats';
-import { barcodeWidthToDips } from '~/utils/barcodeInput';
+import { type BarcodeEncoding, barcodeWidthToDips } from '~/utils/barcodeInput';
 import { getBarcodeFormat } from '~/utils/pkpass';
 import { screenWidthDips } from '~/variables';
 
@@ -56,6 +56,7 @@ export class QRCodeService extends Observable {
     async getQRCodeSVG(qrcode: QRCodeSingleData, width: number, color: string | Color = '#000000', options?) {
         return getSVGFromQRCode(qrcode.text, qrcode.format, width, {
             color: color instanceof Color ? color.hex : color,
+            eci: qrcode.encoding,
             ...(options || {})
         });
     }
@@ -79,7 +80,7 @@ export class QRCodeService extends Observable {
         }
     }
 
-    async createQRCode(): Promise<{ text: string; format: string; widthMm?: number }> {
+    async createQRCode(): Promise<{ text: string; format: string; widthMm?: number; encoding?: BarcodeEncoding }> {
         const BarcodeEditor = (await import('~/components/qrcode/BarcodeEditor.svelte')).default;
         return showBottomSheet({
             view: BarcodeEditor,

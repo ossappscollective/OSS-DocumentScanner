@@ -106,7 +106,8 @@
                                       {
                                           text: result.code,
                                           format: result.codeFormat,
-                                          widthMm: result.widthMm
+                                          widthMm: result.widthMm,
+                                          encoding: result.encoding
                                       }
                                   ]
                                 : undefined
