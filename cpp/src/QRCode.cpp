@@ -248,7 +248,12 @@ std::string generateQRCodeSVG(std::string text, std::string format, int size_hin
   } catch(const std::exception&) {
     if (j != nullptr && j.contains("fallbackText")) {
       try {
-        std::string result = WriteBarcodeToSVG(CreateBarcodeFromText(j["fallbackText"].as<string>(), cOpts), wOpts);
+        // the options own a zint symbol which keeps the content of the failed creation: reusing it aborts
+        auto fallbackOpts = ZXing::CreatorOptions(parseBarcodeFormat(format));
+        if (j.contains("ecclevel")) {
+          fallbackOpts.options("ecLevel=" + j["ecclevel"].as<string>());
+        }
+        std::string result = WriteBarcodeToSVG(CreateBarcodeFromText(j["fallbackText"].as<string>(), fallbackOpts), wOpts);
         return prepareSVGCode(result, j, true);
       } catch(const std::exception&) {
         return "";
