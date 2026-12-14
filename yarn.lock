@@ -161,9 +161,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@akylas/nativescript@npm:9.1.6":
-  version: 9.1.6
-  resolution: "@akylas/nativescript@npm:9.1.6"
+"@akylas/nativescript@npm:9.2.0":
+  version: 9.2.0
+  resolution: "@akylas/nativescript@npm:9.2.0"
   dependencies:
     "@csstools/css-calc": "npm:~2.1.4"
     "@csstools/css-color-parser": "npm:^3.0.10"
@@ -172,13 +172,13 @@ __metadata:
     "@nativescript/hook": "npm:~3.0.4"
     acorn: "npm:^8.15.0"
     css-tree: "npm:^3.1.0"
-    css-what: "npm:^6.1.0"
+    css-what: "npm:^8.1.0"
     emoji-regex: "npm:^10.2.1"
     semver: "npm:^7.0.0"
     source-map: "npm:0.7.6"
     source-map-js: "npm:^1.2.1"
     tslib: "npm:^2.0.0"
-  checksum: 10/d5fc85585f32df25d2307ac879cf06589da0a956393ae260d02dd03f7b76a7d2321748418bcd57fc84006b2b2ddcf1704bea0ac9c53ed4ed4466fce2cfb99e91
+  checksum: 10/eab36ebdd51d98282e82fa824b1a61386d1b847a55f13b70f17c86c547a2c5c7b243ed5f834cf2d8faa5eadb82304643f67180b6148aaf09ba145b6bd17613b1
   languageName: node
   linkType: hard
 
@@ -4851,6 +4851,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"css-what@npm:^8.1.0":
+  version: 8.1.0
+  resolution: "css-what@npm:8.1.0"
+  checksum: 10/fd80af2ba90e3cb90d2d258c1a54565c4a6c627d652a9834adcee4bbc895bdd9b9cc68b5b640d4e06a5c8f01235fc78e23e35408266ea7b9e76063d1ddae8d10
+  languageName: node
+  linkType: hard
+
 "css@npm:^3.0.0":
   version: 3.0.0
   resolution: "css@npm:3.0.0"
@@ -9257,7 +9264,7 @@ __metadata:
   resolution: "root-workspace-0b6124@workspace:."
   dependencies:
     "@akylas/kiss-orm": "npm:2.1.14"
-    "@akylas/nativescript": "npm:9.1.6"
+    "@akylas/nativescript": "npm:9.2.0"
     "@akylas/nativescript-app-tools": "file:tools"
     "@akylas/nativescript-app-utils": "npm:2.2.15"
     "@akylas/nativescript-inapp-purchase": "npm:0.0.5"
