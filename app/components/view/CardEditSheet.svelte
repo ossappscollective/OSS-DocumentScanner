@@ -54,7 +54,7 @@
             codes.push({ pageIndex, original: qrcode, text: qrcode.text, format: qrcode.format, widthMm: qrcode.widthMm, removed: false });
         });
     });
-    const fields: FieldRow[] = getExtraFields(document.extra).map(({ extra, name: key }) => ({ key, name: key, extra: { ...extra }, removed: false }));
+    const fields: FieldRow[] = getExtraFields(document.extra).map(({ extra, name: key, label }) => ({ key, name: label, extra: { ...extra }, removed: false }));
 
     // the rows are built again when the structure changes, never when a text is typed: the text fields keep their focus
     let listItems: any[] = [];
@@ -186,7 +186,7 @@
     }
 </script>
 
-<gesturerootview bind:this={rootView} horizontalAlignment="center" rows="auto,*" width={$isLandscape ? EDIT_SHEET_LANDSCAPE_WIDTH : undefined}>
+<gesturerootview bind:this={rootView} horizontalAlignment={$isLandscape ? 'center' : 'stretch'} rows="auto,*" width={$isLandscape ? EDIT_SHEET_LANDSCAPE_WIDTH : undefined}>
     {#if barcodeForm}
         <svelte:component this={barcodeForm.BarcodeEditor} format={barcodeForm.code.format} onClose={onBarcodeFormClose} rowSpan={2} text={barcodeForm.code.text} widthMm={barcodeForm.code.widthMm} />
     {/if}

@@ -141,7 +141,7 @@
 </script>
 
 <gesturerootview bind:this={rootView} rows="auto,auto" {...$$restProps}>
-    <SheetHeader doneText={editing ? lc('edit') : lc('add')} onCancel={close} onDone={add} title={editing ? lc('edit_extra_field') : lc('add_extra_field')} />
+    <SheetHeader doneText={editing ? lc('save') : lc('add')} onCancel={close} onDone={add} title={editing ? lc('edit_extra_field') : lc('add_extra_field')} />
     <stacklayout padding="0 16 16 16" row={1}>
         <!-- the usual names are in a menu: each shows its type -->
         <FormTextField label={lc('name')} onTrailingTap={showNames} trailingIcon={appIcon('chevron_down')} bind:text={currentName} />
