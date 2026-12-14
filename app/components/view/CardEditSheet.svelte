@@ -54,7 +54,7 @@
             codes.push({ pageIndex, original: qrcode, text: qrcode.text, format: qrcode.format, widthMm: qrcode.widthMm, removed: false });
         });
     });
-    const fields: FieldRow[] = getExtraFields(document.extra).map(({ extra, name: key }) => ({ key, name: key, extra: { ...extra }, removed: false }));
+    const fields: FieldRow[] = getExtraFields(document.extra).map(({ extra, name: key, label }) => ({ key, name: label, extra: { ...extra }, removed: false }));
 
     // the rows are built again when the structure changes, never when a text is typed: the text fields keep their focus
     let listItems: any[] = [];

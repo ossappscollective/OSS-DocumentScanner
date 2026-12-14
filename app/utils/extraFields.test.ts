@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+vi.mock('@nativescript-community/l', () => ({ lc: (key: string) => `translated ${key}` }));
 vi.mock('~/models/OCRDocument', () => ({ ExtraFieldType: { String: 'string', Date: 'date', Number: 'number' } }));
 vi.mock('~/services/sync/paperless/PaperlessNgxPDFSyncService', () => ({ EXTRA_PAPERLESS_ID_KEY: 'paperless_pdf_id' }));
 
@@ -10,13 +11,17 @@ describe('getExtraFields', () => {
         const email = { type: 'string', value: 'me@example.com' };
         const expiry = { type: 'date', value: 1700000000000 };
         expect(getExtraFields({ email, expiry })).toEqual([
-            { name: 'email', extra: email },
-            { name: 'expiry', extra: expiry }
+            { name: 'email', label: 'email', extra: email },
+            { name: 'expiry', label: 'expiry', extra: expiry }
         ]);
     });
     it('skips what is not a field', () => {
         const field = { type: 'string', value: 'a' };
-        expect(getExtraFields({ color: '#FF0000', pkpass: { id: 1 }, paperless_pdf_id: { id: 3 }, count: 3, note: field })).toEqual([{ name: 'note', extra: field }]);
+        expect(getExtraFields({ color: '#FF0000', pkpass: { id: 1 }, paperless_pdf_id: { id: 3 }, count: 3, note: field })).toEqual([{ name: 'note', label: 'note', extra: field }]);
+    });
+    it('translates the name of a field made from a name template', () => {
+        const expiration = { type: 'date', value: 1700000000000, kind: 'expire_on' };
+        expect(getExtraFields({ expire_on: expiration })).toEqual([{ name: 'expire_on', label: 'translated expire_on', extra: expiration }]);
     });
     it('has no field without extra', () => {
         expect(getExtraFields(undefined)).toEqual([]);

@@ -1288,7 +1288,7 @@
                                     selectable={true}
                                     textWrap={true}
                                     {...getDetailRowProps(index, details.length, colorSurfaceContainerLow, colorOutlineVariant)}>
-                                    <span color={colorOnSurfaceVariant} fontSize={13} text={detail.name} />
+                                    <span color={colorOnSurfaceVariant} fontSize={13} text={detail.label} />
                                     <span color={colorOnSurface} fontSize={17} text={'\n' + formatExtraValue(detail.extra)} />
                                 </label>
                             {/each}
