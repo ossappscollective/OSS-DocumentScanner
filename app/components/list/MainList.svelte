@@ -61,6 +61,7 @@
     import { syncService, syncServicesStore } from '~/services/sync';
     import { SERVICES_SYNC_COLOR, SERVICES_SYNC_MASK } from '~/services/sync/types';
     import { getSyncedServices } from '~/utils/documentCell';
+    import { getSelectionBarStyle } from '~/utils/selectionBar';
     import {
         BOTTOM_BUTTON_OFFSET,
         DEFAULT_FOLDER_VIEW_STYLE,
@@ -122,7 +123,8 @@
 
 <script lang="ts">
     // technique for only specific properties to get updated on store change
-    $: ({ colorError, colorOnBackground, colorOnSurfaceVariant, colorPrimary, colorPrimaryContainer } = $colors);
+    $: ({ colorError, colorOnSurfaceVariant, colorPrimary, colorPrimaryContainer } = $colors);
+    $: selectionBar = getSelectionBarStyle(__ANDROID__ && selecting, $colors);
 
     let folders: DocFolder[] = [];
     export let collectionViewOptions = {};
@@ -1304,14 +1306,14 @@
     });
 </script>
 
-<appPage bind:this={page} id="documentList" on:navigatedFrom={onNavigatedFrom} on:navigatedTo={onNavigatedTo}>
+<appPage bind:this={page} id="documentList" android:statusBarStyle={selectionBar.statusBarStyle} on:navigatedFrom={onNavigatedFrom} on:navigatedTo={onNavigatedTo}>
     <appBar
         bind:this={appBar}
-        android:backgroundColor={selecting ? colorPrimaryContainer : folderAccent?.container}
+        android:backgroundColor={selectionBar.backgroundColor ?? folderAccent?.container}
         ios:backgroundColor={selecting ? undefined : folderAccent?.accent}
         class="listAppBar"
         {bottomItems}
-        color={colorOnBackground}
+        color={selectionBar.color}
         formattedTitle={selecting || __IOS__ ? null : folderTitle}
         iosIconRenderingMode="alwaysTemplate"
         scrollBehavior="lift"
