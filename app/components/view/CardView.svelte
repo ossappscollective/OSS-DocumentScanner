@@ -1000,10 +1000,6 @@
                     <!-- landscape: the buttons of the page are in the bar, the main one on the left of the others -->
                     <appBarItem ios.position="right" prominent={true} text={lc('edit')} on:tap={openEdit} />
                 {/if}
-                {#if __IOS__ && !$isLandscape && !isPKPassDocument}
-                    <!-- the large title is not tappable: the small one is (it needs the room of the button) -->
-                    <appBarItem hideWhenTitleCollapsed={true} icon={appIcon('rename')} ios.position="right" text={lc('edit')} on:tap={() => openEdit(true)} />
-                {/if}
                 <appBarItem icon={appIcon(document.favorite === 1 ? 'favorite_on' : 'favorite_off')} ios.position="right" text={lc('toggle_favorite')} on:tap={toggleFavorite} />
                 <!-- iOS portrait: the add button is in the bottom toolbar next to edit -->
                 {#if !isPKPassDocument && (__ANDROID__ || $isLandscape)}

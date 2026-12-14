@@ -186,7 +186,7 @@
     }
 </script>
 
-<gesturerootview bind:this={rootView} horizontalAlignment="center" rows="auto,*" width={$isLandscape ? EDIT_SHEET_LANDSCAPE_WIDTH : undefined}>
+<gesturerootview bind:this={rootView} horizontalAlignment={$isLandscape ? 'center' : 'stretch'} rows="auto,*" width={$isLandscape ? EDIT_SHEET_LANDSCAPE_WIDTH : undefined}>
     {#if barcodeForm}
         <svelte:component this={barcodeForm.BarcodeEditor} format={barcodeForm.code.format} onClose={onBarcodeFormClose} rowSpan={2} text={barcodeForm.code.text} widthMm={barcodeForm.code.widthMm} />
     {/if}
