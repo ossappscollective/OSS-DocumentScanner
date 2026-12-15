@@ -78,6 +78,7 @@
     "backup_restored": "백업 복원 성공",
     "balance": "균형",
     "barcode": "바코드",
+    "barcode_encoding": "인코딩",
     "barcode_type": "바코드 종류",
     "barcode_width_mm": "너비 (mm), 선택",
     "barcore_qrcode": "바코드 / QR코드",
