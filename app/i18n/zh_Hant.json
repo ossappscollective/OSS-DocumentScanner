@@ -78,6 +78,7 @@
     "backup_restored": "備份已恢復成功",
     "balance": "平衡",
     "barcode": "條碼",
+    "barcode_encoding": "編碼",
     "barcode_type": "條碼類型",
     "barcode_width_mm": "寬度（mm），選填",
     "barcore_qrcode": "條碼／QR 圖碼",
