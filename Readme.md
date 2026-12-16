@@ -9,7 +9,7 @@ This repository is now the home of 2 apps
 
 [![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-v2.0%20adopted-ff69b4.svg)](COC.md)
 [![GitHub repo stars](https://img.shields.io/github/stars/ossappscollective/OSS-DocumentScanner?style=flat)](https://github.com/ossappscollective/OSS-DocumentScanner/stargazers)
-[![GitHub License](https://img.shields.io/github/license/ossappscollective/OSS-DocumentScanner)](https://github.com/ossappscollective/OSS-DocumentScanner/blob/master/COPYING)
+[![GitHub License](https://img.shields.io/github/license/ossappscollective/OSS-DocumentScanner)](https://github.com/ossappscollective/OSS-DocumentScanner/blob/main/LICENSE)
 [![GitHub All Releases](https://img.shields.io/github/downloads/ossappscollective/OSS-DocumentScanner/total.svg)](https://github.com/ossappscollective/OSS-DocumentScanner/releases/)
 [![GitHub release](https://img.shields.io/github/v/release/ossappscollective/OSS-DocumentScanner?display_name=release&filter=*scanner*)](https://github.com/ossappscollective/OSS-DocumentScanner/releases)
 [![GitHub release](https://img.shields.io/github/v/release/ossappscollective/OSS-DocumentScanner?display_name=release&filter=*wallet*)](https://github.com/ossappscollective/OSS-DocumentScanner/releases)
@@ -62,9 +62,9 @@ Open Source app to scan your documents.
 
 ## Screenshots
 
-| <img src="fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/1_en-US.png" width=30%> | <img src="fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/2_en-US.png" width=30%> | <img src="fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/3_en-US.png" width=30%> |
+| <img src="fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/1_en-US.jpg" width=30%> | <img src="fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/2_en-US.jpg" width=30%> | <img src="fastlane/metadata/com.akylas.documentscanner/android/en-US/images/phoneScreenshots/3_en-US.jpg" width=30%> |
 
-| <img src="fastlane/metadata/com.akylas.cardwallet/android/en-US/images/phoneScreenshots/2_en-US.png" width=30%> | <img src="fastlane/metadata/com.akylas.cardwallet/android/en-US/images/phoneScreenshots/5_en-US.png" width=30%> | <img src="fastlane/metadata/com.akylas.cardwallet/android/en-US/images/phoneScreenshots/3_en-US.png" width=30%> |
+| <img src="fastlane/metadata/com.akylas.cardwallet/android/en-US/images/phoneScreenshots/2_en-US.jpg" width=30%> | <img src="fastlane/metadata/com.akylas.cardwallet/android/en-US/images/phoneScreenshots/5_en-US.jpg" width=30%> | <img src="fastlane/metadata/com.akylas.cardwallet/android/en-US/images/phoneScreenshots/3_en-US.jpg" width=30%> |
 
 ## Having issues, suggestions and feedback?
 
