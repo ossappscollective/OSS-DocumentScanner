@@ -672,7 +672,7 @@
                 },
                 {
                     type: 'sectionheader',
-                    title: lc('settings')
+                    title: lc('settings.title')
                 },
                 {
                     id: 'export_settings',
