@@ -916,7 +916,7 @@
             { separator: true, title: lc('view_style') },
             ...getViewStyleItems(currentViewStyle),
             ...(folderItems.length > 1 ? [{ separator: true, title: lc('folder_view_style') }, ...folderItems] : []),
-            { separator: true, title: lc('sort') },
+            { separator: true, title: lc('sort_by') },
             ...getSortItems(currentSortOrder)
         ];
     }
@@ -927,7 +927,7 @@
             ...getViewStyleItems(currentViewStyle),
             ...(folderItems.length > 1 ? [{ separator: true, title: lc('folder_view_style') }, ...folderItems] : []),
             { separator: true },
-            { title: lc('sort'), subtitle: getSortSummary(currentSortOrder), items: getSortItems(currentSortOrder) }
+            { title: lc('sort_by'), subtitle: getSortSummary(currentSortOrder), items: getSortItems(currentSortOrder) }
         ];
     }
     $: viewOptionsMenu = getViewOptionsMenu(viewStyle, folderViewStyle, sortOrder);
