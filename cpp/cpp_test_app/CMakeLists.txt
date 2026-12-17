@@ -61,8 +61,7 @@ set(CMAKE_INCLUDE_CURRENT_DIR ON)
 add_app(scanner
     scanner.cpp
     src/DocumentDetector.cpp
-    src/WhitePaperTransform.cpp
-    src/WhitePaperTransform2.cpp
+    src/CleanColorTransform.cpp
     src/Utils.cpp
     src/ColorSimplificationTransform.cpp
 )
@@ -71,7 +70,7 @@ add_app(signature_app
     signature_app.cpp
 )
 
-# add_executable( scanner scanner.cpp src/DocumentDetector.cpp  src/WhitePaperTransform.cpp  src/WhitePaperTransform2.cpp  src/Utils.cpp  src/ColorSimplificationTransform.cpp )
+# add_executable( scanner scanner.cpp src/DocumentDetector.cpp  src/Utils.cpp  src/ColorSimplificationTransform.cpp )
 # target_link_libraries( scanner ${OpenCV_LIBS})
 # target_link_libraries( scanner ${OpenCV_LIBS} Tesseract::libtesseract)
 # target_include_directories(scanner PRIVATE src/include)
