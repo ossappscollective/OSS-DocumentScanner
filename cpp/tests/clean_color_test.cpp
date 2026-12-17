@@ -1,5 +1,4 @@
 #include "DocumentDetector.h"
-#include "WhitePaperTransform.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -37,7 +36,7 @@ bool equal(const cv::Mat &a, const cv::Mat &b)
     return a.size() == b.size() && a.type() == b.type() && cv::norm(a, b, cv::NORM_INF) == 0;
 }
 
-cv::Mat processed(const cv::Mat &image, const std::string &transforms = "cleancolor",
+cv::Mat processed(const cv::Mat &image, const std::string &transforms = "whitepaper",
                   CropColorLayout layout = CropColorLayout::RGBA)
 {
     auto out = image.clone();
@@ -75,15 +74,15 @@ void uniformPaper(const std::filesystem::path &directory)
     writeFixture(directory, "uniform", input, result);
 
     const std::string zero = R"({"white":0,"exposure":0,"color":0,"ink":0,"consistency":0})";
-    const auto off = processed(input, "cleancolor_" + zero);
+    const auto off = processed(input, "whitepaper_" + zero);
     check(equal(off, input), "zero strengths preserve input");
     writeFixture(directory, "zero", input, off, zero);
 
     const std::string defaults = R"({"white":100,"tol":11,"scale":12,"exposure":78,"color":70,"ink":24,"protect":80,"consistency":60})";
-    check(equal(result, processed(input, "cleancolor_" + defaults)), "bare identifier applies reference defaults");
-    check(equal(result, processed(input, R"(cleancolor_{"white":200,"exposure":"0","color":null})")), "numeric bounds and invalid field defaults");
-    check(equal(input, processed(input, "cleancolor_{broken")), "malformed JSON leaves pixels intact");
-    check(equal(input, processed(input, "cleancolorx")), "identifier is exact");
+    check(equal(result, processed(input, "whitepaper_" + defaults)), "bare identifier applies reference defaults");
+    check(equal(result, processed(input, R"(whitepaper_{"white":200,"exposure":"0","color":null})")), "numeric bounds and invalid field defaults");
+    check(equal(input, processed(input, "whitepaper_{broken")), "malformed JSON leaves pixels intact");
+    check(equal(input, processed(input, "whitepaperx")), "identifier is exact");
 
     cv::Mat bgr, rgb, nativeBgRA;
     cv::cvtColor(input, bgr, cv::COLOR_RGBA2BGR);
@@ -91,28 +90,32 @@ void uniformPaper(const std::filesystem::path &directory)
     cv::cvtColor(input, nativeBgRA, cv::COLOR_RGBA2BGRA);
     cv::Mat expectedRGB;
     cv::cvtColor(result, expectedRGB, cv::COLOR_RGBA2RGB);
-    DocumentDetector::applyTransforms(bgr, "cleancolor");
+    DocumentDetector::applyTransforms(bgr, "whitepaper");
     cv::cvtColor(bgr, bgr, cv::COLOR_BGR2RGB);
     check(equal(expectedRGB, bgr), "standalone BGR channel order");
     cv::Mat rgbNative = rgb.clone();
-    DocumentDetector::applyTransforms(rgb, "cleancolor", true);
+    DocumentDetector::applyTransforms(rgb, "whitepaper", true);
     check(equal(expectedRGB, rgb), "standalone RGB channel order");
-    DocumentDetector::applyTransforms(rgbNative, "cleancolor", false, CropColorLayout::RGBA);
+    DocumentDetector::applyTransforms(rgbNative, "whitepaper", false, CropColorLayout::RGBA);
     check(equal(expectedRGB, rgbNative), "mobile RGB after a three-channel transform");
-    DocumentDetector::applyTransforms(nativeBgRA, "cleancolor");
+    DocumentDetector::applyTransforms(nativeBgRA, "whitepaper");
     cv::cvtColor(nativeBgRA, nativeBgRA, cv::COLOR_BGRA2RGBA);
     check(equal(result, nativeBgRA), "standalone BGRA channel order");
 
-    auto legacyExpected = rgb.clone();
-    whiteboardEnhance(legacyExpected, legacyExpected, {});
-    check(equal(legacyExpected, processed(rgb, "whitepaper")), "legacy Whitepaper dispatch");
-    check(equal(legacyExpected, processed(rgb, "cleancolor_{broken|whitepaper")), "malformed options do not block later transforms");
-    check(equal(processed(legacyExpected), processed(rgb, "whitepaper|cleancolor")), "transforms retain order");
+    cv::Mat threeChannel;
+    cv::cvtColor(input, threeChannel, cv::COLOR_RGBA2RGB);
+    const auto cleaned = processed(threeChannel);
+    check(equal(cleaned, processed(threeChannel, "whitepaper_{broken|whitepaper")), "malformed options do not block later transforms");
+    auto enhancedAfter = cleaned.clone();
+    cv::detailEnhance(enhancedAfter, enhancedAfter, 10, 0.15);
+    check(equal(enhancedAfter, processed(threeChannel, "whitepaper|enhance")), "transforms retain order");
+    check(!equal(enhancedAfter, processed(threeChannel, "enhance|whitepaper")), "order changes the result");
+    check(equal(threeChannel, processed(threeChannel, "whitepaper2")), "the removed whitepaper2 id is ignored");
 
     cv::Mat padded(172, 124, CV_8UC4, cv::Scalar(1, 2, 3, 4));
     auto roi = padded(cv::Rect(2, 1, input.cols, input.rows));
     input.copyTo(roi);
-    DocumentDetector::applyTransforms(roi, "cleancolor", false, CropColorLayout::RGBA);
+    DocumentDetector::applyTransforms(roi, "whitepaper", false, CropColorLayout::RGBA);
     check(equal(result, roi), "non-contiguous raster");
     check(get(padded, 1, 1) == Pixel(1, 2, 3, 4), "stride padding untouched");
 
@@ -121,7 +124,7 @@ void uniformPaper(const std::filesystem::path &directory)
     check(get(processed(alpha), 0, 0) == Pixel(77, 65, 50, 127), "translucent pixel preserved");
     auto rgbx = input.clone();
     cv::insertChannel(cv::Mat(input.size(), CV_8UC1, cv::Scalar(0)), rgbx, 3);
-    check(equal(processed(rgbx, "cleancolor", CropColorLayout::RGBX), result), "opaque iOS RGBX ignores padding byte");
+    check(equal(processed(rgbx, "whitepaper", CropColorLayout::RGBX), result), "opaque iOS RGBX ignores padding byte");
     cv::Mat gray(input.size(), CV_8UC1, cv::Scalar(211));
     const auto cleanedGray = processed(gray);
     check(cleanedGray.type() == CV_8UC1 && cleanedGray.at<uint8_t>(0, 0) == 255, "grayscale stays grayscale");
@@ -138,8 +141,8 @@ void photoProtection(const std::filesystem::path &directory)
     fill(input, 186, 170, 12, 60, {29, 35, 32, 255});
     const std::string on = R"({"scale":4,"tol":20,"protect":89,"color":68,"ink":100,"consistency":0})";
     const std::string off = R"({"scale":4,"tol":20,"protect":0,"color":68,"ink":100,"consistency":0})";
-    const auto protectedImage = processed(input, "cleancolor_" + on);
-    const auto unprotectedImage = processed(input, "cleancolor_" + off);
+    const auto protectedImage = processed(input, "whitepaper_" + on);
+    const auto unprotectedImage = processed(input, "whitepaper_" + off);
     for (const cv::Point p : {cv::Point(130, 80), {131, 101}, {133, 102}, {181, 181}, {185, 197}, {198, 206}}) {
         check(get(protectedImage, p.x, p.y) == white, "density cannot darken paper next to photo or large text");
         check(get(unprotectedImage, p.x, p.y) == white, "paper is white with protection disabled");
@@ -175,13 +178,13 @@ void mixedInk(const std::filesystem::path &directory)
     fill(input, 68, 139, 77, 53, {200, 190, 153, 255});
 
     const auto defaults = processed(input);
-    check(!equal(defaults, processed(input, R"(cleancolor_{"consistency":0})")), "bare transform enables ink consistency");
+    check(!equal(defaults, processed(input, R"(whitepaper_{"consistency":0})")), "bare transform enables ink consistency");
     writeFixture(directory, "ink-defaults", input, defaults);
 
     const std::string off = R"({"ink":0,"color":0,"exposure":0,"consistency":0})";
     const std::string on = R"({"ink":0,"color":0,"exposure":0,"consistency":75})";
-    const auto before = processed(input, "cleancolor_" + off);
-    const auto after = processed(input, "cleancolor_" + on);
+    const auto before = processed(input, "whitepaper_" + off);
+    const auto after = processed(input, "whitepaper_" + on);
     const auto range = [](const cv::Mat &image) {
         const auto [low, high] = std::minmax({get(image, 29, 49)[1], get(image, 49, 49)[1], get(image, 69, 49)[1], get(image, 89, 49)[1]});
         return high - low;

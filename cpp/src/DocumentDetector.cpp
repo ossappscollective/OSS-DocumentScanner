@@ -1,6 +1,4 @@
 #include <DocumentDetector.h>
-#include <WhitePaperTransform.h>
-#include <WhitePaperTransform2.h>
 #include <ColorSimplificationTransform.h>
 #include <Utils.h>
 #include <jsoncons/json.hpp>
@@ -672,33 +670,14 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
             std::string transform = transformArray[i];
             std::vector<std::string> options = split(transform, "_");
 
-            if (!options.empty() && options[0] == "cleancolor")
+            if (!options.empty() && options[0] == "whitepaper")
             {
                 if (options.size() <= 2) {
                     try {
                         cleanColorTransform(srcMat, options.size() == 2 ? options[1] : std::string(), useRGB, layout);
                     } catch (const std::exception &) {
-                        // Ignore a malformed transform, as with the legacy filters.
+                        // Ignore a malformed transform, as with the other filters.
                     }
-                }
-                continue;
-            }
-
-            // use rfind(,0) instead of starts_with for wider compiler compatibility
-            if (transform.rfind("whitepaper2", 0) == 0)
-            {
-                std::string opt = (options.size() > 1) ? options[1] : std::string();
-                try { whiteboardEnhance2(srcMat, srcMat, opt); }
-                catch (const std::exception &e) {
-                    // __android_log_print(ANDROID_LOG_WARN, TAG, "whitepaper2 failed: %s", e.what());
-                }
-            }
-            else if (transform.rfind("whitepaper", 0) == 0)
-            {
-                std::string opt = (options.size() > 1) ? options[1] : std::string();
-                try { whiteboardEnhance(srcMat, srcMat, opt); }
-                catch (const std::exception &e) {
-                    // __android_log_print(ANDROID_LOG_WARN, TAG, "whitepaper failed: %s", e.what());
                 }
             }
             else if (transform.rfind("enhance", 0) == 0)

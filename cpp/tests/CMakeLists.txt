@@ -9,8 +9,6 @@ add_executable(clean_color_test
     ../src/ColorSimplificationTransform.cpp
     ../src/DocumentDetector.cpp
     ../src/Utils.cpp
-    ../src/WhitePaperTransform.cpp
-    ../src/WhitePaperTransform2.cpp
 )
 target_compile_features(clean_color_test PRIVATE cxx_std_20)
 target_include_directories(clean_color_test PRIVATE ../src/include ${OpenCV_INCLUDE_DIRS})
