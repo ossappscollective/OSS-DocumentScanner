@@ -1,6 +1,6 @@
 import { HttpsRequestOptions, cancelRequest, request } from '@nativescript-community/https';
 import { ApplicationSettings, File, Folder, Observable, Utils, getFileAccess, knownFolders, path } from '@nativescript/core';
-import { NoNetworkError } from '@akylas/nativescript-app-utils/error';
+import { HTTPError, NoNetworkError } from '@akylas/nativescript-app-utils/error';
 import { ocrDocumentFromFile } from 'plugin-nativeprocessor';
 import type { OCRDocument } from '~/models/OCRDocument';
 import { handleRequestResponseError, networkService, wrapNativeHttpException } from '~/services/api';
@@ -141,6 +141,10 @@ export const OCRLanguages = {
 
 const TAG = 'OCRService';
 const DOWNLOAD_TAG = 'ocr_model_download';
+// a lost connection or a timeout is retried: the https plugin goes on after the bytes already downloaded
+const DOWNLOAD_ATTEMPTS = 5;
+const DOWNLOAD_RETRY_DELAY = 2000;
+const DOWNLOAD_TIMEOUT = 30;
 
 export class OCRService extends Observable {
     baseDataPath = ApplicationSettings.getString('tesseract_datapath_base', path.join(knownFolders.documents().path, 'tesseract'));
@@ -361,7 +365,7 @@ export class OCRService extends Observable {
         }
         this.downloadCancelled = false;
         const startTime = Date.now();
-        // bytes of the languages already downloaded
+        // bytes of the languages already downloaded by this call
         let previousBytes = 0;
         async function updateProgress(progress: number, remainingSeconds?: number) {
             return onProgress?.(progress, remainingSeconds);
@@ -375,40 +379,63 @@ export class OCRService extends Observable {
             const destinationFile = path.join(destinationFolder.path, lang + '.traineddata');
             // outside of the scanned data folder, same volume so the final rename is atomic
             const partialFile = path.join(Folder.fromPath(this.baseDataPath).getFolder('tmp').path, `${dataType}_${lang}.traineddata`);
+            // kept by the https plugin next to the partial file it can resume
+            const partialStateFile = partialFile + '.resume';
+            const resumedBytes = File.exists(partialStateFile) && File.exists(partialFile) ? File.fromPath(partialFile).size : 0;
             const requestParams = {
                 url,
                 method: 'GET',
-                tag: DOWNLOAD_TAG
+                tag: DOWNLOAD_TAG,
+                resumeFile: partialFile,
+                timeout: DOWNLOAD_TIMEOUT
             } as HttpsRequestOptions;
+            // a partial file is only worth keeping when the connection failed
+            let keepPartial = false;
             try {
                 let currentProgress = 0;
-                const result = await request({
-                    ...requestParams,
-                    progressOnMainThread: false,
-                    onProgress(current, total) {
-                        // total is -1 when the server sends no content length
-                        if (total <= 0) {
-                            return;
+                let contentLength: number;
+                for (let attempt = 1; ; attempt++) {
+                    try {
+                        const result = await request({
+                            ...requestParams,
+                            progressOnMainThread: false,
+                            onProgress(current, total) {
+                                // total is -1 when the server sends no content length
+                                if (total <= 0) {
+                                    return;
+                                }
+                                const progress = Math.round(((index + current / total) / langArray.length) * 100);
+                                if (progress !== currentProgress) {
+                                    currentProgress = progress;
+                                    const elapsedSeconds = (Date.now() - startTime) / 1000;
+                                    // current counts the bytes of the earlier tries too
+                                    const downloadedBytes = previousBytes + current - resumedBytes;
+                                    // the next languages are expected to weigh as much as the current one
+                                    const remainingBytes = total - current + (langArray.length - index - 1) * total;
+                                    const remainingSeconds = elapsedSeconds > 0 && downloadedBytes > 0 ? Math.ceil(remainingBytes / (downloadedBytes / elapsedSeconds)) : undefined;
+                                    Utils.executeOnMainThread(() => {
+                                        updateProgress(progress, remainingSeconds);
+                                    });
+                                }
+                            }
+                        });
+                        await handleRequestResponseError(result, requestParams);
+                        contentLength = result.contentLength;
+                        await result.content.toFile(partialFile);
+                        break;
+                    } catch (error) {
+                        // an error status of the server or a cancel is not worth another try
+                        keepPartial = !this.downloadCancelled && !(error instanceof HTTPError);
+                        if (!keepPartial || !networkService.connected || attempt >= DOWNLOAD_ATTEMPTS) {
+                            throw error;
                         }
-                        const progress = Math.round(((index + current / total) / langArray.length) * 100);
-                        if (progress !== currentProgress) {
-                            currentProgress = progress;
-                            const elapsedSeconds = (Date.now() - startTime) / 1000;
-                            const downloadedBytes = previousBytes + current;
-                            // the next languages are expected to weigh as much as the current one
-                            const remainingBytes = total - current + (langArray.length - index - 1) * total;
-                            const remainingSeconds = elapsedSeconds > 0 && downloadedBytes > 0 ? Math.ceil(remainingBytes / (downloadedBytes / elapsedSeconds)) : undefined;
-                            Utils.executeOnMainThread(() => {
-                                updateProgress(progress, remainingSeconds);
-                            });
-                        }
+                        await new Promise((resolve) => setTimeout(resolve, DOWNLOAD_RETRY_DELAY * attempt));
                     }
-                });
-                await handleRequestResponseError(result, requestParams);
-                await result.content.toFile(partialFile);
-                previousBytes += File.fromPath(partialFile).size;
-                if (result.contentLength > 0 && File.fromPath(partialFile).size !== result.contentLength) {
-                    throw new Error(`incomplete download of ${lang}: ${File.fromPath(partialFile).size}/${result.contentLength} bytes`);
+                }
+                keepPartial = false;
+                previousBytes += File.fromPath(partialFile).size - resumedBytes;
+                if (contentLength > 0 && File.fromPath(partialFile).size !== contentLength) {
+                    throw new Error(`incomplete download of ${lang}: ${File.fromPath(partialFile).size}/${contentLength} bytes`);
                 }
                 if (File.exists(destinationFile)) {
                     File.fromPath(destinationFile).remove();
@@ -420,8 +447,12 @@ export class OCRService extends Observable {
                 this.mDownloadedLanguages.push(lang);
                 ApplicationSettings.setString(`tesseract_data_${this.mDataType}`, JSON.stringify(this.mDownloadedLanguages));
             } catch (error) {
-                if (File.exists(partialFile)) {
-                    File.fromPath(partialFile).remove();
+                if (this.downloadCancelled || !keepPartial) {
+                    for (const leftover of [partialFile, partialStateFile]) {
+                        if (File.exists(leftover)) {
+                            File.fromPath(leftover).remove();
+                        }
+                    }
                 }
                 if (this.downloadCancelled) {
                     return false;
