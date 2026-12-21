@@ -12,6 +12,7 @@
     import { onDestroy, onMount } from 'svelte';
     import type { Writable } from 'svelte/store';
     import PKPassCardCell from '~/components/pkpass/PKPassCardCell.svelte';
+    import { getCurrentPassPage } from '~/utils/pkpass';
     import CardPhotoFace from '~/components/list/CardPhotoFace.svelte';
     import CardRow from '~/components/list/CardRow.svelte';
     import CardRowPass from '~/components/list/CardRowPass.svelte';
@@ -349,13 +350,13 @@
                 {syncEnabled}
                 on:tap={() => onItemTap(item)}
                 on:longPress={(e) => onItemLongPress(item, e)}>
-                <PKPassCardCell borderRadius={tileRadius} {item} {itemWidth} layout="cardholder" pkpass={item.doc.pages[0]?.pkpass} />
+                <PKPassCardCell borderRadius={tileRadius} {item} {itemWidth} layout="cardholder" pkpass={getCurrentPassPage(item.doc.pages)?.pkpass} />
             </CardTile>
         </absolutelayout>
     </Template>
     <Template key="pkpass_full" let:item>
         <CardTile height={itemRowHeight} {item} layout="full" {nbColumns} syncColors={getSyncColors(item)} {syncEnabled} on:tap={() => onItemTap(item)} on:longPress={(e) => onItemLongPress(item, e)}>
-            <PKPassCardCell borderRadius={tileRadius} {item} {itemWidth} layout="full" pkpass={item.doc.pages[0]?.pkpass} />
+            <PKPassCardCell borderRadius={tileRadius} {item} {itemWidth} layout="full" pkpass={getCurrentPassPage(item.doc.pages)?.pkpass} />
         </CardTile>
     </Template>
     <Template key="pkpass_columns" let:item>
@@ -368,7 +369,7 @@
             {syncEnabled}
             on:tap={() => onItemTap(item)}
             on:longPress={(e) => onItemLongPress(item, e)}>
-            <PKPassCardCell borderRadius={tileRadius} {item} {itemWidth} layout="columns" pkpass={item.doc.pages[0]?.pkpass} />
+            <PKPassCardCell borderRadius={tileRadius} {item} {itemWidth} layout="columns" pkpass={getCurrentPassPage(item.doc.pages)?.pkpass} />
         </CardTile>
     </Template>
     <Template key="pkpass_list" let:item>

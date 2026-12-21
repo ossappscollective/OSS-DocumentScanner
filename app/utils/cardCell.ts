@@ -1,6 +1,6 @@
 import dayjs from 'dayjs';
 import type { Item } from '~/components/list/Item';
-import { documentHasPKPassData } from '~/utils/pkpass';
+import { documentHasPKPassData, getCurrentPassPage } from '~/utils/pkpass';
 import { pickCardColor } from '~/utils/cardColors';
 import { lc } from '~/helpers/locale';
 import { isEInk } from '~/helpers/theme';
@@ -22,7 +22,7 @@ export function getCardVariant(item?: Item): CardVariant {
 
 export function getCardDisplay(item: Item) {
     const { doc } = item;
-    const page = doc.pages[0];
+    const page = getCurrentPassPage(doc.pages) ?? doc.pages[0];
     const autoName = isAutoName(doc.name);
     return {
         page,
