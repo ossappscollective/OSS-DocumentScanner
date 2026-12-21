@@ -1,7 +1,7 @@
 <script lang="ts">
     import { Color } from '@nativescript/core';
     import { PKPass, PKPassField, PKPassStyle, PKPassType } from '~/models/PKPass';
-    import { colors, fontScale, isLandscape, windowInset } from '~/variables';
+    import { colors, fontScale, isLandscape, lightPasses, windowInset } from '~/variables';
     import { qrcodeService } from '~/services/qrcode';
     import { getBarcodeSVG, getFieldTextAlignment, getPKPassColors, getTransitIcon } from '~/utils/pkpass';
     import { lang, lc } from '~/helpers/locale';
@@ -9,6 +9,7 @@
     import { showError } from '@shared/utils/showError';
     import { OCRDocument } from '~/models/OCRDocument';
     import { openLink } from '~/utils/ui';
+    import PassLogo from '~/components/pkpass/PassLogo.svelte';
     import PKPassFieldLabel from '~/components/pkpass/PKPassFieldLabel.svelte';
     import PKPassHeaderFields from '~/components/pkpass/PKPassHeaderFields.svelte';
 
@@ -42,7 +43,7 @@
     const primaryFieldsCount = structure?.primaryFields?.length ?? 0;
     const auxiliaryFieldsCount = structure?.auxiliaryFields?.length ?? 0;
 
-    $: ({ backgroundColor, foregroundColor, labelColor } = getPKPassColors(passData, colorSurface));
+    $: ({ backgroundColor, foregroundColor, labelColor, logoBackground } = getPKPassColors(passData, colorSurface, $lightPasses));
     // Apple PKPass image specifications - prefer @2x for quality
     const logoImage = pkpass?.images?.logo2x || pkpass?.images?.logo; // Max 160x50 points
     const iconImage = pkpass?.images?.icon2x || pkpass?.images?.icon; // 29x29 points
@@ -106,13 +107,13 @@
         <gridlayout columns="auto,*,auto,auto">
             <!-- Logo (max 160x50 points per Apple spec) -->
             {#if logoImage}
-                <image col={0} height={50} src={logoImage} stretch="aspectFit" verticalAlignment="top" />
+                <PassLogo col={0} height={50} {logoBackground} src={logoImage} verticalAlignment="top" />
             {:else if !iconImage}
                 <!-- Just name if no icon or logo -->
                 <label col={0} color={foregroundColor} fontSize={14 * $fontScale} fontWeight="bold" maxLines={1} selectable={true} text={orgName} verticalAlignment="center" />
             {:else}
                 <!-- Name next to icon -->
-                <image col={0} height={50} src={iconImage} stretch="aspectFit" verticalAlignment="top" />
+                <PassLogo col={0} height={50} {logoBackground} src={iconImage} verticalAlignment="top" />
                 <label
                     col={1}
                     color={foregroundColor}

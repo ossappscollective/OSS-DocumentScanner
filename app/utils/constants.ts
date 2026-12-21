@@ -37,6 +37,7 @@ export const SETTINGS_DRAW_FOLDERS_BACKGROUND = 'draw_folder_background';
 export const SETTINGS_START_ON_CAM = 'start_on_cam';
 export const SETTINGS_FONT_CAM_MIRRORED = 'front_camera_mirrored';
 export const SETTINGS_FORCE_WHITE_BACKGROUND_QRCODE = 'force_white_background_qrcode';
+export const SETTINGS_PKPASS_LIGHT = 'pkpass_light';
 export const SETTINGS_NB_COLUMNS = 'nb_columns';
 export const SETTINGS_NB_COLUMNS_LANDSCAPE = 'nb_columns_landscape';
 export const SETTINGS_NB_COLUMNS_VIEW = 'nb_columns_view';

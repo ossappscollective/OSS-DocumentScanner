@@ -8,9 +8,9 @@
     import { appIcon } from '~/utils/appIcons';
     import { getCardDisplay } from '~/utils/cardCell';
     import { getTileColors } from '~/utils/cardColors';
-    import { getPKPassStatus } from '~/utils/pkpass';
+    import { getPKPassColors, getPKPassStatus } from '~/utils/pkpass';
     import type { Readable } from 'svelte/store';
-    import { colors } from '~/variables';
+    import { colors, lightPasses } from '~/variables';
 
     export let item: Item;
     export let height: number;
@@ -24,11 +24,13 @@
     $: ({ cardColor, hasCode, hasImage, hasStatus, label, page } = getCardDisplay(item));
     $: tile = getTileColors(cardColor, colorPrimary);
     $: status = pkPassCell && page?.pkpass ? getPKPassStatus(page.pkpass, lang, 'list') : undefined;
+    // a pass without a color keeps the tile: the logo can not be tinted for it
+    $: passBackground = page?.pkpass?.passData?.backgroundColor ? getPKPassColors(page.pkpass.passData, tile.fill, $lightPasses).backgroundColor : tile.fill;
 </script>
 
 <!-- the content of the thumbnail is the slot: a photo, a tile or a pass each have their own template -->
 <GroupedRow dividerInset={108} {height} {item} {selectionMode} {...$$restProps} on:tap on:longPress>
-    <gridlayout backgroundColor={pkPassCell ? (page?.pkpass?.passData?.backgroundColor ?? tile.fill) : hasImage ? null : tile.fill} borderRadius={11} height={60} verticalAlignment="center" width={96}>
+    <gridlayout backgroundColor={pkPassCell ? passBackground : hasImage ? null : tile.fill} borderRadius={11} height={60} verticalAlignment="center" width={96}>
         <slot />
         <SyncIndicator margin="0 0 5 6" shape="dot" size={8} {syncColors} verticalAlignment="bottom" visible={syncEnabled} />
     </gridlayout>

@@ -197,6 +197,8 @@
     "folders_settings_desc": "paramètres liés aux dossiers",
     "force_white_background_qrcode": "forcer le fond blanc du QRCode",
     "force_white_background_qrcode_desc": "certains lecteurs ne peuvent pas lire le QRCode noir sur fond blanc",
+    "pkpass_light": "pas de pass sombres",
+    "pkpass_light_desc": "affiche les pass sombres en blanc avec du texte noir, adapté aux écrans e-ink",
     "format": "format",
     "french": "Français",
     "full": "complet",

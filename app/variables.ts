@@ -2,7 +2,7 @@ import { ApplicationSettings } from '@nativescript/core';
 import { prefs } from '@shared/services/preferences';
 import { createGlobalEventListener, globalObservable } from '@shared/utils/svelte/ui';
 import { writable } from 'svelte/store';
-import { DEFAULT_DRAW_FOLDERS_BACKGROUND, SETTINGS_DRAW_FOLDERS_BACKGROUND, SETTINGS_START_ON_CAM } from './utils/constants';
+import { DEFAULT_DRAW_FOLDERS_BACKGROUND, SETTINGS_DRAW_FOLDERS_BACKGROUND, SETTINGS_PKPASS_LIGHT, SETTINGS_START_ON_CAM } from './utils/constants';
 
 export * from '@shared/variables';
 
@@ -54,3 +54,7 @@ prefs.on(`key:${SETTINGS_DRAW_FOLDERS_BACKGROUND}`, () => {
     globalObservable.notify({ eventName: SETTINGS_DRAW_FOLDERS_BACKGROUND, data: newValue });
 });
 export const onFolderBackgroundColorChanged = createGlobalEventListener(SETTINGS_DRAW_FOLDERS_BACKGROUND);
+
+/** the dark passes are shown light: the screens showing a pass follow the setting */
+export const lightPasses = writable(ApplicationSettings.getBoolean(SETTINGS_PKPASS_LIGHT, false));
+prefs.on(`key:${SETTINGS_PKPASS_LIGHT}`, () => lightPasses.set(ApplicationSettings.getBoolean(SETTINGS_PKPASS_LIGHT, false)));

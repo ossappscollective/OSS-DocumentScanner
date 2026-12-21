@@ -272,6 +272,8 @@
     "folders_settings_desc": "settings related to folders",
     "force_white_background_qrcode": "force white background QRCode",
     "force_white_background_qrcode_desc": "some readers can't read white QRCode on black background",
+    "pkpass_light": "no dark passes",
+    "pkpass_light_desc": "show the dark passes in white with black text, which suits e-ink screens",
     "format": "format",
     "french": "french",
     "front_cam_mirrored": "front camera mirrored",

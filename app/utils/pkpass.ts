@@ -10,6 +10,7 @@ import type { OCRDocument } from '~/models/OCRDocument';
 import { PKBarcodeFormat, PKPass, type PKPassBarcode, type PKPassData, type PKPassField, type PKPassImages, type PKPassStructure, PKPassStyle, PKPassTransitType, PKPassType } from '~/models/PKPass';
 import { type CardStatus, formatShortDate, getExpirationState } from './cardStatus';
 import { type BarcodeEncoding, toBarcodeEncoding } from './barcodeInput';
+import { contrastRatio } from './cardColors';
 import { CARD_RATIO } from './constants';
 import { loadImage, recycleImages } from './images';
 
@@ -344,16 +345,42 @@ export async function extractAndParsePKPassFile(pkpassFilePath: string, targetFo
     }
 }
 
-/** the colors a pass is drawn with: its own, else `fallbackBackground` with the text color readable on it */
-export function getPKPassColors(passData: Pick<PKPassData, 'backgroundColor' | 'foregroundColor' | 'labelColor'>, fallbackBackground: string) {
+const LABEL_CONTRAST_ON_WHITE = 4.5;
+
+/** the color darkened, keeping its hue, until it can be read on white */
+function darkenForWhite(color: string) {
+    const white = new Color('#ffffff');
+    const black = new Color('#000000');
+    let darkened = new Color(color);
+    for (let step = 0; step < 20 && contrastRatio(darkened, white) < LABEL_CONTRAST_ON_WHITE; step++) {
+        darkened = Color.mix(darkened, black, 10);
+    }
+    return darkened.hex.toLowerCase();
+}
+
+/**
+ * the colors a pass is drawn with: its own, else `fallbackBackground` with the text color readable on it.
+ * `light` is for the screens which do not suit a dark pass (e-ink): it gets a white background with black text, `logoBackground` is the color the logo was made for
+ */
+export function getPKPassColors(passData: Pick<PKPassData, 'backgroundColor' | 'foregroundColor' | 'labelColor'>, fallbackBackground: string, light = false) {
     const backgroundColor = passData.backgroundColor || fallbackBackground;
     const isDark = new Color(backgroundColor).getBrightness() < 145;
+    if (light && isDark) {
+        return {
+            backgroundColor: '#ffffff',
+            foregroundColor: '#000000',
+            labelColor: passData.labelColor ? darkenForWhite(passData.labelColor) : '#000000',
+            isDark: false,
+            logoBackground: backgroundColor
+        };
+    }
     const readable = isDark ? 'white' : 'black';
     return {
         backgroundColor,
         foregroundColor: passData.foregroundColor || readable,
         labelColor: passData.labelColor || readable,
-        isDark
+        isDark,
+        logoBackground: undefined as string | undefined
     };
 }
 

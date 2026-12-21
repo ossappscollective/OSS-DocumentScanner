@@ -1,8 +1,9 @@
-import { File } from '@nativescript/core';
+import { Color, File } from '@nativescript/core';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PKBarcodeFormat, PKPass, PKPassTransitType, PKPassType } from '~/models/PKPass';
 import { getSVGFromQRCode } from 'plugin-nativeprocessor';
+import { contrastRatio } from './cardColors';
 import {
     documentHasPKPassData,
     getBarcodeFormat,
@@ -207,6 +208,49 @@ describe('getPKPassColors', () => {
 
     it('is not dark on a light background, whatever the text color', () => {
         expect(getPKPassColors({ backgroundColor: '#f0f0f0', foregroundColor: '#ffffff' } as any, '#000000').isDark).toBe(false);
+    });
+
+    describe('light', () => {
+        const darkPass = { backgroundColor: 'rgb(14,20,38)', foregroundColor: 'rgb(255,255,255)', labelColor: 'rgb(141,232,254)' } as any;
+
+        it('turns a dark pass white with black text', () => {
+            const colors = getPKPassColors(darkPass, '#ffffff', true);
+            expect(colors).toMatchObject({ backgroundColor: '#ffffff', foregroundColor: '#000000', isDark: false });
+        });
+
+        it('keeps the hue of the label color and darkens it until it is readable on white', () => {
+            const { labelColor } = getPKPassColors(darkPass, '#ffffff', true);
+            expect(contrastRatio(new Color(labelColor), new Color('#ffffff'))).toBeGreaterThanOrEqual(4.5);
+            const original = new Color('rgb(141,232,254)');
+            const darkened = new Color(labelColor);
+            expect(darkened.getLuminance()).toBeLessThan(original.getLuminance());
+            expect(darkened.b).toBeGreaterThan(darkened.r);
+        });
+
+        it('keeps a label color which is already readable', () => {
+            const colors = getPKPassColors({ ...darkPass, labelColor: '#003366' }, '#ffffff', true);
+            expect(colors.labelColor).toBe('#003366');
+        });
+
+        it('has black labels for a pass without label color', () => {
+            expect(getPKPassColors({ backgroundColor: '#101010' } as any, '#ffffff', true)).toMatchObject({ backgroundColor: '#ffffff', foregroundColor: '#000000', labelColor: '#000000' });
+        });
+
+        it('gives the original color to what was made for it, the logo', () => {
+            expect(getPKPassColors(darkPass, '#ffffff', true).logoBackground).toBe('rgb(14,20,38)');
+        });
+
+        it('leaves a light pass as it is', () => {
+            const lightPass = { backgroundColor: '#f0f0f0', foregroundColor: '#112233', labelColor: '#556677' } as any;
+            expect(getPKPassColors(lightPass, '#ffffff', true)).toEqual(getPKPassColors(lightPass, '#ffffff'));
+            expect(getPKPassColors(lightPass, '#ffffff', true).logoBackground).toBeUndefined();
+        });
+
+        it('leaves a dark pass as it is when it is not asked', () => {
+            const colors = getPKPassColors(darkPass, '#ffffff');
+            expect(colors).toMatchObject({ backgroundColor: 'rgb(14,20,38)', foregroundColor: 'rgb(255,255,255)', labelColor: 'rgb(141,232,254)', isDark: true });
+            expect(colors.logoBackground).toBeUndefined();
+        });
     });
 
     it('ignores empty colors', () => {

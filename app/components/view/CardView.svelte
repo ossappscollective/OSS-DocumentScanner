@@ -55,7 +55,8 @@
     } from '~/utils/ui';
     import { FILMSTRIP_CELL_MARGIN, FILMSTRIP_COL_WIDTH, FILMSTRIP_HEIGHT, FILMSTRIP_THUMBNAIL_RADIUS, PEEK_WIDTH, getCardViewLayout, getFilmstripLayout } from '~/components/view/CardViewLayout';
     import { getHorizontalInsets, getIOSHorizontalSafeInset } from '~/utils/safeArea';
-    import { colors, fonts, hasCamera, isLandscape, onFontScaleChanged, screenHeightDips, screenWidthDips, windowInset } from '~/variables';
+    import { colors, fonts, hasCamera, isLandscape, lightPasses, onFontScaleChanged, screenHeightDips, screenWidthDips, windowInset } from '~/variables';
+    import PassLogo from '~/components/pkpass/PassLogo.svelte';
     import PKPassView from '~/components/pkpass/PKPassView.svelte';
 
     // Android: the zones overlap the bottom edge of the plate of the name
@@ -111,7 +112,7 @@
     $: isPKPassDocument = documentHasPKPassData(document);
     // the bars take the color of the pass shown, so it fills the screen
     $: currentPass = isPKPassDocument ? (document.pages[currentQRCodeIndex]?.pkpass ?? document.pages.find((p) => p.pkpass)?.pkpass) : null;
-    $: passColors = getPKPassColors(currentPass?.passData ?? {}, colorBackground);
+    $: passColors = getPKPassColors(currentPass?.passData ?? {}, colorBackground, $lightPasses);
     // the logo of the pass is in the bar
     $: passLogo = currentPass?.images?.logo2x || currentPass?.images?.logo || currentPass?.images?.icon2x || currentPass?.images?.icon;
     // the color set on the card, else the color extracted from its first photo when it is colorful, else the app seed
@@ -993,7 +994,7 @@
         {#if __ANDROID__ && isPKPassDocument && passLogo && nbSelected === 0}
             <!-- the logo of the pass is before the title: the title view replaces the title of the bar -->
             <gridlayout columns="auto,*" verticalAlignment="center">
-                <image height={PASS_LOGO_HEIGHT} src={passLogo} stretch="aspectFit" />
+                <PassLogo height={PASS_LOGO_HEIGHT} logoBackground={passColors.logoBackground} src={passLogo} />
                 <label col={1} color={passColors.foregroundColor} margin="0 0 0 16" maxLines={2} verticalAlignment="center" visibility={$isLandscape || titleScrolled ? 'visible' : 'collapsed'}>
                     <span fontSize={20} text={document.name} />
                     <span fontSize={13} text={$isLandscape ? '\n' + dayjs(document.createdDate).format('LL') : ''} />
@@ -1024,7 +1025,7 @@
                     <appBarItem glass={false} ios.position="left">
                         <!-- iOS sizes a bar item from the intrinsic size of its view (an image view: the size of its pixels): a layout is sized by its content -->
                         <gridlayout height={PASS_LOGO_HEIGHT}>
-                            <image height={PASS_LOGO_HEIGHT} horizontalAlignment="left" src={passLogo} stretch="aspectFit" />
+                            <PassLogo height={PASS_LOGO_HEIGHT} horizontalAlignment="left" logoBackground={passColors.logoBackground} src={passLogo} />
                         </gridlayout>
                     </appBarItem>
                 {/if}

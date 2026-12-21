@@ -1,10 +1,11 @@
 <script lang="ts">
+    import PassLogo from '~/components/pkpass/PassLogo.svelte';
     import PKPassFieldLabel from '~/components/pkpass/PKPassFieldLabel.svelte';
     import CardStatusChips from '~/components/common/CardStatusChips.svelte';
     import { lang } from '~/helpers/locale';
     import { PKPass, PKPassStyle, PKPassType } from '~/models/PKPass';
     import { type PKPassStatusLayout, getFieldTextAlignment, getPKPassColors, getPKPassStatus, getTransitIcon } from '~/utils/pkpass';
-    import { colors } from '~/variables';
+    import { colors, lightPasses } from '~/variables';
     import { Item } from '~/components/list/MainList.svelte';
 
     const FIELD_LINE_HEIGHT = 15;
@@ -18,7 +19,7 @@
     $: ({ colorSurface } = $colors);
 
     $: passData = pkpass?.passData;
-    $: ({ backgroundColor, foregroundColor, labelColor } = getPKPassColors(passData, colorSurface));
+    $: ({ backgroundColor, foregroundColor, labelColor, logoBackground } = getPKPassColors(passData, colorSurface, $lightPasses));
     // Apple PKPass image specifications - prefer @2x for quality
     $: logoImage = pkpass?.images?.logo2x || pkpass?.images?.logo; // Max 160x50 points
     $: iconImage = pkpass?.images?.icon2x || pkpass?.images?.icon; // 29x29 points
@@ -93,11 +94,11 @@
             <stacklayout col={2} orientation="horizontal" verticalAlignment="top">
                 <!-- Logo takes priority (Apple spec: max 160x50, scaled to 80px width max for card) -->
                 <!-- Icon (Apple spec: 29x29, scaled to ~20px for card) + Name -->
-                <image
+                <PassLogo
                     height={(logoImage ? 40 : 20) * scaleFactor}
+                    {logoBackground}
                     marginLeft={(logoImage ? 8 : 6) * scaleFactor}
                     src={logoImage || iconImage}
-                    stretch="aspectFit"
                     verticalAlignment="center"
                     visibility={logoImage || iconImage ? 'visible' : 'collapse'}
                     width={(logoImage ? 80 : 20) * scaleFactor} />
