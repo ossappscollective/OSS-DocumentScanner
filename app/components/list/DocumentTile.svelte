@@ -23,7 +23,7 @@
 
     $: color = __IOS__ ? colorOnSurface : colorOnPrimaryContainer;
     $: page = item.doc.pages[0];
-    $: autoName = isAutoName(item.doc.name);
+    $: autoName = isAutoName(item.doc.name, item.doc.createdDate);
     $: label = autoName ? dayjs(item.doc.createdDate).format('ll') : item.doc.name;
     $: pill = getInfoPill(item.doc.pages.length, item.doc.favorite === 1);
 </script>

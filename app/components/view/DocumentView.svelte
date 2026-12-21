@@ -107,7 +107,7 @@
     $: hasOriginals = document.pages.some((current) => current.sourceImagePath);
     $: services = getSyncedServices(document._synced, $syncServicesStore, SERVICES_SYNC_MASK, SERVICES_SYNC_COLOR);
     // an auto named document is titled by its date and time, a named one has its date in the subtitle
-    $: autoName = isAutoName(document.name);
+    $: autoName = isAutoName(document.name, document.createdDate);
     $: title = autoName ? dayjs(document.createdDate).format('lll') : document.name;
     $: subtitle = [...(autoName ? [] : [dayjs(document.createdDate).format('ll')]), lcp('nb_pages', document.pages.length), formatStorageSizes(computeStorageSizes(document.pages))].join(' · ');
 
