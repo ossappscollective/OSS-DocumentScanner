@@ -1,8 +1,9 @@
 <script lang="ts">
     import { Color } from '@nativescript/core';
     import { PKPass, PKPassField, PKPassStyle, PKPassType } from '~/models/PKPass';
-    import { colors, fontScale, isLandscape, lightPasses, windowInset } from '~/variables';
+    import { colors, fontScale, isLandscape, lightPasses, screenWidthDips, windowInset } from '~/variables';
     import { qrcodeService } from '~/services/qrcode';
+    import { getSharedValueSize } from '~/utils/fieldFit';
     import { getBarcodeSVG, getFieldTextAlignment, getPKPassColors, getTransitIcon } from '~/utils/pkpass';
     import { lang, lc } from '~/helpers/locale';
     import { isEInk } from '@shared/helpers/theme';
@@ -43,6 +44,13 @@
     const primaryFieldsCount = structure?.primaryFields?.length ?? 0;
     const auxiliaryFieldsCount = structure?.auxiliaryFields?.length ?? 0;
 
+    // the origin and the destination share the size the longest one needs: one column is the half of what the transit icon leaves
+    $: fieldsWidth = $isLandscape ? screenWidthDips - BARCODE_LANDSCAPE_WIDTH - 48 : screenWidthDips - 32;
+    $: transitValueSize = getSharedValueSize(
+        (structure?.primaryFields ?? []).map((field) => pkpass.formatFieldValue(field, lang)),
+        (fieldsWidth - (50 * $fontScale + 32)) / 2 / $fontScale,
+        32
+    );
     $: ({ backgroundColor, foregroundColor, labelColor, logoBackground } = getPKPassColors(passData, colorSurface, $lightPasses));
     // Apple PKPass image specifications - prefer @2x for quality
     const logoImage = pkpass?.images?.logo2x || pkpass?.images?.logo; // Max 160x50 points
@@ -168,7 +176,7 @@
                             textAlignment="left"
                             value={renderFieldValue(structure.primaryFields[0])}
                             valueColor={foregroundColor}
-                            valueSize={32}
+                            valueSize={transitValueSize}
                             valueWeight="bold" />
 
                         <!-- Transit icon in center -->
@@ -192,7 +200,7 @@
                             textAlignment="right"
                             value={renderFieldValue(structure.primaryFields[1])}
                             valueColor={foregroundColor}
-                            valueSize={32}
+                            valueSize={transitValueSize}
                             valueWeight="bold" />
                     </gridlayout>
                 {:else}

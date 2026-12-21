@@ -5,6 +5,7 @@
     import { lang } from '~/helpers/locale';
     import { PKPass, PKPassStyle, PKPassType } from '~/models/PKPass';
     import { type PKPassStatusLayout, getFieldTextAlignment, getPKPassColors, getPKPassStatus, getTransitIcon } from '~/utils/pkpass';
+    import { getSharedValueSize } from '~/utils/fieldFit';
     import { colors, lightPasses } from '~/variables';
     import { Item } from '~/components/list/MainList.svelte';
 
@@ -33,6 +34,12 @@
     $: status = getPKPassStatus(pkpass, lang, layout);
     $: transitIcon = getTransitIcon(structure?.transitType);
     $: withTransitionIcon = transitIcon && primaryFields.length === 2;
+    // the origin and the destination share the size the longest one needs: a column is the half of what the transit icon leaves
+    $: transitValueSize = getSharedValueSize(
+        primaryFields.map((field) => getFieldValue(field)),
+        (itemWidth - 24 * scaleFactor - 62 * scaleFactor) / 2,
+        28 * scaleFactor
+    );
 
     // Get organization name
     $: orgName = passData?.organizationName || getLocalizedText(passData?.logoText) || item?.doc?.name || '';
@@ -129,7 +136,7 @@
                 scaleWithFont={false}
                 value={getFieldValue(primaryFields[0])}
                 valueColor={foregroundColor}
-                valueSize={28 * scaleFactor}
+                valueSize={transitValueSize}
                 valueWeight="bold"
                 verticalAlignment="center"
                 visibility={withTransitionIcon ? 'visible' : 'collapsed'} />
@@ -160,7 +167,7 @@
                 textAlignment="right"
                 value={getFieldValue(primaryFields[1])}
                 valueColor={foregroundColor}
-                valueSize={28 * scaleFactor}
+                valueSize={transitValueSize}
                 valueWeight="bold"
                 verticalAlignment="center"
                 visibility={withTransitionIcon ? 'visible' : 'collapsed'} />
