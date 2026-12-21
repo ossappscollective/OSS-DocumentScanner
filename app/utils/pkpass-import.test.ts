@@ -5,17 +5,6 @@ import { unzip } from 'plugin-zip';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { importPKPassFiles } from './pkpass-import';
 
-// the fake unzip is synchronous and the passes share a temp folder: import one after the other
-vi.mock('@shared/utils/batch', () => ({
-    doInBatch: async <T, U>(items: T[], handler: (item: T, index: number) => Promise<U>) => {
-        const results: U[] = [];
-        for (const [index, item] of items.entries()) {
-            results.push(await handler(item, index));
-        }
-        return results;
-    }
-}));
-
 const scratch = vi.hoisted(() => {
     const nodeFs = require('node:fs');
     const nodeOs = require('node:os');
@@ -173,5 +162,26 @@ describe('importPKPassFiles', () => {
             const savedPass = JSON.parse(fs.readFileSync(nodePath.join(document.folderPath.path, page.id, 'pkpass', 'pass.json'), 'utf8'));
             expect(savedPass).toEqual(expectedOrder[index]);
         });
+    });
+
+    it('keeps the files of each pass when they are imported together', async () => {
+        const passes = ['Eurowings.pkpass', '2YRvwooZ8wswnTZZhBbCeR.pkpass', 'Pass-Example-Generic.pkpass', 'DCBLN24-QLUKT-1-passbook.pkpass'].map((fileName) => nodePath.join(FIXTURES_DIR, fileName));
+
+        const document = await importPKPassFiles(passes);
+
+        expect(document.pages).toHaveLength(passes.length);
+        expect(new Set(document.pages.map((page) => page.id)).size).toBe(passes.length);
+        for (const page of document.pages) {
+            expect(fs.existsSync(nodePath.join(document.folderPath.path, page.id, 'pkpass', 'pass.json'))).toBe(true);
+        }
+    });
+
+    it('keeps a file:// source in place', async () => {
+        const source = nodePath.join(scratch, 'source.pkpass');
+        fs.copyFileSync(nodePath.join(FIXTURES_DIR, 'Eurowings.pkpass'), source);
+
+        await importPKPassFiles(['file://' + source]);
+
+        expect(fs.existsSync(source)).toBe(true);
     });
 });
