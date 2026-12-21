@@ -7,6 +7,7 @@ import {
     documentHasPKPassData,
     getBarcodeFormat,
     getBarcodeSVG,
+    getCurrentPassPage,
     getFieldTextAlignment,
     getPKPassColors,
     getPKPassDisplayName,
@@ -400,5 +401,54 @@ describe('sortPagesByPassDate', () => {
         const pages = [boarding('later', '2026-12-25T18:16:00Z'), boarding('first', '2026-12-20T09:21:00Z')];
         sortPagesByPassDate(pages);
         expect(ids(pages)).toEqual(['later', 'first']);
+    });
+});
+
+describe('getCurrentPassPage', () => {
+    const now = dayjs('2026-12-21T12:00:00Z');
+    function pageOf(id: string, passData: any) {
+        const pass = new PKPass('id', id);
+        pass.passData = { formatVersion: 1, ...passData };
+        return { id, pkpass: pass };
+    }
+    const boarding = (id: string, relevantDate: string, extra: any = {}) => pageOf(id, { boardingPass: {}, relevantDate, ...extra });
+
+    it('is the first pass which is not over', () => {
+        const pages = [boarding('past1', '2026-12-20T09:21:00Z'), boarding('past2', '2026-12-20T11:04:00Z'), boarding('next', '2026-12-25T14:28:00Z'), boarding('last', '2026-12-25T18:16:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('next');
+    });
+
+    it('does not depend on the order of the pages', () => {
+        const pages = [boarding('last', '2026-12-25T18:16:00Z'), boarding('past', '2026-12-20T09:21:00Z'), boarding('next', '2026-12-25T14:28:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('next');
+    });
+
+    it('is the latest pass when all are over, whatever the order of the pages', () => {
+        const pages = [boarding('recent', '2026-12-20T09:21:00Z'), boarding('old', '2026-12-18T09:21:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('recent');
+    });
+
+    it('is the first pass when none is over', () => {
+        const pages = [boarding('first', '2026-12-22T09:21:00Z'), boarding('second', '2026-12-25T14:28:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('first');
+    });
+
+    it('is the last pass when all are over', () => {
+        const pages = [boarding('old', '2026-12-18T09:21:00Z'), boarding('recent', '2026-12-20T09:21:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('recent');
+    });
+
+    it('skips a voided pass', () => {
+        const pages = [boarding('voided', '2026-12-25T14:28:00Z', { voided: true }), boarding('valid', '2026-12-26T14:28:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('valid');
+    });
+
+    it('does not expire a pass without a date', () => {
+        const pages = [boarding('past', '2026-12-20T09:21:00Z'), pageOf('undated', { generic: {} })];
+        expect(getCurrentPassPage(pages, now).id).toBe('undated');
+    });
+
+    it('is nothing for a card without a pass', () => {
+        expect(getCurrentPassPage([{ id: 'photo' }], now)).toBeUndefined();
     });
 });

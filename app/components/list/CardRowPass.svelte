@@ -1,10 +1,11 @@
 <script lang="ts">
     import { Utils } from '@akylas/nativescript';
     import { Item } from '~/components/list/MainList.svelte';
+    import { getCurrentPassPage } from '~/utils/pkpass';
 
     export let item: Item;
 
-    $: images = item.doc.pages[0]?.pkpass?.images;
+    $: images = getCurrentPassPage(item.doc.pages)?.pkpass?.images;
     $: logo = images?.logo2x || images?.logo || images?.icon2x || images?.icon;
 </script>
 

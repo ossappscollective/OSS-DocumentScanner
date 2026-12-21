@@ -1793,6 +1793,17 @@ export function sortPagesByPassDate<T extends { pkpass?: PKPass }>(pages: T[]): 
         .map(({ page }) => page);
 }
 
+function isPassOver(pass: PKPass, now: Dayjs) {
+    const { end } = getPassDates(pass);
+    return pass.isVoided() || (Number.isFinite(end) && getExpirationState(end, now) === 'expired');
+}
+
+/** the pass a card stands for: the first by date which is not over, else the last one (a card without pass has none) */
+export function getCurrentPassPage<T extends { pkpass?: PKPass }>(pages: T[], now: Dayjs = dayjs()): T | undefined {
+    const passPages = sortPagesByPassDate(pages.filter((page) => page.pkpass));
+    return passPages.find((page) => !isPassOver(page.pkpass, now)) ?? passPages[passPages.length - 1];
+}
+
 /** what a pass has to say at a glance, as the status chips of the other cards: its date or expiration, its gate and its seat */
 export function getPKPassStatus(pass: PKPass, lang: string, layout: PKPassStatusLayout, now: Dayjs = dayjs()) {
     const result: CardStatus[] = [];

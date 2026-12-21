@@ -39,7 +39,7 @@
     import { getSelectedPages, subscribeDocumentEvents } from '~/utils/documentView';
     import { formatExtraValue, getExtraFields } from '~/utils/extraFields';
     import { getTopBrightness } from '~/utils/images';
-    import { documentHasPKPassData, getPKPassColors } from '~/utils/pkpass';
+    import { documentHasPKPassData, getCurrentPassPage, getPKPassColors } from '~/utils/pkpass';
     import { getFormatedDateForFilename } from '~/utils/utils.common';
     import {
         detectOCR,
@@ -96,7 +96,8 @@
         titleScrolled = event.scrollY > TITLE_SCROLL_OFFSET;
     }
     let qrcodes: QRCodeItem[];
-    let currentQRCodeIndex = 0;
+    // a card with several passes opens on the one which is not over
+    let currentQRCodeIndex = Math.max(0, document.pages.indexOf(getCurrentPassPage(document.pages)));
     let currentImageIndex = 0;
     let page: NativeViewElementNode<Page>;
     let collectionView: NativeViewElementNode<CollectionView>;
@@ -255,7 +256,16 @@
     async function getQRCodeImage(qrcode, color) {
         return qrcodeService.getQRCodeSVG(qrcode, screenWidthDips, color);
     }
+    // the pass the pager must go back to when new items reset it (see onDocumentUpdated)
+    let passIndexToRestore = -1;
     function onSelectedIndex(event) {
+        if (Date.now() < ignorePagerIndexUntil) {
+            if (passIndexToRestore >= 0 && event.object.selectedIndex !== passIndexToRestore) {
+                const restoredIndex = passIndexToRestore;
+                setTimeout(() => pager?.nativeElement?.scrollToIndexAnimated(restoredIndex, false), 0);
+            }
+            return;
+        }
         currentQRCodeIndex = event.object.selectedIndex;
     }
     // the popovers still need a view to be anchored to
@@ -580,8 +590,12 @@
     function onDocumentUpdated(event: DocumentUpdatedEventData) {
         if (document.id === event.doc.id) {
             document = event.doc;
-            // the pages were reordered (reorder, reverse): the pager and the strip follow the new order from the first photo
-            if (event.changedProps?.has('pagesOrder')) {
+            if (documentHasPKPassData(document)) {
+                // new items send the pager back to its first page by itself: it stays on the pass shown
+                passIndexToRestore = currentQRCodeIndex;
+                ignorePagerIndexUntil = Date.now() + 600;
+            } else if (event.changedProps?.has('pagesOrder')) {
+                // the pages were reordered (reorder, reverse): the pager and the strip follow the new order from the first photo
                 // the pager goes back to its first page by itself with the new items: its events are ignored meanwhile
                 ignorePagerIndexUntil = Date.now() + 600;
                 items.splice(0, items.length, ...document.pages.map((photo, index) => ({ selected: false, page: photo, document, current: index === 0 })));
@@ -1044,7 +1058,7 @@
         {#if CARD_APP && isPKPassDocument}
             <!-- the app bar pads its scroll target for the bottom toolbar: this empty one keeps it off the pager, so the pages go under the toolbar -->
             <scrollview id="cardScroll" height={0} />
-            <pager bind:this={pager} items={document.pages} transformers="zoomOut" on:loaded={allowSwipeBack} on:selectedIndexChange={onSelectedIndex}>
+            <pager bind:this={pager} items={document.pages} selectedIndex={currentQRCodeIndex} transformers="zoomOut" on:loaded={allowSwipeBack} on:selectedIndexChange={onSelectedIndex}>
                 <Template let:item>
                     <stacklayout padding="0">
                         <PKPassView bottomPadding={$windowInset.bottom + FLOATING_TOOLBAR_OFFSET} {document} fullscreen={true} pkpass={item.pkpass} showLogo={false} />
