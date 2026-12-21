@@ -198,11 +198,13 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
     const importPKPassUri = async (uri: string): Promise<OCRPage[]> => {
         // Copy URI content to temp file if needed
         let pkpassPath = uri;
+        let isTempCopy = false;
         if (__ANDROID__ && uri.startsWith('content://')) {
             // Copy content URI to temp file
             const tempDir = knownFolders.temp().path;
             const fileName = `temp_${Date.now()}.pkpass`;
             pkpassPath = path.join(tempDir, fileName);
+            isTempCopy = true;
 
             const context = Utils.android.getApplicationContext();
             const contentResolver = context.getContentResolver();
@@ -248,7 +250,7 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
             }
         } finally {
             // Clean up temp file if created
-            if (pkpassPath !== uri && File.exists(pkpassPath)) {
+            if (isTempCopy && File.exists(pkpassPath)) {
                 File.fromPath(pkpassPath).remove();
             }
         }

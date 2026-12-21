@@ -169,4 +169,13 @@ describe('importPKPassFiles', () => {
     it('still rejects a file that is neither a pass nor a bundle', async () => {
         await expect(importPKPassFiles([nodePath.join(FIXTURES_DIR, '..', 'passes', 'missing.pkpass')])).rejects.toThrow('PKPass file not found');
     });
+
+    it('keeps a file:// source in place', async () => {
+        const source = nodePath.join(scratch, 'source.pkpass');
+        fs.copyFileSync(PASSES[0], source);
+
+        await importPKPassFiles(['file://' + source]);
+
+        expect(fs.existsSync(source)).toBe(true);
+    });
 });
