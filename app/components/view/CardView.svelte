@@ -738,7 +738,7 @@
         }
     }
     function getDocumentMenu(withImages: boolean, pkpass: boolean, nbPages: number): MenuItem[] {
-        const options: { id: string; name: string }[] = [{ id: 'rename', name: lc('rename') }];
+        const options: { id: string; name: string }[] = pkpass ? [] : [{ id: 'rename', name: lc('rename') }];
         if (withImages && !pkpass) {
             options.push(
                 { id: 'select_all', name: lc('select_all') },
@@ -752,7 +752,7 @@
         return [
             ...optionsToMenuItems(options, (option) => runDocumentOption(option.id)),
             ...(withImages && !pkpass ? [{ title: lc('show_fullscreen_images'), icon: appIcon('fullscreen'), onSelect: () => showFullscreen(currentImageIndex) }] : []),
-            { separator: true },
+            ...(pkpass ? [] : [{ separator: true }]),
             { title: lc('delete'), icon: appIcon('delete'), destructive: true, onSelect: deleteDoc }
         ];
     }
@@ -802,7 +802,7 @@
                   ...(share ? [share] : []),
                   ...(!pkpass
                       ? [{ spacer: true }, { text: lc('add'), icon: appIcon('add'), color: accent.accent, menu: addMenu }, { text: lc('edit'), prominent: true, color: accent.accent, onTap: openEdit }]
-                      : [])
+                      : [{ spacer: true }, { text: lc('edit'), prominent: true, color: accent.accent, onTap: openEdit }])
               ]
             : [];
     }
@@ -1321,13 +1321,10 @@
         {#if __ANDROID__ && nbSelected === 0 && !$isLandscape}
             <stacklayout class="fabHolder" marginBottom={Math.min(60, $windowInset.bottom)} orientation="horizontal">
                 {#if isPKPassDocument}
-                    <uifloatingactionbutton
-                        class="editFab"
-                        backgroundColor={passColors.foregroundColor}
-                        color={passColors.backgroundColor}
-                        src={appIcon('export')}
-                        text={lc('export')}
-                        on:tap={showExportMenu} />
+                    {#if canBeExportedToPDF}
+                        <uibutton class="addFab" backgroundColor={passColors.foregroundColor} color={passColors.backgroundColor} {...{ src: appIcon('export') }} variant="contained" on:tap={showExportMenu} />
+                    {/if}
+                    <uifloatingactionbutton class="editFab" backgroundColor={passColors.foregroundColor} color={passColors.backgroundColor} src={appIcon('edit')} text={lc('edit')} on:tap={openEdit} />
                 {:else}
                     {#if canBeExportedToPDF}
                         <uibutton class="addFab" backgroundColor={accent.container} color={accent.accent} {...{ src: appIcon('export') }} variant="contained" on:tap={showExportMenu} />
