@@ -344,6 +344,20 @@ export async function extractAndParsePKPassFile(pkpassFilePath: string, targetFo
     }
 }
 
+/**
+ * Extract an Apple `.pkpasses` bundle (a zip of several `.pkpass` files)
+ * @param bundlePath Path to the bundle
+ * @param targetFolder Folder where to extract it
+ * @returns the extracted pass files, empty when the archive holds none (it is not a bundle)
+ */
+export async function extractPKPassBundle(bundlePath: string, targetFolder: Folder): Promise<string[]> {
+    await unzip({ archive: bundlePath, directory: targetFolder.path });
+    return targetFolder
+        .getEntitiesSync()
+        .map((entity) => entity.path)
+        .filter(isPKPassFile);
+}
+
 /** the colors a pass is drawn with: its own, else `fallbackBackground` with the text color readable on it */
 export function getPKPassColors(passData: Pick<PKPassData, 'backgroundColor' | 'foregroundColor' | 'labelColor'>, fallbackBackground: string) {
     const backgroundColor = passData.backgroundColor || fallbackBackground;

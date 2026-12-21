@@ -154,4 +154,19 @@ describe('importPKPassFiles', () => {
             Object.values<string>(page.pkpass.images).forEach((imagePath) => expect(fs.existsSync(imagePath)).toBe(true));
         });
     });
+
+    it('adds the passes of a .pkpasses bundle as pages next to loose passes', async () => {
+        const bundle = nodePath.join(FIXTURES_DIR, 'Eurowings.pkpasses');
+        const document = await importPKPassFiles([PASSES[1], bundle]);
+
+        expect(document.pages).toHaveLength(3);
+        expect(new Set(document.pages.map((page) => page.id)).size).toBe(3);
+        document.pages.forEach((page) => {
+            expect(fs.existsSync(nodePath.join(document.folderPath.path, page.id, 'pkpass', 'pass.json'))).toBe(true);
+        });
+    });
+
+    it('still rejects a file that is neither a pass nor a bundle', async () => {
+        await expect(importPKPassFiles([nodePath.join(FIXTURES_DIR, '..', 'passes', 'missing.pkpass')])).rejects.toThrow('PKPass file not found');
+    });
 });

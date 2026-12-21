@@ -14,6 +14,7 @@ import {
     convertEspassToPKPassData,
     convertPKPassDataToEspassJson,
     extractAndParsePKPassFile,
+    extractPKPassBundle,
     getBarcodeFormat,
     getFieldTextAlignment,
     getPKPassDisplayName,
@@ -656,6 +657,19 @@ describe('Eurowings.pkpasses (bundle)', () => {
         const targetFolder = newTargetFolder();
         await expect(extractAndParsePKPassFile(fixturePath('Eurowings.pkpasses'), targetFolder)).rejects.toThrow('No JSON descriptor found in pass file');
         expect(fs.readdirSync(targetFolder.path)).toEqual([]);
+    });
+});
+
+describe('extractPKPassBundle', () => {
+    it('returns the passes contained in a .pkpasses bundle', async () => {
+        const targetFolder = newTargetFolder();
+        const passPaths = await extractPKPassBundle(fixturePath('Eurowings.pkpasses'), targetFolder);
+        expect(passPaths.map((passPath) => nodePath.basename(passPath)).sort()).toEqual(['Eurowings copy.pkpass', 'Eurowings.pkpass']);
+        passPaths.forEach((passPath) => expect(isPKPassFile(passPath)).toBe(true));
+    });
+
+    it('returns nothing for a plain pass', async () => {
+        expect(await extractPKPassBundle(fixturePath('Eurowings.pkpass'), newTargetFolder())).toEqual([]);
     });
 });
 

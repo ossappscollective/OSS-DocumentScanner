@@ -151,7 +151,7 @@ function isPKPassUri(intent: android.content.Intent, uri: string): boolean {
     }
     // Check file extension as fallback
     const uriLower = uri.toLowerCase();
-    return uriLower.endsWith('.pkpass') || uriLower.endsWith('.espass');
+    return uriLower.endsWith('.pkpass') || uriLower.endsWith('.espass') || uriLower.endsWith('.pkpasses');
 }
 export const onAndroidNewItent = throttle(async function onAndroidNewItent(event: AndroidActivityNewIntentEventData) {
     DEV_LOG && console.log('onAndroidNewItent', Application.servicesStarted, securityService.validating);

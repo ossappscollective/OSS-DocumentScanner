@@ -70,6 +70,7 @@ import {
     PDFImportImages,
     PDF_EXT,
     PDF_IMPORT_IMAGES,
+    PKPASSES_EXT,
     PKPASS_EXT,
     PREVIEW_RESIZE_THRESHOLD,
     QRCODE_RESIZE_THRESHOLD,
@@ -127,7 +128,7 @@ export async function importAndScanImageOrPdfFromUris({ canGoToView = true, docu
                 }
                 fileNames.set(e, testStr);
                 acc.then((obj) => {
-                    if (CARD_APP && (testStr.endsWith(PKPASS_EXT) || testStr.endsWith(ESPASS_EXT))) {
+                    if (CARD_APP && (testStr.endsWith(PKPASS_EXT) || testStr.endsWith(ESPASS_EXT) || testStr.endsWith(PKPASSES_EXT))) {
                         obj[2].push(e);
                     } else if (testStr.endsWith(PDF_EXT)) {
                         obj[0].push(e);

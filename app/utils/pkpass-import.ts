@@ -2,7 +2,7 @@ import { ApplicationSettings, File, Folder, Utils, knownFolders, path } from '@n
 import type { DocFolder, OCRDocument, OCRPage, PageData } from '~/models/OCRDocument';
 import { DocumentAddedEventData, documentsService } from '~/services/documents';
 import { DOCUMENT_NAME_FORMAT, EVENT_DOCUMENT_ADDED, SETTINGS_DOCUMENT_NAME_FORMAT } from '~/utils/constants';
-import { extractAndParsePKPassFile, getPKPassDisplayName } from '~/utils/pkpass';
+import { extractAndParsePKPassFile, extractPKPassBundle, getPKPassDisplayName } from '~/utils/pkpass';
 import { getFormatedDateForFilename } from '~/utils/utils.common';
 import { copyFolderContent } from './file';
 
@@ -124,36 +124,7 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
     const name = getFormatedDateForFilename(date, ApplicationSettings.getString(SETTINGS_DOCUMENT_NAME_FORMAT, DOCUMENT_NAME_FORMAT), false);
     // DEV_LOG && console.log('createDocument', docId);
     const document = await documentsService.documentRepository.createDocument({ id: docId, name, ...(folder ? { folders: [folder.id] } : {}) } as any);
-    const importPKPassUri = async (uri: string) => {
-        // Copy URI content to temp file if needed
-        let pkpassPath = uri;
-        if (__ANDROID__ && uri.startsWith('content://')) {
-            // Copy content URI to temp file
-            const tempDir = knownFolders.temp().path;
-            const fileName = `temp_${Date.now()}.pkpass`;
-            pkpassPath = path.join(tempDir, fileName);
-
-            const context = Utils.android.getApplicationContext();
-            const contentResolver = context.getContentResolver();
-            const inputStream = contentResolver.openInputStream(android.net.Uri.parse(uri));
-            const outputFile = new java.io.File(pkpassPath);
-            const outputStream = new java.io.FileOutputStream(outputFile);
-
-            const buffer = Array.create('byte', 4096);
-            let read;
-            while ((read = inputStream.read(buffer)) !== -1) {
-                outputStream.write(buffer, 0, read);
-            }
-
-            inputStream.close();
-            outputStream.close();
-        } else if (uri.startsWith('file://')) {
-            pkpassPath = uri.replace('file://', '');
-        }
-        if (!File.exists(pkpassPath)) {
-            throw new Error(`PKPass file not found: ${pkpassPath}`);
-        }
-
+    const addPassPage = async (pkpassPath: string): Promise<OCRPage> => {
         // Parse the PKPass file
         const targetFolderPath = path.join(knownFolders.temp().path, 'pkpass_temp');
         if (Folder.exists(targetFolderPath)) {
@@ -221,6 +192,60 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
                 console.error('Error cleaning up after PKPass import failure:', cleanupError);
             }
             throw error;
+        }
+    };
+
+    const importPKPassUri = async (uri: string): Promise<OCRPage[]> => {
+        // Copy URI content to temp file if needed
+        let pkpassPath = uri;
+        if (__ANDROID__ && uri.startsWith('content://')) {
+            // Copy content URI to temp file
+            const tempDir = knownFolders.temp().path;
+            const fileName = `temp_${Date.now()}.pkpass`;
+            pkpassPath = path.join(tempDir, fileName);
+
+            const context = Utils.android.getApplicationContext();
+            const contentResolver = context.getContentResolver();
+            const inputStream = contentResolver.openInputStream(android.net.Uri.parse(uri));
+            const outputFile = new java.io.File(pkpassPath);
+            const outputStream = new java.io.FileOutputStream(outputFile);
+
+            const buffer = Array.create('byte', 4096);
+            let read;
+            while ((read = inputStream.read(buffer)) !== -1) {
+                outputStream.write(buffer, 0, read);
+            }
+
+            inputStream.close();
+            outputStream.close();
+        } else if (uri.startsWith('file://')) {
+            pkpassPath = uri.replace('file://', '');
+        }
+        if (!File.exists(pkpassPath)) {
+            throw new Error(`PKPass file not found: ${pkpassPath}`);
+        }
+
+        try {
+            return [await addPassPage(pkpassPath)];
+        } catch (error) {
+            // not a pass: it may be an Apple .pkpasses bundle, a zip of several passes
+            const bundleFolderPath = path.join(knownFolders.temp().path, 'pkpass_bundle');
+            if (Folder.exists(bundleFolderPath)) {
+                Folder.fromPath(bundleFolderPath).removeSync();
+            }
+            try {
+                const bundledPaths = await extractPKPassBundle(pkpassPath, Folder.fromPath(bundleFolderPath, true)).catch(() => []);
+                if (!bundledPaths.length) {
+                    throw error;
+                }
+                const bundledPages: OCRPage[] = [];
+                for (const bundledPath of bundledPaths) {
+                    bundledPages.push(await addPassPage(bundledPath));
+                }
+                return bundledPages;
+            } finally {
+                Folder.fromPath(bundleFolderPath).removeSync();
+            }
         } finally {
             // Clean up temp file if created
             if (pkpassPath !== uri && File.exists(pkpassPath)) {
@@ -232,7 +257,7 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
     // passes share the temp extraction folder and the page index: they must be imported one at a time
     const pages: OCRPage[] = [];
     for (const uri of pkpassPaths) {
-        pages.push(await importPKPassUri(uri));
+        pages.push(...(await importPKPassUri(uri)));
     }
 
     const passDisplayName = getPKPassDisplayName(pages[0].pkpass);

@@ -60,6 +60,7 @@ export const IMG_FORMAT = 'jpg';
 export const PDF_EXT = '.pdf';
 export const PKPASS_EXT = '.pkpass';
 export const ESPASS_EXT = '.espass';
+export const PKPASSES_EXT = '.pkpasses';
 export const CARD_RATIO = 0.629;
 /** the thumbnail of a page in a list, 56 high: with the ratio of the pages (cards are wide) */
 export const PAGE_THUMBNAIL_HEIGHT = 56;
