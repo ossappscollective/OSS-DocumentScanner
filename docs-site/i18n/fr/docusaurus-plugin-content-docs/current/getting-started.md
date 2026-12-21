@@ -24,6 +24,21 @@ Vous pouvez installer OSS Document Scanner sur Android via :
 
 - **App Store** : [Télécharger depuis l'App Store](https://apps.apple.com/us/app/oss-document-scanner/id6472918564)
 
+#### AltStore / SideStore {#altstore}
+
+Installez et mettez à jour l'application avec [AltStore](https://altstore.io) ou [SideStore](https://sidestore.io), sans passer par l'App Store.
+
+- [Ajouter à AltStore](altstore://source?url=https%3A%2F%2Fgithub.com%2Fossappscollective%2FOSS-DocumentScanner%2Freleases%2Fdownload%2Faltstore%2Fdocumentscanner.json)
+- [Ajouter à SideStore](sidestore://source?url=https%3A%2F%2Fgithub.com%2Fossappscollective%2FOSS-DocumentScanner%2Freleases%2Fdownload%2Faltstore%2Fdocumentscanner.json)
+
+Ou ajoutez manuellement cette URL de source dans l'onglet **Sources** de votre application :
+
+```
+https://github.com/ossappscollective/OSS-DocumentScanner/releases/download/altstore/documentscanner.json
+```
+
+Les applications signées avec un identifiant Apple gratuit cessent de s'ouvrir après 7 jours et doivent être rafraîchies par AltStore / SideStore.
+
 ## Aperçu de l'Application
 
 ![Aperçu de l'application](/img/screenshots/documentscanner/1_fr-FR.jpg)
