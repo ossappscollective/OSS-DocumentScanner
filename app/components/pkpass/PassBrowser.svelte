@@ -35,23 +35,26 @@
         <stacklayout orientation="horizontal" padding="6 {STRIP_PADDING} 6 {STRIP_PADDING}">
             {#each trips as trip, index (trip.key)}
                 {@const selected = index === tripIndex}
-                <gridlayout
+                <!-- the date and the time and the number of passengers, then the origin and the destination each on a line -->
+                <label
                     backgroundColor={selected ? foregroundColor : 'transparent'}
                     borderColor={foregroundColor}
                     borderRadius={8}
                     borderWidth={1.5}
+                    color={selected ? backgroundColor : foregroundColor}
+                    fontSize={11}
+                    lineBreak="end"
                     marginRight={CHIP_GAP}
+                    maxLines={3}
                     opacity={trip.isPast && !selected ? 0.5 : 1}
                     padding="4 8"
-                    rows="auto,auto,auto"
                     width={CHIP_WIDTH}
                     on:tap={() => onSelect(trip.pageIndexes[0])}>
-                    <!-- the date and the time, then the origin and the destination each on a line -->
-                    <label color={selected ? backgroundColor : foregroundColor} fontSize={12} fontWeight="bold" lineBreak="end" maxLines={1} text={trip.start ? `${formatShortDate(trip.start)} · ${dayjs(trip.start).format('LT')}` : trip.title} />
-                    <label color={selected ? backgroundColor : foregroundColor} fontSize={11} lineBreak="end" maxLines={1} row={1} text={trip.from ?? (trip.start ? trip.title : '')} />
-                    <label color={selected ? backgroundColor : foregroundColor} fontSize={11} lineBreak="end" maxLines={1} row={2} text={trip.to ? `→ ${trip.to}` : ''} />
-                    <label color={selected ? backgroundColor : foregroundColor} fontSize={11} fontWeight="bold" horizontalAlignment="right" text={trip.pageIndexes.length > 1 ? `×${trip.pageIndexes.length}` : ''} />
-                </gridlayout>
+                    <span fontSize={12} fontWeight="bold" text={trip.start ? `${formatShortDate(trip.start)} · ${dayjs(trip.start).format('LT')}` : trip.title} />
+                    <span fontWeight="bold" text={trip.pageIndexes.length > 1 ? `  ×${trip.pageIndexes.length}` : ''} />
+                    <span text={trip.from ? `\n${trip.from}` : trip.start ? `\n${trip.title}` : ''} />
+                    <span text={trip.to ? `\n→ ${trip.to}` : ''} />
+                </label>
             {/each}
         </stacklayout>
     </scrollview>
