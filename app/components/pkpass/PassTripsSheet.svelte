@@ -1,6 +1,6 @@
 <script lang="ts">
     import { lc } from '~/helpers/locale';
-    import { formatShortDate } from '~/utils/cardStatus';
+    import PassTripRow from '~/components/pkpass/PassTripRow.svelte';
     import type { PassTrip } from '~/utils/passTrips';
     import { colors } from '~/variables';
 
@@ -8,7 +8,7 @@
     export let currentPage: number;
     export let nbPasses: number;
 
-    $: ({ colorOnSurface, colorOnSurfaceVariant, colorOutlineVariant, colorPrimary } = $colors);
+    $: ({ colorOnSurface, colorOnSurfaceVariant } = $colors);
 
     let rootView;
     let showPast = false;
@@ -27,53 +27,13 @@
     <scrollview row={1}>
         <stacklayout padding="0 16 24 16">
             {#each upcoming as trip (trip.key)}
-                <gridlayout borderColor={trip.pageIndexes.includes(currentPage) ? colorPrimary : colorOutlineVariant} borderRadius={12} borderWidth={trip.pageIndexes.includes(currentPage) ? 2.5 : 1} margin="0 0 8 0" padding="8 12" rows="auto,auto,auto">
-                    <label color={colorOnSurface} fontSize={16} fontWeight="bold" lineBreak="end" maxLines={1} text={trip.title} />
-                    <label color={colorOnSurfaceVariant} fontSize={13} row={1} text={trip.start ? formatShortDate(trip.start) : ''} visibility={trip.start ? 'visible' : 'collapse'} />
-                    <wraplayout row={2}>
-                        {#each trip.pageIndexes as pageIndex, index (pageIndex)}
-                            <label
-                                backgroundColor={pageIndex === currentPage ? colorPrimary : 'transparent'}
-                                borderColor={colorPrimary}
-                                borderRadius={8}
-                                borderWidth={1.5}
-                                color={pageIndex === currentPage ? '#ffffff' : colorPrimary}
-                                fontSize={14}
-                                fontWeight="bold"
-                                margin="6 8 0 0"
-                                minWidth={48}
-                                padding="6 12"
-                                text={`${index + 1}`}
-                                textAlignment="center"
-                                on:tap={() => close(pageIndex)} />
-                        {/each}
-                    </wraplayout>
-                </gridlayout>
+                <PassTripRow {currentPage} onSelect={close} {trip} />
             {/each}
             {#if past.length}
-                <label color={colorOnSurfaceVariant} fontSize={13} fontWeight="bold" margin="12 4 8 4" text={`${lc('past_passes')} · ${past.length} ${showPast || upcoming.length === 0 ? '▾' : '▸'}`} on:tap={() => (showPast = !showPast)} />
+                <label color={colorOnSurfaceVariant} fontSize={13} fontWeight="bold" margin="12 4 8 4" text={`${lc('past_passes')} · ${past.length} ${pastShown ? '▾' : '▸'}`} on:tap={() => (showPast = !showPast)} />
                 {#if pastShown}
                     {#each past as trip (trip.key)}
-                        <gridlayout borderColor={colorOutlineVariant} borderRadius={12} borderWidth={1} margin="0 0 8 0" opacity={0.6} padding="8 12" rows="auto,auto,auto">
-                            <label color={colorOnSurface} fontSize={15} lineBreak="end" maxLines={1} text={trip.title} />
-                            <label color={colorOnSurfaceVariant} fontSize={13} row={1} text={trip.start ? formatShortDate(trip.start) : ''} visibility={trip.start ? 'visible' : 'collapse'} />
-                            <wraplayout row={2}>
-                                {#each trip.pageIndexes as pageIndex, index (pageIndex)}
-                                    <label
-                                        borderColor={colorOutlineVariant}
-                                        borderRadius={8}
-                                        borderWidth={1.5}
-                                        color={colorOnSurface}
-                                        fontSize={14}
-                                        margin="6 8 0 0"
-                                        minWidth={48}
-                                        padding="6 12"
-                                        text={`${index + 1}`}
-                                        textAlignment="center"
-                                        on:tap={() => close(pageIndex)} />
-                                {/each}
-                            </wraplayout>
-                        </gridlayout>
+                        <PassTripRow {currentPage} onSelect={close} past={true} {trip} />
                     {/each}
                 {/if}
             {/if}
