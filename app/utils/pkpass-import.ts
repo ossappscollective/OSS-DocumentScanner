@@ -3,7 +3,7 @@ import { doInBatch } from '@shared/utils/batch';
 import type { DocFolder, OCRDocument, OCRPage, PageData } from '~/models/OCRDocument';
 import { DocumentAddedEventData, documentsService } from '~/services/documents';
 import { DOCUMENT_NAME_FORMAT, EVENT_DOCUMENT_ADDED, SETTINGS_DOCUMENT_NAME_FORMAT } from '~/utils/constants';
-import { extractAndParsePKPassFile, getPKPassDisplayName } from '~/utils/pkpass';
+import { extractAndParsePKPassFile, getPKPassDisplayName, sortPagesByPassDate } from '~/utils/pkpass';
 import { getFormatedDateForFilename } from '~/utils/utils.common';
 import { copyFolderContent } from './file';
 
@@ -233,7 +233,7 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
     const passDisplayName = getPKPassDisplayName(pages[0].pkpass);
     //     const name = passDisplayName || getFormatedDateForFilename(date, ApplicationSettings.getString(SETTINGS_DOCUMENT_NAME_FORMAT, DOCUMENT_NAME_FORMAT), false);
     DEV_LOG && console.log('PKPasses added to document', document.id, 'pages', pages.length);
-    await document.save({ name: passDisplayName }, false, false);
+    await document.save({ name: passDisplayName, pagesOrder: sortPagesByPassDate(pages).map((page) => page.id) }, false, false);
     documentsService.notify({ eventName: EVENT_DOCUMENT_ADDED, doc: document, folder } as DocumentAddedEventData);
 
     return document;

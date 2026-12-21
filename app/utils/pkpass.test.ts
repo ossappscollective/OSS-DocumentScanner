@@ -13,7 +13,8 @@ import {
     getPKPassStatus,
     getStoredPassFormat,
     getTransitIcon,
-    isPKPassFile
+    isPKPassFile,
+    sortPagesByPassDate
 } from './pkpass';
 
 // Pass parsing/display rules for the wallet app mode. These map Apple's
@@ -363,5 +364,41 @@ describe('status chips of a pass', () => {
         it('ignores a field which is not a date', () => {
             expect(getPKPassStatus(event({}, [{ key: 'doorsOpen', label: 'From', value: 'soon' }]), 'en', 'list', now)).toEqual([]);
         });
+    });
+});
+
+describe('sortPagesByPassDate', () => {
+    function pageOf(id: string, passData: any) {
+        const pass = new PKPass('id', id);
+        pass.passData = { formatVersion: 1, ...passData };
+        return { id, pkpass: pass };
+    }
+    const boarding = (id: string, relevantDate?: string) => pageOf(id, { boardingPass: {}, relevantDate });
+    const ids = (pages: { id: string }[]) => pages.map((page) => page.id);
+
+    it('puts the earliest trip first', () => {
+        const pages = [boarding('later', '2026-12-25T18:16:00Z'), boarding('first', '2026-12-20T09:21:00Z'), boarding('middle', '2026-12-25T14:28:00Z')];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['first', 'middle', 'later']);
+    });
+
+    it('keeps the import order of passes of the same trip', () => {
+        const pages = [boarding('a', '2026-12-25T18:16:00Z'), boarding('b', '2026-12-20T09:21:00Z'), boarding('c', '2026-12-25T18:16:00Z'), boarding('d', '2026-12-20T09:21:00Z')];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['b', 'd', 'a', 'c']);
+    });
+
+    it('puts the passes without a date last, in their order', () => {
+        const pages = [boarding('none1'), boarding('dated', '2026-12-20T09:21:00Z'), boarding('none2')];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['dated', 'none1', 'none2']);
+    });
+
+    it('sorts the other passes by their expiration', () => {
+        const pages = [pageOf('long', { generic: {}, expirationDate: '2027-06-01T00:00:00Z' }), pageOf('short', { generic: {}, expirationDate: '2026-12-31T00:00:00Z' })];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['short', 'long']);
+    });
+
+    it('does not change the list it is given', () => {
+        const pages = [boarding('later', '2026-12-25T18:16:00Z'), boarding('first', '2026-12-20T09:21:00Z')];
+        sortPagesByPassDate(pages);
+        expect(ids(pages)).toEqual(['later', 'first']);
     });
 });

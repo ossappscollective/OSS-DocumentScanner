@@ -1781,6 +1781,18 @@ function getPassDates(pass: PKPass) {
     }
 }
 
+/** the passes of a card by date, the ones without any last: a stable sort, the passes of a trip keep their order */
+export function sortPagesByPassDate<T extends { pkpass?: PKPass }>(pages: T[]): T[] {
+    const sortKey = (page: T) => {
+        const { end, start } = page.pkpass ? getPassDates(page.pkpass) : { end: undefined, start: undefined };
+        return [start, end].find(Number.isFinite) ?? Infinity;
+    };
+    return pages
+        .map((page, index) => ({ page, index, key: sortKey(page) }))
+        .sort((first, second) => (first.key === second.key ? first.index - second.index : first.key < second.key ? -1 : 1))
+        .map(({ page }) => page);
+}
+
 /** what a pass has to say at a glance, as the status chips of the other cards: its date or expiration, its gate and its seat */
 export function getPKPassStatus(pass: PKPass, lang: string, layout: PKPassStatusLayout, now: Dayjs = dayjs()) {
     const result: CardStatus[] = [];
