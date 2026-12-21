@@ -49,7 +49,7 @@
             item={page}
             sharedTransitionTag="document_{item.doc.id}_{page?.id}"
             stretch="aspectFill" />
-        <CardChip fontWeight={autoName ? '500' : '600'} horizontalAlignment="left" margin={8} marginRight={8} text={label} verticalAlignment="bottom" />
+        <CardChip fontWeight={autoName ? '500' : '600'} horizontalAlignment="left" margin={8} marginRight={8} maxLines={autoName ? 1 : 3} text={label} verticalAlignment="bottom" />
         <stacklayout horizontalAlignment="right" margin={8} verticalAlignment="top">
             <uisurface class="cardChip" horizontalAlignment="right" visibility={pill.visible ? 'visible' : 'collapsed'}>
                 <stacklayout orientation="horizontal">
