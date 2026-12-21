@@ -24,6 +24,21 @@ You can install OSS CardWallet on Android through:
 
 - **App Store**: [Download from App Store](https://apps.apple.com/app/oss-cardwallet/id6504414362)
 
+#### AltStore / SideStore {#altstore}
+
+Install and update the app with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), without the App Store.
+
+- [Add to AltStore](altstore://source?url=https%3A%2F%2Fgithub.com%2Fossappscollective%2FOSS-DocumentScanner%2Freleases%2Fdownload%2Faltstore%2Fcardwallet.json)
+- [Add to SideStore](sidestore://source?url=https%3A%2F%2Fgithub.com%2Fossappscollective%2FOSS-DocumentScanner%2Freleases%2Fdownload%2Faltstore%2Fcardwallet.json)
+
+Or add this source URL manually in the **Sources** tab of your app:
+
+```
+https://github.com/ossappscollective/OSS-DocumentScanner/releases/download/altstore/cardwallet.json
+```
+
+Apps signed with a free Apple ID stop opening after 7 days and must be refreshed by AltStore / SideStore.
+
 ## What is CardWallet?
 
 OSS CardWallet helps you:

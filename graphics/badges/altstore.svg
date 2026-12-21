@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40" viewBox="0 0 160 40" role="img" aria-label="Add to AltStore / SideStore">
+  <rect x="0.5" y="0.5" width="159" height="39" rx="6" fill="#000000" stroke="#A6A6A6"/>
+  <text x="80" y="16" fill="#FFFFFF" font-family="Helvetica, Arial, sans-serif" font-size="9" text-anchor="middle">Add to</text>
+  <text x="80" y="31" fill="#FFFFFF" font-family="Helvetica, Arial, sans-serif" font-size="14" font-weight="600" text-anchor="middle">AltStore / SideStore</text>
+</svg>

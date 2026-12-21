@@ -553,5 +553,8 @@
     },
     "homepage.store.obtainium.alt": {
         "message": "Disponible sur Obtainium"
+    },
+    "homepage.store.altstore.alt": {
+        "message": "Ajouter à AltStore / SideStore"
     }
 }
