@@ -1,4 +1,5 @@
 <script lang="ts">
+    import PKPassFieldLabel from '~/components/pkpass/PKPassFieldLabel.svelte';
     import CardStatusChips from '~/components/common/CardStatusChips.svelte';
     import { lang } from '~/helpers/locale';
     import { PKPass, PKPassStyle, PKPassType } from '~/models/PKPass';
@@ -70,18 +71,21 @@
         <gridlayout columns="auto,*,auto" marginBottom={5 * scaleFactor} row={0}>
             <!-- Left: Important data (header fields like gate, seat, date) -->
             <gridlayout col={0} columns={stars(headerFields.length)} marginBottom={10 * scaleFactor} visibility={headerFields.length > 0 ? 'visible' : 'collapsed'}>
-                {#each { length: 4 } as _, index (index)}
-                    {@const field = structure?.headerFields?.[index]}
-                    <label col={index} maxLines={2} paddingRight={index !== headerFields.length - 1 ? 12 * scaleFactor : 0} textAlignment={getFieldTextAlignment(field, 'left')} visibility={field ? 'visible' : 'collapsed'}>
-                        <cspan
-                            color={labelColor}
-                            fontSize={10 * scaleFactor}
-                            fontWeight="500"
-                            lineHeight={FIELD_LINE_HEIGHT * scaleFactor}
-                            text={getFieldLabel(field)}
-                            visibility={field?.label ? 'visible' : 'hidden'} />
-                        <span color={foregroundColor} fontSize={13 * scaleFactor} fontWeight="500" text={getFieldValue(field)} />
-                    </label>
+                {#each headerFields as field, index (index)}
+                    <PKPassFieldLabel
+                        col={index}
+                        keepLabelSpace={true}
+                        label={getFieldLabel(field)}
+                        {labelColor}
+                        labelSize={10 * scaleFactor}
+                        lineHeight={FIELD_LINE_HEIGHT * scaleFactor}
+                        paddingRight={index !== headerFields.length - 1 ? 12 * scaleFactor : 0}
+                        scaleWithFont={false}
+                        textAlignment={getFieldTextAlignment(field, 'left')}
+                        value={getFieldValue(field)}
+                        valueColor={foregroundColor}
+                        valueSize={13 * scaleFactor}
+                        valueWeight="500" />
                 {/each}
             </gridlayout>
 
@@ -113,10 +117,21 @@
         <!-- Middle row: Primary fields + Transit icon (for boarding passes) -->
         <gridlayout colSpan={3} columns={withTransitionIcon ? '*,auto,*' : '*'} row={1} verticalAlignment="center">
             <!-- Departure -->
-            <label col={0} horizontalAlignment="left" maxLines={2} verticalAlignment="center" visibility={withTransitionIcon ? 'visible' : 'collapsed'}>
-                <cspan color={labelColor} fontSize={10 * scaleFactor} fontWeight="500" lineHeight={FIELD_LINE_HEIGHT * scaleFactor} text={getFieldLabel(primaryFields[0])} />
-                <cspan color={foregroundColor} fontSize={28 * scaleFactor} fontWeight="bold" text={getFieldValue(primaryFields[0])} />
-            </label>
+            <PKPassFieldLabel
+                col={0}
+                horizontalAlignment="left"
+                keepLabelSpace={true}
+                label={getFieldLabel(primaryFields[0])}
+                {labelColor}
+                labelSize={10 * scaleFactor}
+                lineHeight={FIELD_LINE_HEIGHT * scaleFactor}
+                scaleWithFont={false}
+                value={getFieldValue(primaryFields[0])}
+                valueColor={foregroundColor}
+                valueSize={28 * scaleFactor}
+                valueWeight="bold"
+                verticalAlignment="center"
+                visibility={withTransitionIcon ? 'visible' : 'collapsed'} />
 
             <!-- Transit Icon -->
             <label
@@ -132,24 +147,39 @@
                 visibility={withTransitionIcon ? 'visible' : 'collapsed'} />
 
             <!-- Arrival -->
-            <label col={2} horizontalAlignment="right" maxLines={2} textAlignment="right" verticalAlignment="center" visibility={withTransitionIcon ? 'visible' : 'collapsed'}>
-                <cspan color={labelColor} fontSize={10 * scaleFactor} fontWeight="500" lineHeight={FIELD_LINE_HEIGHT * scaleFactor} text={getFieldLabel(primaryFields[1])} />
-                <cspan color={foregroundColor} fontSize={28 * scaleFactor} fontWeight="bold" text={getFieldValue(primaryFields[1])} />
-            </label>
+            <PKPassFieldLabel
+                col={2}
+                horizontalAlignment="right"
+                keepLabelSpace={true}
+                label={getFieldLabel(primaryFields[1])}
+                {labelColor}
+                labelSize={10 * scaleFactor}
+                lineHeight={FIELD_LINE_HEIGHT * scaleFactor}
+                scaleWithFont={false}
+                textAlignment="right"
+                value={getFieldValue(primaryFields[1])}
+                valueColor={foregroundColor}
+                valueSize={28 * scaleFactor}
+                valueWeight="bold"
+                verticalAlignment="center"
+                visibility={withTransitionIcon ? 'visible' : 'collapsed'} />
             <!-- Standard layout for primary fields -->
             <gridlayout columns={stars(primaryFields.length)} visibility={!withTransitionIcon && primaryFields.length > 0 ? 'visible' : 'collapsed'}>
-                {#each { length: 4 } as _, index (index)}
-                    {@const field = primaryFields?.[index]}
-                    <label col={index} marginTop={4 * scaleFactor} maxLines={2} padding={index !== 0 && index !== primaryFields.length - 1 ? '0 10 0 10' : 0}>
-                        <cspan
-                            color={labelColor}
-                            fontSize={10 * scaleFactor}
-                            fontWeight="500"
-                            lineHeight={FIELD_LINE_HEIGHT * scaleFactor}
-                            text={getFieldLabel(field)}
-                            visibility={field?.label ? 'visible' : 'hidden'} />
-                        <cspan color={foregroundColor} fontSize={24 * scaleFactor} fontWeight="bold" text={getFieldValue(field)} />
-                    </label>
+                {#each primaryFields as field, index (index)}
+                    <PKPassFieldLabel
+                        col={index}
+                        keepLabelSpace={true}
+                        label={getFieldLabel(field)}
+                        {labelColor}
+                        labelSize={10 * scaleFactor}
+                        lineHeight={FIELD_LINE_HEIGHT * scaleFactor}
+                        marginTop={4 * scaleFactor}
+                        padding={index !== 0 && index !== primaryFields.length - 1 ? '0 10 0 10' : 0}
+                        scaleWithFont={false}
+                        value={getFieldValue(field)}
+                        valueColor={foregroundColor}
+                        valueSize={24 * scaleFactor}
+                        valueWeight="bold" />
                 {/each}
             </gridlayout>
         </gridlayout>
@@ -157,12 +187,20 @@
         <!-- Bottom row: Secondary and auxiliary fields -->
         {#each [secondaryFields, auxiliaryFields] as fields, offset}
             <gridlayout colSpan={3} columns={stars(fields.length)} row={2 + offset} visibility={fields.length > 0 ? 'visible' : 'collapsed'}>
-                {#each { length: 4 } as _, index (index)}
-                    {@const field = fields[index]}
-                    <label col={index} maxLines={2} padding={index !== 0 && index !== fields.length - 1 ? '0 10 0 10' : 0}>
-                        <cspan color={labelColor} fontSize={9 * scaleFactor} lineHeight={FIELD_LINE_HEIGHT * scaleFactor} text={getFieldLabel(field)} />
-                        <cspan color={foregroundColor} fontSize={11 * scaleFactor} fontWeight="600" text={getFieldValue(field)} />
-                    </label>
+                {#each fields as field, index (index)}
+                    <PKPassFieldLabel
+                        col={index}
+                        label={getFieldLabel(field)}
+                        {labelColor}
+                        labelSize={9 * scaleFactor}
+                        labelWeight="400"
+                        lineHeight={FIELD_LINE_HEIGHT * scaleFactor}
+                        padding={index !== 0 && index !== fields.length - 1 ? '0 10 0 10' : 0}
+                        scaleWithFont={false}
+                        value={getFieldValue(field)}
+                        valueColor={foregroundColor}
+                        valueSize={11 * scaleFactor}
+                        valueWeight="600" />
                 {/each}
             </gridlayout>
         {/each}
