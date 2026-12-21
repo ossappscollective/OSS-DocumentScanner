@@ -1789,7 +1789,7 @@ const latest = (...timestamps: number[]) => Math.max(...timestamps.filter((times
  * when a pass starts, to show it, and ends, to expire it.
  * a boarding pass is done after its flight, an event ticket after its last day, the others at their expiration date
  */
-function getPassDates(pass: PKPass) {
+export function getPassDates(pass: PKPass) {
     const { expirationDate, relevantDate } = pass.passData;
     const structure = pass.getPassStructure();
     const fields = [structure?.headerFields, structure?.primaryFields, structure?.secondaryFields, structure?.auxiliaryFields, structure?.backFields].filter(Boolean);
@@ -1820,7 +1820,7 @@ export function sortPagesByPassDate<T extends { pkpass?: PKPass }>(pages: T[]): 
         .map(({ page }) => page);
 }
 
-function isPassOver(pass: PKPass, now: Dayjs) {
+export function isPassOver(pass: PKPass, now: Dayjs) {
     const { end } = getPassDates(pass);
     return pass.isVoided() || (Number.isFinite(end) && getExpirationState(end, now) === 'expired');
 }

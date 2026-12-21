@@ -26,6 +26,8 @@
     export let fullscreen = false;
     /** room for the toolbar over the bottom of the page */
     export let bottomPadding = 0;
+    /** room for what is over the top of the page */
+    export let topPadding = 0;
     export let barcodeSvg: string = null;
     /** the logo and the name of the organization: not when the bar of the page has them */
     export let showLogo = true;
@@ -155,7 +157,7 @@
     <!-- Main content -->
     <scrollview row={2}>
         <!-- landscape: the fields on the left, the barcode on the right -->
-        <gridlayout columns={$isLandscape ? '*,auto' : '*'} padding="16 16 {16 + bottomPadding} 16" rows="auto,auto,auto,auto,auto,auto,auto,auto,auto,auto">
+        <gridlayout columns={$isLandscape ? '*,auto' : '*'} padding="{16 + topPadding} 16 {16 + bottomPadding} 16" rows="auto,auto,auto,auto,auto,auto,auto,auto,auto,auto">
             <!-- the header fields have no top bar when the logo is elsewhere -->
             {#if !showLogo && headerFieldsCount > 0}
                 <PKPassHeaderFields fields={structure.headerFields} {foregroundColor} {labelColor} marginBottom={16} {pkpass} row={0} />
