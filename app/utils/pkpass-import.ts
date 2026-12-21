@@ -1,5 +1,4 @@
 import { ApplicationSettings, File, Folder, Utils, knownFolders, path } from '@nativescript/core';
-import { doInBatch } from '@shared/utils/batch';
 import type { DocFolder, OCRDocument, OCRPage, PageData } from '~/models/OCRDocument';
 import { DocumentAddedEventData, documentsService } from '~/services/documents';
 import { DOCUMENT_NAME_FORMAT, EVENT_DOCUMENT_ADDED, SETTINGS_DOCUMENT_NAME_FORMAT } from '~/utils/constants';
@@ -125,7 +124,7 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
     const name = getFormatedDateForFilename(date, ApplicationSettings.getString(SETTINGS_DOCUMENT_NAME_FORMAT, DOCUMENT_NAME_FORMAT), false);
     // DEV_LOG && console.log('createDocument', docId);
     const document = await documentsService.documentRepository.createDocument({ id: docId, name, ...(folder ? { folders: [folder.id] } : {}) } as any);
-    const pages = await doInBatch(pkpassPaths, async (uri, index) => {
+    const importPKPassUri = async (uri: string) => {
         // Copy URI content to temp file if needed
         let pkpassPath = uri;
         if (__ANDROID__ && uri.startsWith('content://')) {
@@ -228,7 +227,13 @@ export async function importPKPassFiles(pkpassPaths: string[], folder?: DocFolde
                 File.fromPath(pkpassPath).remove();
             }
         }
-    });
+    };
+
+    // passes share the temp extraction folder and the page index: they must be imported one at a time
+    const pages: OCRPage[] = [];
+    for (const uri of pkpassPaths) {
+        pages.push(await importPKPassUri(uri));
+    }
 
     const passDisplayName = getPKPassDisplayName(pages[0].pkpass);
     //     const name = passDisplayName || getFormatedDateForFilename(date, ApplicationSettings.getString(SETTINGS_DOCUMENT_NAME_FORMAT, DOCUMENT_NAME_FORMAT), false);
