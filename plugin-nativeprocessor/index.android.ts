@@ -57,7 +57,10 @@ export async function getJSONDocumentCorners(editingImage: ImageSource, resizeTh
 export async function getJSONDocumentCornersFromFile(src: string, options: CornersOptions = {}) {
     return androidFunctionCallbackPromise<Quads>(
         (callback) => {
-            com.akylas.documentscanner.CustomImageAnalysisCallback.Companion.getJSONDocumentCornersFromFile(Utils.android.getApplicationContext(), src, callback, JSON.stringify(options));
+            // The four-argument overload applies a second 300 px resize,
+            // which can erase a narrow binding even on a full-size preview.
+            const threshold = options.splitBook ? options.resizeThreshold ?? 1000 : 300;
+            com.akylas.documentscanner.CustomImageAnalysisCallback.Companion.getJSONDocumentCornersFromFile(Utils.android.getApplicationContext(), src, callback, threshold, JSON.stringify(options));
         },
         (r) => (r ? JSON.parse(r) : [])
     );
