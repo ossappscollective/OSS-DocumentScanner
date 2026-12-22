@@ -1,11 +1,14 @@
 import { cancelRequest, request } from '@nativescript-community/https';
 import { ApplicationSettings, File, getFileAccess } from '@nativescript/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { networkService } from '~/services/api';
 import { ocrService } from './ocr';
 
 const DESTINATION = '/docs/tesseract/best/jpn.traineddata';
 const PARTIAL = '/docs/tesseract/tmp/best_jpn.traineddata';
+// kept by the https plugin next to the partial file of a download it can resume
+const PARTIAL_STATE = PARTIAL + '.resume';
 
 let downloadPath: string;
 
@@ -61,6 +64,8 @@ describe('OCRService.downloadLanguages', () => {
     beforeEach(() => {
         ocrService.mDataType = 'best';
         ocrService.mDownloadedLanguages = [];
+        vi.mocked(request).mockReset();
+        networkService.connected = true;
     });
 
     it('stores the model at its final path once fully downloaded', async () => {
@@ -125,6 +130,143 @@ describe('OCRService.downloadLanguages', () => {
         const { promise } = await download();
         await promise;
         expect(destinationDuringWrite).toBe(false);
+    });
+
+    describe('after a failure', () => {
+        // a body that stops after `receivedSize` bytes of the partial file, like a lost connection
+        function failingBody(receivedSize: number) {
+            return async (filePath: string) => {
+                writeFile(filePath, receivedSize);
+                writeFile(PARTIAL_STATE, 1);
+                throw new Error('timeout');
+            };
+        }
+
+        beforeEach(() => {
+            vi.useFakeTimers();
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('downloads into a partial file the https plugin can resume', async () => {
+            mockResponse({ contentLength: 1000 });
+            const { promise } = await download();
+            await promise;
+            expect(request).toHaveBeenCalledWith(expect.objectContaining({ resumeFile: PARTIAL }));
+        });
+
+        it('goes on with the bytes already received instead of starting again', async () => {
+            let partialSizeOfSecondTry: number;
+            vi.mocked(request)
+                .mockImplementationOnce((async () => ({ statusCode: 200, contentLength: 1000, content: { toFile: failingBody(400) } })) as any)
+                .mockImplementationOnce((async () => {
+                    partialSizeOfSecondTry = File.fromPath(PARTIAL).size;
+                    return { statusCode: 206, contentLength: 1000, content: { toFile: async (filePath: string) => writeFile(filePath, 1000) } };
+                }) as any);
+            const { promise } = await download();
+            await vi.runAllTimersAsync();
+            await promise;
+            expect(request).toHaveBeenCalledTimes(2);
+            expect(partialSizeOfSecondTry).toBe(400);
+            expect(File.fromPath(DESTINATION).size).toBe(1000);
+            expect(ocrService.mDownloadedLanguages).toContain('jpn');
+        });
+
+        it('also goes on when the request itself fails', async () => {
+            vi.mocked(request)
+                .mockImplementationOnce((async () => {
+                    throw new Error('timeout');
+                }) as any)
+                .mockImplementationOnce((async () => ({ statusCode: 200, contentLength: 1000, content: { toFile: async (filePath: string) => writeFile(filePath, 1000) } })) as any);
+            const { promise } = await download();
+            await vi.runAllTimersAsync();
+            await promise;
+            expect(request).toHaveBeenCalledTimes(2);
+            expect(File.fromPath(DESTINATION).size).toBe(1000);
+        });
+
+        it('gives up after several failures but keeps the partial file for the next try', async () => {
+            vi.mocked(request).mockImplementation((async () => ({ statusCode: 200, contentLength: 1000, content: { toFile: failingBody(400) } })) as any);
+            const { promise } = await download();
+            const rejection = expect(promise).rejects.toThrow();
+            await vi.runAllTimersAsync();
+            await rejection;
+            expect(vi.mocked(request).mock.calls.length).toBeGreaterThan(1);
+            expect(File.fromPath(PARTIAL).size).toBe(400);
+            expect(File.exists(PARTIAL_STATE)).toBe(true);
+            expect(File.exists(DESTINATION)).toBe(false);
+            expect(ocrService.mDownloadedLanguages).not.toContain('jpn');
+        });
+
+        it('does not retry an error status of the server', async () => {
+            mockResponse({ contentLength: 9, statusCode: 404, writtenSize: 9 });
+            const { promise } = await download();
+            await expect(promise).rejects.toThrow();
+            expect(request).toHaveBeenCalledTimes(1);
+        });
+
+        it('does not retry while offline', async () => {
+            networkService.connected = false;
+            vi.mocked(request).mockImplementation((async () => {
+                throw new Error('offline');
+            }) as any);
+            const { promise } = await download();
+            await expect(promise).rejects.toThrow();
+            expect(request).toHaveBeenCalledTimes(1);
+        });
+
+        it('forgets the partial file and its state when the file is not the announced one', async () => {
+            vi.mocked(request).mockImplementation((async () => ({
+                statusCode: 200,
+                contentLength: 1000,
+                content: {
+                    toFile: async (filePath: string) => {
+                        writeFile(filePath, 400);
+                        writeFile(PARTIAL_STATE, 1);
+                    }
+                }
+            })) as any);
+            const { promise } = await download();
+            await expect(promise).rejects.toThrow();
+            expect(File.exists(PARTIAL)).toBe(false);
+            expect(File.exists(PARTIAL_STATE)).toBe(false);
+        });
+
+        it('forgets the partial file and its state when cancelled', async () => {
+            vi.mocked(request).mockImplementation((async () => {
+                writeFile(PARTIAL, 500);
+                writeFile(PARTIAL_STATE, 1);
+                ocrService.cancelDownload();
+                throw new Error('request cancelled');
+            }) as any);
+            const { promise } = await download();
+            expect(await promise).toBe(false);
+            expect(File.exists(PARTIAL)).toBe(false);
+            expect(File.exists(PARTIAL_STATE)).toBe(false);
+        });
+
+        it('estimates the remaining time from the bytes of this try only', async () => {
+            // 8000 of the 10000 bytes were downloaded by an earlier try
+            writeFile(PARTIAL, 8000);
+            writeFile(PARTIAL_STATE, 1);
+            vi.mocked(request).mockImplementation((async (options) => {
+                options.onProgress?.(8000, 10000);
+                vi.advanceTimersByTime(1000);
+                options.onProgress?.(8100, 10000);
+                return { statusCode: 206, contentLength: 10000, content: { toFile: async (filePath: string) => writeFile(filePath, 10000) } };
+            }) as any);
+            const remainings: number[] = [];
+            const { promise } = await download((_progress, remainingSeconds) => {
+                if (remainingSeconds !== undefined) {
+                    remainings.push(remainingSeconds);
+                }
+            });
+            await promise;
+            // 100 bytes per second since the start of this try: 19 s for the last 1900 bytes
+            expect(remainings).toEqual([19]);
+        });
     });
 });
 
