@@ -115,7 +115,7 @@ So for now you need to clone [it](https://github.com/farfromrefug/nativescript-c
 
 ### dotenv
 
-The app uses `.env` file to set up needed environment variables. `.env` is not commited as it contains sensitive data
+The app uses `.env` file to set up needed environment variables. `.env` is not committed as it contains sensitive data
 Simply create a `.env` file with:
 
 ```
