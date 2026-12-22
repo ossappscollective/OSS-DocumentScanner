@@ -30,6 +30,7 @@ inline Gutter gutter(const Mat& y) {
     const int step=y.cols/18;
     Gutter best;
     double score=12;
+    std::vector<double> support(y.cols);
     for (int slope=-12;slope<=12;++slope) {
         int drift=cvRound(slope*y.cols/200.);
         int offset[48];
@@ -44,6 +45,7 @@ inline Gutter gutter(const Mat& y) {
                 sum+=std::clamp(diff,0,100);
             }
             double quality=sum/48.-12*std::abs(double(x)/y.cols-.5)-.05*std::abs(slope);
+            if (votes>=27) support[x]=std::max(support[x],sum/48.);
             if (votes>=30 && quality>score) {
                 score=quality;
                 best={x-drift,x+drift};
@@ -51,6 +53,12 @@ inline Gutter gutter(const Mat& y) {
         }
     }
     if (best.top<0) return best;
+    // A second, similarly strong rule away from the fold makes a table
+    // or multi-column layout ambiguous. Leave those to manual splitting.
+    int center=best.at(.5);
+    for (int x=y.cols/3;x<2*y.cols/3;++x) {
+        if (std::abs(x-center)>step && support[x]>=std::max(12.,support[center]*.70)) return {};
+    }
     std::vector<int> corrections;
     for (int j=0;j<48;++j) {
         int x=best.at((j+.5)/48.);
@@ -238,6 +246,7 @@ inline void removeFingers(Mat& rgb) {
     morphologyEx(mask,mask,MORPH_OPEN,kernel);
     std::vector<std::vector<Point>> contours;
     findContours(mask,contours,RETR_EXTERNAL,CHAIN_APPROX_SIMPLE);
+    Mat protectedInk;
     mask.setTo(0);
     for (size_t i=0;i<contours.size();++i) {
         Rect b=boundingRect(contours[i]);
@@ -245,11 +254,16 @@ inline void removeFingers(Mat& rgb) {
         if (area<rgb.total()*.001 || area>rgb.total()*.055 || area<b.area()*.46) continue;
         bool side=b.x<=k || b.br().x>=rgb.cols-k;
         bool end=b.y<=k || b.br().y>=rgb.rows-k;
-        // Reject corner areas, rectangular margin labels and sharp polygons.
+        // Rectangular margin labels and sharp polygons are not fingers.
         std::vector<Point> polygon;
         approxPolyDP(contours[i],polygon,.018*arcLength(contours[i],true),true);
-        if (side==end || polygon.size()<5 || area>b.area()*.93) continue;
-        if (b.width>rgb.cols*.3 || b.height>rgb.rows*.3) continue;
+        if ((!side && !end) || polygon.size()<5 || area>b.area()*.93) continue;
+        if (side && end) {
+            // Only accept narrow, rounded fingertips at a corner. Keep
+            // dark print inside the contour intact.
+            if (polygon.size()<7 || b.width>rgb.cols*.14 || b.height>rgb.rows*.32 || area>rgb.total()*.035) continue;
+            if (protectedInk.empty()) compare(luminance(rgb),100,protectedInk,CMP_LT);
+        } else if (b.width>rgb.cols*.3 || b.height>rgb.rows*.3) continue;
         drawContours(mask,contours,int(i),Scalar(255),FILLED);
     }
     if (!countNonZero(mask)) return;
@@ -262,6 +276,9 @@ inline void removeFingers(Mat& rgb) {
     box=(box+Size(24,24)-Point(12,12)) & Rect(0,0,rgb.cols,rgb.rows);
     Mat repaired;
     inpaint(rgb(box),mask(box),repaired,3,INPAINT_TELEA);
+    // Restore dark print only after inpainting so it cannot bleed into
+    // the repaired paper as a source pixel inside the fingertip.
+    if (!protectedInk.empty()) mask.setTo(0,protectedInk);
     repaired.copyTo(rgb(box),mask(box));
 }
 

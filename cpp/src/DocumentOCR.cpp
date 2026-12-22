@@ -161,7 +161,7 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
 
     int imageWidth = img_sobel.size().width;
     int imageHeight = img_sobel.size().height;
-    double resizeScale = (double)image.size().width / imageWidth;
+
 
     if (options.desseractDetectContours == 1)
     {
@@ -193,12 +193,7 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
                     //                    double epsilon = cv::arcLength(contour, true) * contoursApproxEpsilonFactor;
                     cv::approxPolyDP(cv::Mat(contour), contours_poly, 3, true);
                     cv::Rect appRect(boundingRect(cv::Mat(contours_poly)));
-                    appRect.x *= resizeScale;
-                    appRect.y *= resizeScale;
-                    appRect.width *= resizeScale;
-                    appRect.height *= resizeScale;
-                    // Clamp to img_sobel bounds to prevent an out-of-bounds ROI
-                    // when float scaling produces a rect that overshoots the image edge.
+                    // Contours already use the rotated image's pixel coordinates.
                     appRect &= cv::Rect(0, 0, imageWidth, imageHeight);
                     if (appRect.width > 0 && appRect.height > 0 &&
                         appRect.width < 0.9 * imageWidth && appRect.height < 0.9 * imageHeight)
@@ -267,9 +262,10 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
     }
     for (int i = 0; i < boundRectsCount; i++)
     {
-        Mat group_img = Mat::zeros(image.rows + 2, image.cols + 2, CV_8UC1);
-        img_sobel(boundRects[i]).copyTo(group_img);
-        copyMakeBorder(group_img, group_img, 15, 15, 15, 15, BORDER_CONSTANT, Scalar(255));
+        Mat group_img;
+        // Isolate the ROI so the white margin never samples neighbouring text.
+        copyMakeBorder(img_sobel(boundRects[i]), group_img, 15, 15, 15, 15,
+                       BORDER_CONSTANT | BORDER_ISOLATED, Scalar(255));
         api->SetImage(group_img.data, group_img.size().width, group_img.size().height,
                       group_img.channels(), group_img.step1());
         if (monitor != std::nullopt) {
@@ -308,7 +304,10 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
                 }
 
                 int x1, y1, x2, y2;
-                ri->BoundingBox(level, &x1, &y1, &x2, &y2);
+                if (!ri->BoundingBox(level, &x1, &y1, &x2, &y2)) {
+                    delete[] word;
+                    continue;
+                }
                 if (options.trim) {
                     std::string separator = "";
                     if (!lastBoundRect.empty())
@@ -331,13 +330,13 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
                     delete[] word;
                     continue;
                 }
-                bool bold;
-                bool italic;
-                bool underlined;
-                bool monospace;
-                bool serif;
-                bool smallcaps;
-                int pointsize;
+                bool bold = false;
+                bool italic = false;
+                bool underlined = false;
+                bool monospace = false;
+                bool serif = false;
+                bool smallcaps = false;
+                int pointsize = 0;
                 int font_id;
                 const char *font_name =
                     ri->WordFontAttributes(&bold, &italic, &underlined, &monospace,

@@ -23,6 +23,13 @@ int main() {
     line(partial,{320,0},{320,180},Scalar::all(90),12);
     assert(spine(luminance(partial))==-1);
 
+    Mat ruled=paper.clone();
+    for (int x : {240,320,400}) line(ruled,{x,0},{x,479},Scalar::all(60),4);
+    assert(spine(luminance(ruled))==-1);
+    Mat unchanged=ruled.clone();
+    scan_tools::apply(ruled,"bookspine",true);
+    assert(norm(ruled,unchanged,NORM_INF)==0);
+
     Mat varying=paper.clone();
     for (int y=80;y<=400;y+=40) {
         for (int x=50;x<590;++x) {
@@ -74,6 +81,15 @@ int main() {
     assert(hand.at<Vec3b>(250,71)[2]==20);
     assert(hand.at<Vec3b>(250,30)[2]>200);
     assert(hand.at<Vec3b>(200,300)[2]==108);
+
+    Mat corner=paper.clone();
+    ellipse(corner,{32,429},{38,66},0,0,360,Scalar(205,142,108),FILLED);
+    circle(corner,{32,420},6,Scalar::all(20),FILLED);
+    rectangle(corner,Rect(570,0,70,80),Scalar(205,142,108),FILLED);
+    scan_tools::apply(corner,"fingerfix",true);
+    assert(corner.at<Vec3b>(430,20)[2]>200);
+    assert(corner.at<Vec3b>(420,32)[2]==20);
+    assert(corner.at<Vec3b>(20,590)[2]==108);
 
     Mat edge(160,160,CV_8UC4,Scalar(70,70,70,203));
     edge.colRange(80,160).setTo(Scalar(170,170,170,203));
