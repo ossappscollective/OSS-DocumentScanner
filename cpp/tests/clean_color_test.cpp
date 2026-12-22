@@ -246,6 +246,14 @@ void warmLighting(const std::filesystem::path &directory)
 int main(int argc, char **argv)
 {
     try {
+        cv::Mat spread(480,640,CV_8UC4,cv::Scalar::all(240));
+        cv::line(spread,{260,0},{320,479},cv::Scalar::all(80),12);
+        DocumentDetector book(spread,320,0,2.);
+        book.updateOptions(R"({"splitBook":true})");
+        auto pages=book.scanPoint();
+        check(pages.size()==2, "detect two pages");
+        check(std::abs(pages[0][1].x-520)<18 && std::abs(pages[1][3].x-640)<18, "scaled gutter");
+        check(pages[1][2]==cv::Point(1280,960), "remove padding from book coordinates");
         const std::filesystem::path directory = argc > 1 ? argv[1] : "";
         if (!directory.empty()) {
             std::filesystem::create_directories(directory);

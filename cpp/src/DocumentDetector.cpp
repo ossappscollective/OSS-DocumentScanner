@@ -47,6 +47,7 @@ void DocumentDetector::updateOptions(std::string _options) {
     if (!_options.empty()) {
         jsoncons::json j = jsoncons::json::parse(_options);
 
+        if (j.contains("splitBook")) options.splitBook = j["splitBook"].as<bool>();
         if (j.contains("areaScaleMinFactor")) {
              options.areaScaleMinFactor = j["areaScaleMinFactor"].as<double>();
         }
@@ -488,6 +489,18 @@ vector<vector<cv::Point>> DocumentDetector::scanPoint(Mat &edged, Mat &image, bo
         }
     }
 
+    if (options.splitBook) {
+        int pad = static_cast<int>(options.borderSize);
+        if (pad < 0 || pad >= image.cols/2 || pad >= image.rows/2) return {};
+        Mat spread = image(Rect(pad,pad,image.cols-2*pad,image.rows-2*pad));
+        Mat gray = spread.channels()==1 ? spread : scan_tools::luminance(spread);
+        auto fold = scan_tools::gutter(gray);
+        if (fold.top < 0) return {};
+        double factor = resizeScale * scale;
+        int w=cvRound(spread.cols*factor), h=cvRound(spread.rows*factor);
+        int a=cvRound(fold.top*factor), b=cvRound(fold.bottom*factor);
+        return {{{0,0},{a,0},{b,h},{0,h}},{{a,0},{w,0},{w,h},{b,h}}};
+    }
     Size size = image.size();
     double width = size.width;
     double height = size.height;

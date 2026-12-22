@@ -13,6 +13,31 @@ int main() {
     scan_tools::apply(spread,"bookspine",true);
     assert(spread.at<Vec3b>(200,320)[0]>190);
 
+    Mat tilted=paper.clone();
+    line(tilted,{260,0},{320,479},Scalar::all(125),12);
+    auto fold=gutter(luminance(tilted));
+    assert(std::abs(fold.top-260)<6 && std::abs(fold.bottom-320)<6);
+    liftGutter(tilted);
+    assert(tilted.at<Vec3b>(80,270)[0]>190 && tilted.at<Vec3b>(400,310)[0]>190);
+    Mat partial=paper.clone();
+    line(partial,{320,0},{320,180},Scalar::all(90),12);
+    assert(spine(luminance(partial))==-1);
+
+    Mat varying=paper.clone();
+    for (int y=80;y<=400;y+=40) {
+        for (int x=50;x<590;++x) {
+            double u=x/640.-.5;
+            int offset=cvRound(200*(y/480.-.5)*u*u);
+            line(varying,{x,y+offset},{x,y+offset+4},Scalar::all(30));
+        }
+    }
+    double gradient=0;
+    bend(luminance(varying),&gradient);
+    assert(gradient>150);
+    flatten(varying);
+    bend(luminance(varying),&gradient);
+    assert(std::abs(gradient)<30);
+
     Mat text=paper.clone();
     for(int y=50;y<425;y+=40)
         for(int x=50;x<590;++x){
@@ -42,7 +67,11 @@ int main() {
     Mat hand=paper.clone();
     ellipse(hand,{0,250},{70,32},0,0,360,Scalar(205,142,108),FILLED);
     circle(hand,{300,200},24,Scalar(205,142,108),FILLED);
+    rectangle(hand,Rect(0,40,90,40),Scalar(205,142,108),FILLED);
+    line(hand,{71,245},{71,255},Scalar::all(20));
     scan_tools::apply(hand,"fingerfix",true);
+    assert(hand.at<Vec3b>(55,25)[2]==108);
+    assert(hand.at<Vec3b>(250,71)[2]==20);
     assert(hand.at<Vec3b>(250,30)[2]>200);
     assert(hand.at<Vec3b>(200,300)[2]==108);
 

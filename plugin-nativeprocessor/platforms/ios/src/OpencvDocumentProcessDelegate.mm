@@ -408,7 +408,11 @@ uint32_t bitmapInfo = kCGImageAlphaPremultipliedLast;
       }
       if (saveInFolder != nil && ![saveInFolder isEqual:[NSNull null]]) {
         
-          NSString* imagePath = [NSString stringWithFormat:@"%@/%@", saveInFolder, fileName ?: [NSString stringWithFormat:@"cropedBitmap_%lu.%@", static_cast<unsigned long>(index), compressFormat]];
+        NSString* name = fileName ?: [NSString stringWithFormat:@"cropedBitmap_%lu.%@", static_cast<unsigned long>(index), compressFormat];
+        if (fileName && quadsArray.count > 1) {
+          name = [NSString stringWithFormat:@"%lu_%@", static_cast<unsigned long>(index), name];
+        }
+        NSString* imagePath = [saveInFolder stringByAppendingPathComponent:name];
         if ([compressFormat isEqualToString:@"jpg"]) {
           NSError *error = nil;
           //          std::vector<int> compression_params;

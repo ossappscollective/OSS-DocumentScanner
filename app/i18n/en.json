@@ -1,4 +1,8 @@
 {
+    "book_split": "Split book",
+    "book_right_first": "Right page first",
+    "book_left_first": "Left page first",
+    "book_restore": "Restore previous crop",
     "bookcurve": "Flatten book",
     "bookcurve_desc": "Straighten curved text lines",
     "bookspine": "Detect spine",

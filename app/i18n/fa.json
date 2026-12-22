@@ -1,4 +1,8 @@
 {
+    "book_split": "برش کتاب",
+    "book_right_first": "صفحهٔ راست اول",
+    "book_left_first": "صفحهٔ چپ اول",
+    "book_restore": "بازگردانی کادر قبلی",
     "bookcurve": "صاف کردن کتاب",
     "bookcurve_desc": "اصلاح انحنای سطرهای متن",
     "bookspine": "تشخیص عطف",

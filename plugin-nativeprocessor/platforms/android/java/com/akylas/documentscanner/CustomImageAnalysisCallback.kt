@@ -848,7 +848,9 @@ constructor(
                 if (saveInFolder != null) {
                     try {
 
-                        var imagePath = "$saveInFolder/${fileName ?: "cropedBitmap_$index.$compressFormat"}"
+                        val name = fileName ?: "cropedBitmap_$index.$compressFormat"
+                        val outputName = if (fileName != null && jsonArray.length() > 1) "${index}_$name" else name
+                        val imagePath = "$saveInFolder/$outputName"
                         FileOutputStream(imagePath).use { out ->
                             cropBitmap.compress(
                                 ImageUtil.getTargetFormat(compressFormat),

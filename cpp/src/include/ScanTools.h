@@ -15,51 +15,96 @@ inline Mat luminance(const Mat& rgb) {
     return y;
 }
 
-// Locate a continuous gutter, ignoring short dark runs from text.
-inline int spine(const Mat& y) {
-    if (y.cols < 80 || y.rows < 48) return -1;
-    Mat profile;
-    blur(y, profile, Size(std::max(3, y.cols / 160), 1));
-    int step = y.cols / 18, best = -1;
-    double score = 12;
-    for (int x = y.cols / 3; x < 2*y.cols/3; ++x) {
-        int votes = 0, sum = 0;
-        for (int j = 0; j < 48; ++j) {
-            const auto* row = profile.ptr<uchar>((2*j+1)*y.rows/96);
-            int diff = std::min(row[x-step], row[x+step]) - row[x];
-            votes += diff > 10;
-            sum += std::clamp(diff, 0, 100);
+struct Gutter {
+    int top = -1, bottom = -1;
+    int at(double fraction) const { return cvRound(top + (bottom-top)*fraction); }
+};
+
+// Score lines through 48 horizontal samples. Refine each candidate to
+// the middle of the shaded band so wide, flat shadows don't bias the cut.
+inline Gutter gutter(const Mat& y) {
+    if (y.cols < 80 || y.rows < 48) return {};
+    Mat samples(48,y.cols,CV_8U);
+    for (int j=0;j<48;++j) y.row((2*j+1)*y.rows/96).copyTo(samples.row(j));
+    blur(samples,samples,Size(std::max(3,y.cols/160)|1,1));
+    const int step=y.cols/18;
+    Gutter best;
+    double score=12;
+    for (int slope=-12;slope<=12;++slope) {
+        int drift=cvRound(slope*y.cols/200.);
+        int offset[48];
+        for (int j=0;j<48;++j) offset[j]=cvRound(drift*(2*j-47)/48.);
+        for (int x=y.cols/3;x<2*y.cols/3;x+=std::max(1,y.cols/900)) {
+            int votes=0, sum=0;
+            for (int j=0;j<48;++j) {
+                const auto* row=samples.ptr<uchar>(j);
+                int i=x+offset[j];
+                int diff=std::min(row[i-step],row[i+step])-row[i];
+                votes+=diff>10;
+                sum+=std::clamp(diff,0,100);
+            }
+            double quality=sum/48.-12*std::abs(double(x)/y.cols-.5)-.05*std::abs(slope);
+            if (votes>=30 && quality>score) {
+                score=quality;
+                best={x-drift,x+drift};
+            }
         }
-        double s = sum/48.0 - 12*std::abs(double(x)/y.cols - 0.5);
-        if (votes >= 30 && s > score) { score = s; best = x; }
+    }
+    if (best.top<0) return best;
+    std::vector<int> corrections;
+    for (int j=0;j<48;++j) {
+        int x=best.at((j+.5)/48.);
+        const auto* row=samples.ptr<uchar>(j);
+        int threshold=(row[x]+std::min(row[x-step],row[x+step]))/2;
+        if (threshold-row[x]<5) continue;
+        int a=x,b=x;
+        while (a>x-step && row[a-1]<threshold) --a;
+        while (b<x+step && row[b+1]<threshold) ++b;
+        corrections.push_back((a+b)/2-x);
+    }
+    if (!corrections.empty()) {
+        std::sort(corrections.begin(),corrections.end());
+        int shift=corrections[corrections.size()/2];
+        best.top+=shift;
+        best.bottom+=shift;
     }
     return best;
 }
 
+inline int spine(const Mat& y) { return gutter(y).at(.5); }
+
 inline void liftGutter(Mat& rgb) {
-    Mat y = luminance(rgb);
-    int center = spine(y);
-    if (center < 0) return;
-    int radius = y.cols/18;
-    Mat row;
-    reduce(y, row, 0, REDUCE_AVG, CV_32F);
-    float paper = std::min(row.at<float>(0,center-radius), row.at<float>(0,center+radius));
-    for (int x=center-radius; x<=center+radius; ++x) {
-        double gain = std::clamp(double(paper)/std::max(40.f,row.at<float>(0,x)),1.,2.5);
-        Mat col = rgb.col(x);
-        col.convertTo(col,-1,1+(gain-1)*(1-std::abs(center-x)/double(radius)));
+    Mat y=luminance(rgb);
+    Gutter fold=gutter(y);
+    if (fold.top<0) return;
+    int radius=y.cols/18;
+    Mat strip(y.rows,2*radius+1,CV_8U),profile;
+    for (int j=0;j<y.rows;++j) {
+        int x=fold.at(j/double(y.rows-1));
+        y.row(j).colRange(x-radius,x+radius+1).copyTo(strip.row(j));
+    }
+    reduce(strip,profile,0,REDUCE_AVG,CV_32F);
+    float paper=std::min(profile.at<float>(0,0),profile.at<float>(0,2*radius));
+    for (int j=0;j<y.rows;++j) {
+        int x=fold.at(j/double(y.rows-1));
+        auto* pixels=rgb.ptr<Vec3b>(j)+x;
+        for (int d=-radius;d<=radius;++d) {
+            double gain=std::clamp(double(paper)/std::max(40.f,profile.at<float>(0,d+radius)),1.,2.5);
+            pixels[d]=pixels[d]*(1+(gain-1)*(1-std::abs(d)/double(radius)));
+        }
     }
 }
 
 // Estimate a quadratic baseline from each connected text band. The median
 // curvature rejects titles, indents and individual outlying words.
-inline double bend(const Mat& y) {
+inline double bend(const Mat& y, double* gradient=nullptr) {
+    if (gradient) *gradient=0;
     Mat ink;
     adaptiveThreshold(y,ink,255,ADAPTIVE_THRESH_MEAN_C,THRESH_BINARY_INV,31,12);
     morphologyEx(ink,ink,MORPH_CLOSE,getStructuringElement(MORPH_RECT,Size(std::max(9,y.cols/26),3)));
     std::vector<std::vector<Point>> contours;
     findContours(ink,contours,RETR_EXTERNAL,CHAIN_APPROX_NONE);
-    std::vector<double> estimates;
+    std::vector<double> estimates, centers;
     for (const auto& contour : contours) {
         Rect b=boundingRect(contour);
         if (b.width < y.cols*.42 || b.height > y.rows*.18 || b.height < 3) continue;
@@ -76,9 +121,39 @@ inline double bend(const Mat& y) {
         if (a.rows<12 || !solve(a,values,fit,DECOMP_SVD)) continue;
         double c=fit.at<double>(0);
         if (std::abs(c)<.35*y.rows && norm(a*fit-values)/std::sqrt(a.rows)<std::max(3.,.01*y.rows))
+        {
             estimates.push_back(c);
+            centers.push_back((b.y+.5*b.height)/y.rows-.5);
+        }
     }
     if (estimates.size()<3) return 0;
+    // On a curved book the top and bottom lines can bow in opposite
+    // directions. Use the median slope of well-separated pairs of lines.
+    if (gradient && estimates.size()>=5 && estimates.size()<=160) {
+        std::vector<double> slopes;
+        for (size_t i=0;i<centers.size();++i) {
+            for (size_t j=0;j<i;++j) {
+                double dy=centers[i]-centers[j];
+                if (std::abs(dy)>.22) slopes.push_back((estimates[i]-estimates[j])/dy);
+            }
+        }
+        if (slopes.size()>=5) {
+            std::sort(slopes.begin(),slopes.end());
+            double slope=slopes[slopes.size()/2];
+            if (std::abs(slope)<.65*y.rows && std::abs(slope)>.015*y.rows) {
+                std::vector<double> offsets;
+                for (size_t i=0;i<centers.size();++i) offsets.push_back(estimates[i]-slope*centers[i]);
+                std::sort(offsets.begin(),offsets.end());
+                double mid=offsets[offsets.size()/2];
+                int support=0;
+                for (double v: offsets) support+=std::abs(v-mid)<.018*y.rows;
+                if (support*3>=int(offsets.size())*2 && std::abs(mid)+.5*std::abs(slope)<.35*y.rows) {
+                    *gradient=slope;
+                    return mid;
+                }
+            }
+        }
+    }
     std::sort(estimates.begin(),estimates.end());
     double c=estimates[estimates.size()/2];
     int agree=0;
@@ -91,14 +166,17 @@ inline void flatten(Mat page) {
     Mat small;
     double scale=std::min(1.,1200./std::max(page.cols,page.rows));
     resize(page,small,Size(),scale,scale,INTER_AREA);
-    double c=bend(luminance(small))/scale;
-    if (std::abs(c)<2) return;
+    double gradient=0;
+    double mid=bend(luminance(small),&gradient)/scale;
+    gradient/=scale;
+    if (std::abs(mid)+.5*std::abs(gradient)<2) return;
     Mat output(page.size(),page.type());
     for (int top=0;top<page.rows;top+=96) {
         int h=std::min(96,page.rows-top);
         Mat map(h,page.cols,CV_32FC2);
         for (int j=0;j<h;++j) {
             int y=top+j;
+            double c=mid+gradient*(y/double(page.rows)-.5);
             double taper=std::min(1.,std::min(y,page.rows-1-y)/(.15*page.rows));
             for (int x=0;x<page.cols;++x) {
                 double u=x/double(page.cols)-.5;
@@ -167,11 +245,19 @@ inline void removeFingers(Mat& rgb) {
         if (area<rgb.total()*.001 || area>rgb.total()*.055 || area<b.area()*.46) continue;
         bool side=b.x<=k || b.br().x>=rgb.cols-k;
         bool end=b.y<=k || b.br().y>=rgb.rows-k;
-        if (!(side || end) || b.width>rgb.cols*.3 || b.height>rgb.rows*.3) continue;
+        // Reject corner areas, rectangular margin labels and sharp polygons.
+        std::vector<Point> polygon;
+        approxPolyDP(contours[i],polygon,.018*arcLength(contours[i],true),true);
+        if (side==end || polygon.size()<5 || area>b.area()*.93) continue;
+        if (b.width>rgb.cols*.3 || b.height>rgb.rows*.3) continue;
         drawContours(mask,contours,int(i),Scalar(255),FILLED);
     }
     if (!countNonZero(mask)) return;
-    dilate(mask,mask,kernel);
+    // Never expand the repair mask onto adjacent dark print.
+    Mat expanded;
+    dilate(mask,expanded,kernel);
+    expanded.setTo(0,luminance(rgb)<100);
+    bitwise_or(mask,expanded,mask);
     Rect box=boundingRect(mask);
     box=(box+Size(24,24)-Point(12,12)) & Rect(0,0,rgb.cols,rgb.rows);
     Mat repaired;
