@@ -718,6 +718,11 @@ export class OCRDocument extends Observable implements Document {
                     pageIndex,
                     {
                         transforms,
+                        width: image.width,
+                        height: image.height,
+                        ...([page.transforms, transforms].some((value) => value?.split('|').some((id) => ['bookcurve', 'smartzoom', 'fingerfix'].includes(id)))
+                            ? { ocrData: null, ocrDataSearch: null }
+                            : {}),
                         size: file.size,
                         ...optionalUpdates
                     },

@@ -1,0 +1,18 @@
+name: Offline scan tools
+on:
+  push:
+    branches: [feature/offline-scan-tools]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libopencv-dev
+      - run: cmake -S cpp/tests -B /tmp/scanner-tests -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build /tmp/scanner-tests --parallel 2
+      - run: ctest --test-dir /tmp/scanner-tests --output-on-failure

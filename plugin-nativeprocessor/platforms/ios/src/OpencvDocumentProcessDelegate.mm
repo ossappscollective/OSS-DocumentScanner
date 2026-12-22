@@ -372,6 +372,12 @@ uint32_t bitmapInfo = kCGImageAlphaPremultipliedLast;
       int newWidth = (cv::norm(leftTop-rightTop) + cv::norm(leftBottom-rightBottom)) / 2.0f;
       int newHeight = (cv::norm(leftTop-leftBottom) + cv::norm(rightTop-rightBottom)) / 2.0f;
       
+      if ([transforms isKindOfClass:[NSString class]] &&
+          [[transforms componentsSeparatedByString:@"|"] containsObject:@"smartzoom"] &&
+          (long long)newWidth * newHeight <= 2000000 && MAX(newWidth,newHeight) <= 6000) {
+          newWidth *= 2;
+          newHeight *= 2;
+      }
       Mat dstBitmapMat;
       dstBitmapMat = Mat::zeros(newHeight, newWidth, srcBitmapMat.type());
       

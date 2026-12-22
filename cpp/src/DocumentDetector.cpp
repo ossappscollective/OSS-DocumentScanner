@@ -1,3 +1,4 @@
+#include <ScanTools.h>
 #include <DocumentDetector.h>
 #include <ColorSimplificationTransform.h>
 #include <Utils.h>
@@ -668,6 +669,7 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
         for (size_t i = 0; i < transformArray.size(); i++)
         {
             std::string transform = transformArray[i];
+            if (scan_tools::apply(srcMat, transform, useRGB || layout != CropColorLayout::Standalone)) continue;
             std::vector<std::string> options = split(transform, "_");
 
             if (!options.empty() && options[0] == "whitepaper")

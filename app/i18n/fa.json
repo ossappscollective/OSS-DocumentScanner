@@ -1,4 +1,18 @@
 {
+    "bookcurve": "صاف کردن کتاب",
+    "bookcurve_desc": "اصلاح انحنای سطرهای متن",
+    "bookspine": "تشخیص عطف",
+    "bookspine_desc": "روشن کردن محل اتصال دو صفحه",
+    "deshadow": "کاهش سایه",
+    "deshadow_desc": "یکنواخت کردن روشنایی کاغذ",
+    "cleanpaper": "پاک‌سازی کاغذ",
+    "cleanpaper_desc": "سفید کردن زمینه. نوشته‌های کم‌رنگ را بررسی کنید.",
+    "tablegrid": "تشخیص جدول",
+    "tablegrid_desc": "تقویت خطوط متقاطع جدول",
+    "fingerfix": "حذف انگشت",
+    "fingerfix_desc": "ترمیم رنگ پوست در حاشیه. نتیجه را بررسی کنید.",
+    "smartzoom": "وضوح هوشمند",
+    "smartzoom_desc": "بزرگ‌نمایی ۲ برابر تا ۲ مگاپیکسل و ضلع ۶۰۰۰ پیکسل، سپس فقط افزایش وضوح",
     "$com.akylas.cardwallet": {
         "app": {
             "name": "کیف پول کارت Wallet"

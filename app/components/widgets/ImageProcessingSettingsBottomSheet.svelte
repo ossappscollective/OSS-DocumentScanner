@@ -28,7 +28,7 @@
         SETTINGS_DEFAULT_TRANSFORM,
         TRANSFORMS_SPLIT
     } from '~/utils/constants';
-    import { TRANSFORMS } from '~/utils/localized_constant';
+    import { PAGE_TRANSFORMS, TRANSFORMS } from '~/utils/localized_constant';
     import { createSwitchRowTap } from '~/utils/switchRow';
     import { showError } from '@shared/utils/showError';
     import { ColorMatricesTypes, getColorMatrix, showMatrixLevelPopover } from '~/utils/ui';
@@ -334,7 +334,7 @@
         if (showTransforms) {
             addGroup(
                 lc('transformations'),
-                TRANSFORMS.map((transform) => ({ ...transform, type: 'switch' }))
+                (pageMode ? [...TRANSFORMS, ...PAGE_TRANSFORMS] : TRANSFORMS).map((transform) => ({ ...transform, type: 'switch' }))
             );
         }
         addGroup(

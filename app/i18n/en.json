@@ -1,4 +1,18 @@
 {
+    "bookcurve": "Flatten book",
+    "bookcurve_desc": "Straighten curved text lines",
+    "bookspine": "Detect spine",
+    "bookspine_desc": "Lighten the binding on a two-page scan",
+    "deshadow": "Reduce shadows",
+    "deshadow_desc": "Balance uneven lighting",
+    "cleanpaper": "Clean paper",
+    "cleanpaper_desc": "Whiten neutral backgrounds. Check faint writing.",
+    "tablegrid": "Detect tables",
+    "tablegrid_desc": "Strengthen intersecting grid lines",
+    "fingerfix": "Remove fingers",
+    "fingerfix_desc": "Repair skin tones at edges. Check for lost content.",
+    "smartzoom": "Adaptive detail",
+    "smartzoom_desc": "2× up to 2 MP and 6000 px per side. Sharpen larger scans.",
     "$com.akylas.cardwallet": {
         "app": {
             "name": "OSS Card Wallet"

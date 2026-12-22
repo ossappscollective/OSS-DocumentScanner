@@ -6,6 +6,16 @@ export const TRANSFORMS = [
     { id: 'color', name: lc('color'), subtitle: lc('color_desc') }
 ];
 
+export const PAGE_TRANSFORMS = [
+    { id: 'bookcurve', name: lc('bookcurve'), subtitle: lc('bookcurve_desc') },
+    { id: 'bookspine', name: lc('bookspine'), subtitle: lc('bookspine_desc') },
+    { id: 'deshadow', name: lc('deshadow'), subtitle: lc('deshadow_desc') },
+    { id: 'cleanpaper', name: lc('cleanpaper'), subtitle: lc('cleanpaper_desc') },
+    { id: 'tablegrid', name: lc('tablegrid'), subtitle: lc('tablegrid_desc') },
+    { id: 'fingerfix', name: lc('fingerfix'), subtitle: lc('fingerfix_desc') },
+    { id: 'smartzoom', name: lc('smartzoom'), subtitle: lc('smartzoom_desc') }
+];
+
 export const PDF_OPTIONS = {
     orientation: {
         portrait: { name: lc('portrait') },

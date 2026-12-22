@@ -829,10 +829,14 @@ constructor(
                 val cropHeight =
                     ((points[3].distance(points[0]) + points[2].distance(points[1])) / 2).toInt()
 
+                // Sample directly from the camera image into the larger destination.
+                val zoom = transforms.split('|').contains("smartzoom") &&
+                    cropWidth.toLong() * cropHeight <= 2_000_000L && maxOf(cropWidth, cropHeight) <= 6000
+                val factor = if (zoom) 2 else 1
                 val cropBitmap =
                     Bitmap.createBitmap(
-                        cropWidth,
-                        cropHeight,
+                        cropWidth * factor,
+                        cropHeight * factor,
                         Bitmap.Config.ARGB_8888
                     )
                 nativeCrop(
@@ -854,8 +858,8 @@ constructor(
                         }
                         var result = JSONObject()
                         result.put("imagePath", imagePath)
-                        result.put("width", cropWidth)
-                        result.put("height", cropHeight)
+                        result.put("width", cropBitmap.width)
+                        result.put("height", cropBitmap.height)
                         jsonResult.put(result)
                     } catch (e: IOException) {
                         e.printStackTrace()
