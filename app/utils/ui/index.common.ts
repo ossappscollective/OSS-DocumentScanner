@@ -1,3 +1,4 @@
+import { AUTO_BOOK_RTL, AUTO_BOOK_SPLIT, automaticBookCrops, originalBookCrops } from '~/utils/bookScan';
 import { IgnoreError, PermissionError, SilentError } from '@akylas/nativescript-app-utils/error';
 import { share } from '@akylas/nativescript-app-utils/share';
 import { MultiResult, Permissions, Status, isPermResultAuthorized, openSettings, request } from '@nativescript-community/perms';
@@ -223,7 +224,7 @@ export async function importAndScanImageOrPdfFromUris({ canGoToView = true, docu
                         const imageRotation = imageSize.rotation;
                         // TODO: detect JSON and QRCode in one go
                         DEV_LOG && console.log('[importAndScanImageFromUris] getJSONDocumentCornersFromFile', sourceImagePath, resizeThreshold);
-                        const quads = cropEnabled ? await getJSONDocumentCornersFromFile(sourceImagePath, { resizeThreshold, areaScaleMinFactor }) : undefined;
+                        let quads = cropEnabled ? await getJSONDocumentCornersFromFile(sourceImagePath, { resizeThreshold, areaScaleMinFactor }) : undefined;
                         let qrcode;
                         if (CARD_APP) {
                             // try to get the qrcode to show it in the import screen
@@ -243,6 +244,7 @@ export async function importAndScanImageOrPdfFromUris({ canGoToView = true, docu
                                 [noDetectionMargin, height - noDetectionMargin]
                             ]);
                         }
+                        if (cropEnabled) quads = await detectBookPages(sourceImagePath, imageSize.width, imageSize.height, imageRotation, quads);
                         DEV_LOG && console.log('importFromImage done', sourceImagePath, Date.now() - start, 'ms');
                         resolve({ quads, imagePath: sourceImagePath, qrcode, imageWidth: imageSize.width, imageHeight: imageSize.height, imageRotation, undos: [], redos: [] });
                     } catch (error) {
@@ -1923,6 +1925,26 @@ export async function addCurrentImageToDocument({
     }
     DEV_LOG && console.log('addCurrentImageToDocument done', sourceImagePath, Date.now() - start, 'ms');
 }
+async function detectBookPages(path: string, width: number, height: number, rotation: number, original: Quads): Promise<Quads> {
+    if (CARD_APP || !ApplicationSettings.getBoolean(AUTO_BOOK_SPLIT, false) || (rotation % 180 ? height <= width : width <= height)) return original;
+    try {
+        const detected = await getJSONDocumentCornersFromFile(path, { splitBook: true, resizeThreshold: 1000, borderSize: 0 });
+        const pages = automaticBookCrops(width, height, rotation, detected, ApplicationSettings.getBoolean(AUTO_BOOK_RTL, true));
+        if (pages.length === 2) {
+            originalBookCrops.set(pages, original.length ? original : bookSpreadBounds(width, height, rotation));
+            return pages;
+        }
+    } catch (error) {
+        DEV_LOG && console.warn('Automatic book detection failed', error);
+    }
+    return original;
+}
+
+function bookSpreadBounds(width: number, height: number, rotation: number): Quads {
+    const [w, h] = rotation % 180 ? [height, width] : [width, height];
+    return [[[0, 0], [w, 0], [w, h], [0, h]]];
+}
+
 export async function processCameraImage({
     autoScan = false,
     fileName,
@@ -1957,6 +1979,7 @@ export async function processCameraImage({
     if (cropEnabled) {
         const start = Date.now();
         quads = await getJSONDocumentCornersFromFile(imagePath, { resizeThreshold: previewResizeThreshold * 1.5, areaScaleMinFactor });
+        if (!onlyForOCR) quads = await detectBookPages(imagePath, imageWidth, imageHeight, imageRotation, quads);
         DEV_LOG && console.log('processCameraImage got quads', Date.now() - start, 'ms');
     }
     if (cropEnabled && (quads.length === 0 || alwaysPromptForCrop)) {

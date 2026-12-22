@@ -1,5 +1,13 @@
 # Offline page tools
 
+## Automatic book scanning
+
+Enable cropping and **Automatic book splitting** under **Document detection**. This is off by default. Landscape camera scans and imported photos with a detected fold produce two editable pages. **Right page first** defaults to on for Persian books. Turn it off for English books. If detection fails, the ordinary crop remains. Enable the crop prompt to review or restore it before saving. CardWallet and OCR-only camera captures bypass automatic splitting.
+
+## Persian and English together
+
+Choose **Persian + English** in OCR settings or the OCR start sheet. This replaces the current selection with `fas+eng`. Use Download or confirm missing models when starting recognition. Both models must be available for the selected quality. After download recognition is local. Reopen the language picker to change the selection.
+
 ## Split a book spread
 
 In Document Scanner, open the crop preview for a camera capture or imported photo and tap **Split book**. Choose right page first for Persian books or left page first for English books. Review the two outlines before confirming. The detector looks for a continuous dark fold near the center, including tilted folds. If uncertain it starts at the midpoint. Adjust the corners manually to exclude the table or background. Tap **Split book** again to change reading order or restore the previous crop. Changing layouts clears the crop undo history. Quick camera OCR processes one crop, so use the document capture flow to recognize both pages. If the camera skips the preview, enable the option to always prompt for cropping.

@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { bookCrops, invalidatesOCR } from './bookScan';
+import { automaticBookCrops, bookCrops, invalidatesOCR } from './bookScan';
 
 describe('book scans', () => {
+    it('only splits a landscape spread at a valid shared seam', () => {
+        const pair = bookCrops(900, 600, 0, [], false);
+        pair[0][1][0] = pair[1][0][0] = 415;
+        pair[0][2][0] = pair[1][3][0] = 470;
+        expect(automaticBookCrops(900, 600, 0, pair, false)).toEqual(pair);
+        expect(automaticBookCrops(600, 900, 90, pair, true)).toEqual([pair[1], pair[0]]);
+        expect(automaticBookCrops(900, 600, 90, pair, false)).toEqual([]);
+        expect(automaticBookCrops(900, 600, 0, [], true)).toEqual([]);
+        pair[1][0][0]++;
+        expect(automaticBookCrops(900, 600, 0, pair, true)).toEqual([]);
+    });
+
     it('keeps a slanted fold and original bounds for rotated RTL spreads', () => {
         const detected = bookCrops(800, 600, 0, [], false);
         detected[0][1][0] = 355;

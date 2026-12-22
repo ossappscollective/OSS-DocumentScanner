@@ -27,3 +27,22 @@ export function invalidatesOCR(before: string, after: string) {
     };
     return relevant(before) !== relevant(after);
 }
+
+export const AUTO_BOOK_SPLIT = 'auto_book_split';
+export const AUTO_BOOK_RTL = 'auto_book_rtl';
+
+// Unlike the manual tool, never invent a center fold for an ordinary document.
+export function automaticBookCrops(width: number, height: number, rotation: number, detected: Quads, rightFirst: boolean): Quads {
+    const [w, h] = rotation % 180 ? [height, width] : [width, height];
+    if (w <= h || h < 48 || detected?.length !== 2 || detected.some((q) => q?.length !== 4)) return [];
+    const [left, right] = detected;
+    const top = left[1]?.[0];
+    const bottom = left[2]?.[0];
+    const valid = (x: number) => Number.isFinite(x) && x > w / 5 && x < (4 * w) / 5;
+    if (!valid(top) || !valid(bottom) || Math.abs(top - bottom) > w * 0.15) return [];
+    if (top !== right[0]?.[0] || bottom !== right[3]?.[0]) return [];
+    return bookCrops(width, height, rotation, detected, rightFirst);
+}
+
+// Keep the ordinary crop available for Restore without serializing it into the document.
+export const originalBookCrops = new WeakMap<Quads, Quads>();

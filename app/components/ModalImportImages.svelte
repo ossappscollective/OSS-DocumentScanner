@@ -4,7 +4,7 @@
     import { Pager } from '@nativescript-community/ui-pager';
     import { AndroidActivityBackPressedEventData, Application, Dialogs, GridLayout, Page } from '@nativescript/core';
     import { getJSONDocumentCornersFromFile, type Quads } from 'plugin-nativeprocessor';
-    import { bookCrops } from '~/utils/bookScan';
+    import { bookCrops, originalBookCrops } from '~/utils/bookScan';
     import { showError } from '@shared/utils/showError';
     import { closeModal } from '@shared/utils/svelte/ui';
     import { onDestroy, onMount } from 'svelte';
@@ -67,6 +67,10 @@
     }
 
     const previous = new Map<ImportImageData, Quads>();
+    for (const item of items) {
+        const original = originalBookCrops.get(item.quads);
+        if (original) previous.set(item, original);
+    }
     let splitting = false;
 
     function replaceCrops(item: ImportImageData, quads: Quads) {

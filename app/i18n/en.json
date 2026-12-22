@@ -1,4 +1,9 @@
 {
+    "auto_book_split": "Automatic book splitting",
+    "auto_book_split_desc": "With cropping on, split landscape photos at a detected spine.",
+    "auto_book_rtl": "Right page first",
+    "auto_book_rtl_desc": "Turn off for left-to-right books.",
+    "ocr_fas_eng": "Persian + English",
     "book_split": "Split book",
     "book_right_first": "Right page first",
     "book_left_first": "Left page first",

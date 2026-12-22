@@ -248,6 +248,10 @@ int main(int argc, char **argv)
     try {
         cv::Mat spread(480,640,CV_8UC4,cv::Scalar::all(240));
         cv::line(spread,{260,0},{320,479},cv::Scalar::all(80),12);
+        cv::Mat plain(480,640,CV_8UC4,cv::Scalar::all(240));
+        DocumentDetector single(plain,320,0,2.);
+        single.updateOptions(R"({"splitBook":true,"borderSize":0})");
+        check(single.scanPoint().empty(), "no automatic split without a spine");
         DocumentDetector book(spread,320,0,2.);
         book.updateOptions(R"({"splitBook":true})");
         auto pages=book.scanPoint();

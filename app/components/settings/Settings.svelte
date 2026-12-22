@@ -144,6 +144,7 @@
 </script>
 
 <script lang="ts">
+    import { AUTO_BOOK_RTL, AUTO_BOOK_SPLIT } from '~/utils/bookScan';
     // technique for only specific properties to get updated on store change
     // let { colorOnSurfaceVariant } = $colors;
     // $: ({ colorOnSurfaceVariant } = $colors);
@@ -242,6 +243,10 @@
             case 'document_detection':
                 return [
                     switchItem(SETTINGS_CROP_ENABLED, CROP_ENABLED, lc('crop_enabled')),
+                    ...(CARD_APP ? [] : [
+                        switchItem(AUTO_BOOK_SPLIT, false, lc('auto_book_split'), lc('auto_book_split_desc')),
+                        switchItem(AUTO_BOOK_RTL, true, lc('auto_book_rtl'), lc('auto_book_rtl_desc'))
+                    ]),
                     switchItem(SETTINGS_ALWAYS_PROMPT_CROP_EDIT, ALWAYS_PROMPT_CROP_EDIT, lc('always_prompt_crop_edit'), lc('always_prompt_crop_edit_desc')),
                     numberPromptItem('previewResizeThreshold', PREVIEW_RESIZE_THRESHOLD, lc('preview_resize_threshold'), lc('preview_resize_threshold_desc')),
                     numberPromptItem('documentNotDetectedMargin', DOCUMENT_NOT_DETECTED_MARGIN, lc('document_not_detected_margin'), lc('document_not_detected_margin_desc')),
