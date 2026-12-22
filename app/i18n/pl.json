@@ -666,6 +666,7 @@
     "trash_enabled_desc": "po włączeniu usunięte dokumenty zostaną przeniesione do kosza i będzie można je przywrócić",
     "trash_settings": "ustawienia kosza",
     "trashed_date": "wyrzucono dnia %1$s",
+    "trips": "przejazdy",
     "type": "rodzaj",
     "undo": "cofnij",
     "unsupported_barcode_value": "nieobsługiwana wartość kodu kreskowego",
