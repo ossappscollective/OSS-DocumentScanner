@@ -10,6 +10,7 @@ import type { OCRDocument } from '~/models/OCRDocument';
 import { PKBarcodeFormat, PKPass, type PKPassBarcode, type PKPassData, type PKPassField, type PKPassImages, type PKPassStructure, PKPassStyle, PKPassTransitType, PKPassType } from '~/models/PKPass';
 import { type CardStatus, formatShortDate, getExpirationState } from './cardStatus';
 import { type BarcodeEncoding, toBarcodeEncoding } from './barcodeInput';
+import { contrastRatio } from './cardColors';
 import { CARD_RATIO } from './constants';
 import { loadImage, recycleImages } from './images';
 
@@ -344,16 +345,42 @@ export async function extractAndParsePKPassFile(pkpassFilePath: string, targetFo
     }
 }
 
-/** the colors a pass is drawn with: its own, else `fallbackBackground` with the text color readable on it */
-export function getPKPassColors(passData: Pick<PKPassData, 'backgroundColor' | 'foregroundColor' | 'labelColor'>, fallbackBackground: string) {
+const LABEL_CONTRAST_ON_WHITE = 4.5;
+
+/** the color darkened, keeping its hue, until it can be read on white */
+function darkenForWhite(color: string) {
+    const white = new Color('#ffffff');
+    const black = new Color('#000000');
+    let darkened = new Color(color);
+    for (let step = 0; step < 20 && contrastRatio(darkened, white) < LABEL_CONTRAST_ON_WHITE; step++) {
+        darkened = Color.mix(darkened, black, 10);
+    }
+    return darkened.hex.toLowerCase();
+}
+
+/**
+ * the colors a pass is drawn with: its own, else `fallbackBackground` with the text color readable on it.
+ * `light` is for the screens which do not suit a dark pass (e-ink): it gets a white background with black text, `logoBackground` is the color the logo was made for
+ */
+export function getPKPassColors(passData: Pick<PKPassData, 'backgroundColor' | 'foregroundColor' | 'labelColor'>, fallbackBackground: string, light = false) {
     const backgroundColor = passData.backgroundColor || fallbackBackground;
     const isDark = new Color(backgroundColor).getBrightness() < 145;
+    if (light && isDark) {
+        return {
+            backgroundColor: '#ffffff',
+            foregroundColor: '#000000',
+            labelColor: passData.labelColor ? darkenForWhite(passData.labelColor) : '#000000',
+            isDark: false,
+            logoBackground: backgroundColor
+        };
+    }
     const readable = isDark ? 'white' : 'black';
     return {
         backgroundColor,
         foregroundColor: passData.foregroundColor || readable,
         labelColor: passData.labelColor || readable,
-        isDark
+        isDark,
+        logoBackground: undefined as string | undefined
     };
 }
 
@@ -1762,7 +1789,7 @@ const latest = (...timestamps: number[]) => Math.max(...timestamps.filter((times
  * when a pass starts, to show it, and ends, to expire it.
  * a boarding pass is done after its flight, an event ticket after its last day, the others at their expiration date
  */
-function getPassDates(pass: PKPass) {
+export function getPassDates(pass: PKPass) {
     const { expirationDate, relevantDate } = pass.passData;
     const structure = pass.getPassStructure();
     const fields = [structure?.headerFields, structure?.primaryFields, structure?.secondaryFields, structure?.auxiliaryFields, structure?.backFields].filter(Boolean);
@@ -1779,6 +1806,29 @@ function getPassDates(pass: PKPass) {
         default:
             return { start: undefined, end: expiration };
     }
+}
+
+/** the passes of a card by date, the ones without any last: a stable sort, the passes of a trip keep their order */
+export function sortPagesByPassDate<T extends { pkpass?: PKPass }>(pages: T[]): T[] {
+    const sortKey = (page: T) => {
+        const { end, start } = page.pkpass ? getPassDates(page.pkpass) : { end: undefined, start: undefined };
+        return [start, end].find(Number.isFinite) ?? Infinity;
+    };
+    return pages
+        .map((page, index) => ({ page, index, key: sortKey(page) }))
+        .sort((first, second) => (first.key === second.key ? first.index - second.index : first.key < second.key ? -1 : 1))
+        .map(({ page }) => page);
+}
+
+export function isPassOver(pass: PKPass, now: Dayjs) {
+    const { end } = getPassDates(pass);
+    return pass.isVoided() || (Number.isFinite(end) && getExpirationState(end, now) === 'expired');
+}
+
+/** the pass a card stands for: the first by date which is not over, else the last one (a card without pass has none) */
+export function getCurrentPassPage<T extends { pkpass?: PKPass }>(pages: T[], now: Dayjs = dayjs()): T | undefined {
+    const passPages = sortPagesByPassDate(pages.filter((page) => page.pkpass));
+    return passPages.find((page) => !isPassOver(page.pkpass, now)) ?? passPages[passPages.length - 1];
 }
 
 /** what a pass has to say at a glance, as the status chips of the other cards: its date or expiration, its gate and its seat */

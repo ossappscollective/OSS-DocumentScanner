@@ -140,16 +140,22 @@ OCR uses Tesseract for text recognition. Processing happens on-device for privac
 
 ## Page Management
 
-### Reordering Pages
+### Document View Styles
 
-In multi-page documents:
+The document view shows the pages as a grid of tiles (default) or as a list of rows:
 
 1. Open the document view
-    - Tap the **Reorder Pages** menu entry in the three dot action menu
-    - or long-press and start dragging a page
-2. Drag to the new position
-3. Release to drop
-4. The document is automatically saved
+2. Android: tap the **view style** action in the top bar. iOS: open the more menu and tap **view style**
+3. Pick **grid**, **list** or **expanded**
+
+The choice is remembered and applies to every document you open. In the list, each row shows the page thumbnail, its number, its size and a text recognition chip; tap a row to open the page, long press it to start a selection. **Expanded** is the list with taller rows and a bigger thumbnail, to tell the pages apart at a glance.
+
+### Reordering Pages
+
+How you reorder depends on the view style:
+
+- **List**: tap the **Reorder Pages** menu entry in the more menu. The rows reveal a drag handle on their right; drag a row (or its handle) to the new position, then **Save**. The back button or **Cancel** leaves the mode without changing the document.
+- **Grid**: tap the **Reorder Pages** menu entry in the more menu, drag the rows of the sheet to the new position, then **Save**.
 
 ### Deleting Pages
 

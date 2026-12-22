@@ -1,19 +1,22 @@
-import { File } from '@nativescript/core';
+import { Color, File } from '@nativescript/core';
 import dayjs from 'dayjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PKBarcodeFormat, PKPass, PKPassTransitType, PKPassType } from '~/models/PKPass';
 import { getSVGFromQRCode } from 'plugin-nativeprocessor';
+import { contrastRatio } from './cardColors';
 import {
     documentHasPKPassData,
     getBarcodeFormat,
     getBarcodeSVG,
+    getCurrentPassPage,
     getFieldTextAlignment,
     getPKPassColors,
     getPKPassDisplayName,
     getPKPassStatus,
     getStoredPassFormat,
     getTransitIcon,
-    isPKPassFile
+    isPKPassFile,
+    sortPagesByPassDate
 } from './pkpass';
 
 // Pass parsing/display rules for the wallet app mode. These map Apple's
@@ -207,6 +210,49 @@ describe('getPKPassColors', () => {
         expect(getPKPassColors({ backgroundColor: '#f0f0f0', foregroundColor: '#ffffff' } as any, '#000000').isDark).toBe(false);
     });
 
+    describe('light', () => {
+        const darkPass = { backgroundColor: 'rgb(14,20,38)', foregroundColor: 'rgb(255,255,255)', labelColor: 'rgb(141,232,254)' } as any;
+
+        it('turns a dark pass white with black text', () => {
+            const colors = getPKPassColors(darkPass, '#ffffff', true);
+            expect(colors).toMatchObject({ backgroundColor: '#ffffff', foregroundColor: '#000000', isDark: false });
+        });
+
+        it('keeps the hue of the label color and darkens it until it is readable on white', () => {
+            const { labelColor } = getPKPassColors(darkPass, '#ffffff', true);
+            expect(contrastRatio(new Color(labelColor), new Color('#ffffff'))).toBeGreaterThanOrEqual(4.5);
+            const original = new Color('rgb(141,232,254)');
+            const darkened = new Color(labelColor);
+            expect(darkened.getLuminance()).toBeLessThan(original.getLuminance());
+            expect(darkened.b).toBeGreaterThan(darkened.r);
+        });
+
+        it('keeps a label color which is already readable', () => {
+            const colors = getPKPassColors({ ...darkPass, labelColor: '#003366' }, '#ffffff', true);
+            expect(colors.labelColor).toBe('#003366');
+        });
+
+        it('has black labels for a pass without label color', () => {
+            expect(getPKPassColors({ backgroundColor: '#101010' } as any, '#ffffff', true)).toMatchObject({ backgroundColor: '#ffffff', foregroundColor: '#000000', labelColor: '#000000' });
+        });
+
+        it('gives the original color to what was made for it, the logo', () => {
+            expect(getPKPassColors(darkPass, '#ffffff', true).logoBackground).toBe('rgb(14,20,38)');
+        });
+
+        it('leaves a light pass as it is', () => {
+            const lightPass = { backgroundColor: '#f0f0f0', foregroundColor: '#112233', labelColor: '#556677' } as any;
+            expect(getPKPassColors(lightPass, '#ffffff', true)).toEqual(getPKPassColors(lightPass, '#ffffff'));
+            expect(getPKPassColors(lightPass, '#ffffff', true).logoBackground).toBeUndefined();
+        });
+
+        it('leaves a dark pass as it is when it is not asked', () => {
+            const colors = getPKPassColors(darkPass, '#ffffff');
+            expect(colors).toMatchObject({ backgroundColor: 'rgb(14,20,38)', foregroundColor: 'rgb(255,255,255)', labelColor: 'rgb(141,232,254)', isDark: true });
+            expect(colors.logoBackground).toBeUndefined();
+        });
+    });
+
     it('ignores empty colors', () => {
         expect(getPKPassColors({ backgroundColor: '', foregroundColor: '' } as any, '#101010').backgroundColor).toBe('#101010');
     });
@@ -363,5 +409,90 @@ describe('status chips of a pass', () => {
         it('ignores a field which is not a date', () => {
             expect(getPKPassStatus(event({}, [{ key: 'doorsOpen', label: 'From', value: 'soon' }]), 'en', 'list', now)).toEqual([]);
         });
+    });
+});
+
+describe('sortPagesByPassDate', () => {
+    function pageOf(id: string, passData: any) {
+        const pass = new PKPass('id', id);
+        pass.passData = { formatVersion: 1, ...passData };
+        return { id, pkpass: pass };
+    }
+    const boarding = (id: string, relevantDate?: string) => pageOf(id, { boardingPass: {}, relevantDate });
+    const ids = (pages: { id: string }[]) => pages.map((page) => page.id);
+
+    it('puts the earliest trip first', () => {
+        const pages = [boarding('later', '2026-12-25T18:16:00Z'), boarding('first', '2026-12-20T09:21:00Z'), boarding('middle', '2026-12-25T14:28:00Z')];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['first', 'middle', 'later']);
+    });
+
+    it('keeps the import order of passes of the same trip', () => {
+        const pages = [boarding('a', '2026-12-25T18:16:00Z'), boarding('b', '2026-12-20T09:21:00Z'), boarding('c', '2026-12-25T18:16:00Z'), boarding('d', '2026-12-20T09:21:00Z')];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['b', 'd', 'a', 'c']);
+    });
+
+    it('puts the passes without a date last, in their order', () => {
+        const pages = [boarding('none1'), boarding('dated', '2026-12-20T09:21:00Z'), boarding('none2')];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['dated', 'none1', 'none2']);
+    });
+
+    it('sorts the other passes by their expiration', () => {
+        const pages = [pageOf('long', { generic: {}, expirationDate: '2027-06-01T00:00:00Z' }), pageOf('short', { generic: {}, expirationDate: '2026-12-31T00:00:00Z' })];
+        expect(ids(sortPagesByPassDate(pages))).toEqual(['short', 'long']);
+    });
+
+    it('does not change the list it is given', () => {
+        const pages = [boarding('later', '2026-12-25T18:16:00Z'), boarding('first', '2026-12-20T09:21:00Z')];
+        sortPagesByPassDate(pages);
+        expect(ids(pages)).toEqual(['later', 'first']);
+    });
+});
+
+describe('getCurrentPassPage', () => {
+    const now = dayjs('2026-12-21T12:00:00Z');
+    function pageOf(id: string, passData: any) {
+        const pass = new PKPass('id', id);
+        pass.passData = { formatVersion: 1, ...passData };
+        return { id, pkpass: pass };
+    }
+    const boarding = (id: string, relevantDate: string, extra: any = {}) => pageOf(id, { boardingPass: {}, relevantDate, ...extra });
+
+    it('is the first pass which is not over', () => {
+        const pages = [boarding('past1', '2026-12-20T09:21:00Z'), boarding('past2', '2026-12-20T11:04:00Z'), boarding('next', '2026-12-25T14:28:00Z'), boarding('last', '2026-12-25T18:16:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('next');
+    });
+
+    it('does not depend on the order of the pages', () => {
+        const pages = [boarding('last', '2026-12-25T18:16:00Z'), boarding('past', '2026-12-20T09:21:00Z'), boarding('next', '2026-12-25T14:28:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('next');
+    });
+
+    it('is the latest pass when all are over, whatever the order of the pages', () => {
+        const pages = [boarding('recent', '2026-12-20T09:21:00Z'), boarding('old', '2026-12-18T09:21:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('recent');
+    });
+
+    it('is the first pass when none is over', () => {
+        const pages = [boarding('first', '2026-12-22T09:21:00Z'), boarding('second', '2026-12-25T14:28:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('first');
+    });
+
+    it('is the last pass when all are over', () => {
+        const pages = [boarding('old', '2026-12-18T09:21:00Z'), boarding('recent', '2026-12-20T09:21:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('recent');
+    });
+
+    it('skips a voided pass', () => {
+        const pages = [boarding('voided', '2026-12-25T14:28:00Z', { voided: true }), boarding('valid', '2026-12-26T14:28:00Z')];
+        expect(getCurrentPassPage(pages, now).id).toBe('valid');
+    });
+
+    it('does not expire a pass without a date', () => {
+        const pages = [boarding('past', '2026-12-20T09:21:00Z'), pageOf('undated', { generic: {} })];
+        expect(getCurrentPassPage(pages, now).id).toBe('undated');
+    });
+
+    it('is nothing for a card without a pass', () => {
+        expect(getCurrentPassPage([{ id: 'photo' }], now)).toBeUndefined();
     });
 });

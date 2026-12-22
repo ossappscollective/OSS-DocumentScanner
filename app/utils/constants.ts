@@ -37,6 +37,7 @@ export const SETTINGS_DRAW_FOLDERS_BACKGROUND = 'draw_folder_background';
 export const SETTINGS_START_ON_CAM = 'start_on_cam';
 export const SETTINGS_FONT_CAM_MIRRORED = 'front_camera_mirrored';
 export const SETTINGS_FORCE_WHITE_BACKGROUND_QRCODE = 'force_white_background_qrcode';
+export const SETTINGS_PKPASS_LIGHT = 'pkpass_light';
 export const SETTINGS_NB_COLUMNS = 'nb_columns';
 export const SETTINGS_NB_COLUMNS_LANDSCAPE = 'nb_columns_landscape';
 export const SETTINGS_NB_COLUMNS_VIEW = 'nb_columns_view';
@@ -44,6 +45,7 @@ export const SETTINGS_NB_COLUMNS_VIEW_LANDSCAPE = 'nb_columns_view_landscape';
 export const SETTINGS_SORT_ORDER = 'sort_order';
 export const SETTINGS_VIEW_STYLE = 'documents_list_view_style';
 export const SETTINGS_FOLDER_VIEW_STYLE = 'documents_list_folder_view_style';
+export const SETTINGS_DOCUMENT_VIEW_STYLE = 'document_view_style';
 export const SETTINGS_SHOW_EMPTY_FOLDERS = 'show_empty_folders';
 export const SETTINGS_ROOT_DATA_FOLDER = 'root_data_folder';
 export const SETTINGS_QUICK_TOGGLE_ENABLED = 'quick_toggle_enabled';
@@ -61,6 +63,8 @@ export const PDF_EXT = '.pdf';
 export const PKPASS_EXT = '.pkpass';
 export const ESPASS_EXT = '.espass';
 export const CARD_RATIO = 0.629;
+/** the strip and the counter over the passes of a card */
+export const PASS_BROWSER_HEIGHT = 112;
 /** the thumbnail of a page in a list, 56 high: with the ratio of the pages (cards are wide) */
 export const PAGE_THUMBNAIL_HEIGHT = 56;
 export const PAGE_THUMBNAIL_WIDTH = CARD_APP ? Math.round(PAGE_THUMBNAIL_HEIGHT / CARD_RATIO) : 40;
@@ -111,6 +115,7 @@ export const DEFAULT_COLORMATRIX = null;
 export const DEFAULT_SORT_ORDER = CARD_APP ? 'createdDate ASC' : 'createdDate DESC';
 export const DEFAULT_VIEW_STYLE = CARD_APP ? 'columns' : 'default';
 export const DEFAULT_FOLDER_VIEW_STYLE = 'horizontal';
+export const DEFAULT_DOCUMENT_VIEW_STYLE = 'grid';
 export const DEFAULT_FORCE_WHITE_BACKGROUND_QRCODE = false;
 export const DEFAULT_OCR_COPY_USE_SPACE = false;
 // tesseract PageIteratorLevel.RIL_TEXTLINE: one OCR block per text line.

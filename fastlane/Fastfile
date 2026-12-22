@@ -289,6 +289,14 @@ lane :build_flavor do |params|
             description: githubchangelog,
             upload_assets: Dir.glob(File.join(dist_path, "*.ipa"))
           )
+          publish_altstore_source(
+            ipa: Dir.glob(File.join(dist_path, "*.ipa")).first,
+            repository_name: repository_name,
+            tag: tag,
+            version: version,
+            versionCode: versionCode,
+            changelog: changelog
+          )
         end
         upload_store(changelog:changelog, version: version, versionCode: versionCode, flavor:flavor, options:options, build_output:build_output)
         
@@ -315,7 +323,47 @@ lane :svelteCheck do |params|
   end
 end
 
-lane :get_changelog  do |params| 
+# The source json lives on a fixed `altstore` release: github `releases/latest` is repo wide
+# and can point to an android release.
+desc 'Publish the AltStore / SideStore source of an iOS release'
+lane :publish_altstore_source do |params|
+  ipa = params[:ipa]
+  repository_name = params[:repository_name]
+  short_name = app_identifier.split('.').last
+  source_path = File.join(File.dirname(ipa), "#{short_name}.json")
+  download_url = sh("gh", "release", "view", params[:tag], "--repo", repository_name, "--json", "assets", "--jq", ".assets[] | select(.name | endswith(\".ipa\")) | .url").strip
+  xcconfig = File.read(File.join(project_root_path, app_resources_path, "iOS", "build.xcconfig"))
+  min_os = xcconfig[/^IPHONEOS_DEPLOYMENT_TARGET\s*=\s*([\d.]+)/, 1]
+  ios_metadata_path = File.join(metadata_path_realpath, "ios", "en-US")
+  read_metadata = lambda do |name|
+    path = File.join(ios_metadata_path, "#{name}.txt")
+    File.exist?(path) ? File.read(path).strip : nil
+  end
+  options = {
+    "ipa" => ipa,
+    "out" => source_path,
+    "name" => app_name,
+    "bundle-id" => app_identifier,
+    "version" => params[:version],
+    "build" => params[:versionCode],
+    "download-url" => download_url,
+    "changelog" => params[:changelog],
+    "min-os" => min_os,
+    "icon-url" => "https://raw.githubusercontent.com/#{repository_name}/main/graphics/#{app_identifier.end_with?('cardwallet') ? 'icon_cardwallet' : 'icon'}.png",
+    "website" => "https://ossdocumentscanner.akylas.fr",
+    "subtitle" => read_metadata.call("subtitle"),
+    "description" => read_metadata.call("description")
+  }.reject { |_, value| value.nil? || value.empty? }
+  sh("ruby", File.join(project_root_path, "scripts", "generate-altstore-source.rb"), *options.flat_map { |key, value| ["--#{key}", value] })
+  sh("gh", "release", "view", "altstore", "--repo", repository_name) do |status, _|
+    unless status.success?
+      sh("gh", "release", "create", "altstore", "--repo", repository_name, "--title", "AltStore / SideStore sources", "--notes", "Source files for AltStore and SideStore, updated by every iOS release.", "--latest=false")
+    end
+  end
+  sh("gh", "release", "upload", "altstore", source_path, "--repo", repository_name, "--clobber")
+end
+
+lane :get_changelog  do |params|
   platform = params[:platform]
   flavor = params[:flavor]
   commit_url = params[:commit_url]

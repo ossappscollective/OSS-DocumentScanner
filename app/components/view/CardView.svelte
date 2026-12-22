@@ -17,7 +17,7 @@
     import { onDestroy, onMount } from 'svelte';
     import RotableImageView from '~/components/common/RotableImageView.svelte';
     import PdfEdit from '~/components/edit/DocumentEdit.svelte';
-    import { lc, lcp } from '~/helpers/locale';
+    import { lang, lc, lcp } from '~/helpers/locale';
     import { isDarkTheme, isEInk, onThemeChanged } from '~/helpers/theme';
     import { OCRDocument, OCRPage } from '~/models/OCRDocument';
     import {
@@ -30,7 +30,7 @@
     } from '~/services/documents';
     import { qrcodeService } from '~/services/qrcode';
     import { shortcutService } from '~/services/shortcuts';
-    import { BOTTOM_BUTTON_OFFSET, CARD_RATIO, DOCUMENT_NAME_FORMAT, QRCODE_RESIZE_THRESHOLD, SETTINGS_DOCUMENT_NAME_FORMAT, SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
+    import { BOTTOM_BUTTON_OFFSET, CARD_RATIO, DOCUMENT_NAME_FORMAT, PASS_BROWSER_HEIGHT, QRCODE_RESIZE_THRESHOLD, SETTINGS_DOCUMENT_NAME_FORMAT, SHEET_PAN_SOFT_INPUT_MODE } from '~/utils/constants';
     import { appIcon } from '~/utils/appIcons';
     import { barcodeWidthToDips } from '~/utils/barcodeInput';
     import { optionsToMenuItems } from '~/utils/appMenu';
@@ -39,7 +39,8 @@
     import { getSelectedPages, subscribeDocumentEvents } from '~/utils/documentView';
     import { formatExtraValue, getExtraFields } from '~/utils/extraFields';
     import { getTopBrightness } from '~/utils/images';
-    import { documentHasPKPassData, getPKPassColors } from '~/utils/pkpass';
+    import { groupPassTrips } from '~/utils/passTrips';
+    import { documentHasPKPassData, getCurrentPassPage, getPKPassColors } from '~/utils/pkpass';
     import { getFormatedDateForFilename } from '~/utils/utils.common';
     import {
         detectOCR,
@@ -55,7 +56,9 @@
     } from '~/utils/ui';
     import { FILMSTRIP_CELL_MARGIN, FILMSTRIP_COL_WIDTH, FILMSTRIP_HEIGHT, FILMSTRIP_THUMBNAIL_RADIUS, PEEK_WIDTH, getCardViewLayout, getFilmstripLayout } from '~/components/view/CardViewLayout';
     import { getHorizontalInsets, getIOSHorizontalSafeInset } from '~/utils/safeArea';
-    import { colors, fonts, hasCamera, isLandscape, onFontScaleChanged, screenHeightDips, screenWidthDips, windowInset } from '~/variables';
+    import { colors, fonts, hasCamera, isLandscape, lightPasses, onFontScaleChanged, screenHeightDips, screenWidthDips, windowInset } from '~/variables';
+    import PassBrowser from '~/components/pkpass/PassBrowser.svelte';
+    import PassLogo from '~/components/pkpass/PassLogo.svelte';
     import PKPassView from '~/components/pkpass/PKPassView.svelte';
 
     // Android: the zones overlap the bottom edge of the plate of the name
@@ -96,7 +99,8 @@
         titleScrolled = event.scrollY > TITLE_SCROLL_OFFSET;
     }
     let qrcodes: QRCodeItem[];
-    let currentQRCodeIndex = 0;
+    // a card with several passes opens on the one which is not over
+    let currentQRCodeIndex = Math.max(0, document.pages.indexOf(getCurrentPassPage(document.pages)));
     let currentImageIndex = 0;
     let page: NativeViewElementNode<Page>;
     let collectionView: NativeViewElementNode<CollectionView>;
@@ -110,7 +114,11 @@
     $: isPKPassDocument = documentHasPKPassData(document);
     // the bars take the color of the pass shown, so it fills the screen
     $: currentPass = isPKPassDocument ? (document.pages[currentQRCodeIndex]?.pkpass ?? document.pages.find((p) => p.pkpass)?.pkpass) : null;
-    $: passColors = getPKPassColors(currentPass?.passData ?? {}, colorBackground);
+    // the passes of a card are browsed by trip when there are several
+    $: passTrips = isPKPassDocument ? groupPassTrips(document.pages, lang) : [];
+    $: nbPasses = document.pages.filter((page) => page.pkpass).length;
+    $: showPassBrowser = isPKPassDocument && nbPasses > 1;
+    $: passColors = getPKPassColors(currentPass?.passData ?? {}, colorBackground, $lightPasses);
     // the logo of the pass is in the bar
     $: passLogo = currentPass?.images?.logo2x || currentPass?.images?.logo || currentPass?.images?.icon2x || currentPass?.images?.icon;
     // the color set on the card, else the color extracted from its first photo when it is colorful, else the app seed
@@ -255,8 +263,39 @@
     async function getQRCodeImage(qrcode, color) {
         return qrcodeService.getQRCodeSVG(qrcode, screenWidthDips, color);
     }
+    // the pass the pager must go back to when new items reset it (see onDocumentUpdated)
+    let passIndexToRestore = -1;
     function onSelectedIndex(event) {
+        if (Date.now() < ignorePagerIndexUntil) {
+            if (passIndexToRestore >= 0 && event.object.selectedIndex !== passIndexToRestore) {
+                const restoredIndex = passIndexToRestore;
+                setTimeout(() => pager?.nativeElement?.scrollToIndexAnimated(restoredIndex, false), 0);
+            }
+            return;
+        }
         currentQRCodeIndex = event.object.selectedIndex;
+    }
+    function goToPass(pageIndex: number) {
+        currentQRCodeIndex = pageIndex;
+        // no animation: it is slow on e-ink
+        pager?.nativeElement?.scrollToIndexAnimated(pageIndex, false);
+    }
+    async function showAllPasses() {
+        try {
+            const PassTripsSheet = (await import('~/components/pkpass/PassTripsSheet.svelte')).default;
+            const pageIndex = await showBottomSheet<number>({
+                parent: page,
+                view: PassTripsSheet,
+                detents: [{ fraction: 0.6 }, 'large'],
+                grabber: true,
+                props: { trips: passTrips, currentPage: currentQRCodeIndex, nbPasses }
+            });
+            if (typeof pageIndex === 'number') {
+                goToPass(pageIndex);
+            }
+        } catch (error) {
+            showError(error);
+        }
     }
     // the popovers still need a view to be anchored to
     function getAnchor() {
@@ -580,8 +619,12 @@
     function onDocumentUpdated(event: DocumentUpdatedEventData) {
         if (document.id === event.doc.id) {
             document = event.doc;
-            // the pages were reordered (reorder, reverse): the pager and the strip follow the new order from the first photo
-            if (event.changedProps?.has('pagesOrder')) {
+            if (documentHasPKPassData(document)) {
+                // new items send the pager back to its first page by itself: it stays on the pass shown
+                passIndexToRestore = currentQRCodeIndex;
+                ignorePagerIndexUntil = Date.now() + 600;
+            } else if (event.changedProps?.has('pagesOrder')) {
+                // the pages were reordered (reorder, reverse): the pager and the strip follow the new order from the first photo
                 // the pager goes back to its first page by itself with the new items: its events are ignored meanwhile
                 ignorePagerIndexUntil = Date.now() + 600;
                 items.splice(0, items.length, ...document.pages.map((photo, index) => ({ selected: false, page: photo, document, current: index === 0 })));
@@ -723,7 +766,7 @@
         }
     }
     function getDocumentMenu(withImages: boolean, pkpass: boolean, nbPages: number): MenuItem[] {
-        const options: { id: string; name: string }[] = [{ id: 'rename', name: lc('rename') }];
+        const options: { id: string; name: string }[] = pkpass ? [] : [{ id: 'rename', name: lc('rename') }];
         if (withImages && !pkpass) {
             options.push(
                 { id: 'select_all', name: lc('select_all') },
@@ -737,7 +780,7 @@
         return [
             ...optionsToMenuItems(options, (option) => runDocumentOption(option.id)),
             ...(withImages && !pkpass ? [{ title: lc('show_fullscreen_images'), icon: appIcon('fullscreen'), onSelect: () => showFullscreen(currentImageIndex) }] : []),
-            { separator: true },
+            ...(pkpass ? [] : [{ separator: true }]),
             { title: lc('delete'), icon: appIcon('delete'), destructive: true, onSelect: deleteDoc }
         ];
     }
@@ -787,7 +830,7 @@
                   ...(share ? [share] : []),
                   ...(!pkpass
                       ? [{ spacer: true }, { text: lc('add'), icon: appIcon('add'), color: accent.accent, menu: addMenu }, { text: lc('edit'), prominent: true, color: accent.accent, onTap: openEdit }]
-                      : [])
+                      : [{ spacer: true }, { text: lc('edit'), prominent: true, color: accent.accent, onTap: openEdit }])
               ]
             : [];
     }
@@ -979,7 +1022,7 @@
         {#if __ANDROID__ && isPKPassDocument && passLogo && nbSelected === 0}
             <!-- the logo of the pass is before the title: the title view replaces the title of the bar -->
             <gridlayout columns="auto,*" verticalAlignment="center">
-                <image height={PASS_LOGO_HEIGHT} src={passLogo} stretch="aspectFit" />
+                <PassLogo height={PASS_LOGO_HEIGHT} logoBackground={passColors.logoBackground} src={passLogo} />
                 <label col={1} color={passColors.foregroundColor} margin="0 0 0 16" maxLines={2} verticalAlignment="center" visibility={$isLandscape || titleScrolled ? 'visible' : 'collapsed'}>
                     <span fontSize={20} text={document.name} />
                     <span fontSize={13} text={$isLandscape ? '\n' + dayjs(document.createdDate).format('LL') : ''} />
@@ -1010,7 +1053,7 @@
                     <appBarItem glass={false} ios.position="left">
                         <!-- iOS sizes a bar item from the intrinsic size of its view (an image view: the size of its pixels): a layout is sized by its content -->
                         <gridlayout height={PASS_LOGO_HEIGHT}>
-                            <image height={PASS_LOGO_HEIGHT} horizontalAlignment="left" src={passLogo} stretch="aspectFit" />
+                            <PassLogo height={PASS_LOGO_HEIGHT} horizontalAlignment="left" logoBackground={passColors.logoBackground} src={passLogo} />
                         </gridlayout>
                     </appBarItem>
                 {/if}
@@ -1044,13 +1087,24 @@
         {#if CARD_APP && isPKPassDocument}
             <!-- the app bar pads its scroll target for the bottom toolbar: this empty one keeps it off the pager, so the pages go under the toolbar -->
             <scrollview id="cardScroll" height={0} />
-            <pager bind:this={pager} items={document.pages} transformers="zoomOut" on:loaded={allowSwipeBack} on:selectedIndexChange={onSelectedIndex}>
+            <pager bind:this={pager} items={document.pages} selectedIndex={currentQRCodeIndex} transformers="zoomOut" on:loaded={allowSwipeBack} on:selectedIndexChange={onSelectedIndex}>
                 <Template let:item>
                     <stacklayout padding="0">
-                        <PKPassView bottomPadding={$windowInset.bottom + FLOATING_TOOLBAR_OFFSET} {document} fullscreen={true} pkpass={item.pkpass} showLogo={false} />
+                        <PKPassView bottomPadding={$windowInset.bottom + FLOATING_TOOLBAR_OFFSET} {document} fullscreen={true} pkpass={item.pkpass} showLogo={false} topPadding={showPassBrowser ? PASS_BROWSER_HEIGHT : 0} />
                     </stacklayout>
                 </Template>
             </pager>
+            {#if showPassBrowser}
+                <PassBrowser
+                    backgroundColor={passColors.backgroundColor}
+                    currentPage={currentQRCodeIndex}
+                    foregroundColor={passColors.foregroundColor}
+                    {nbPasses}
+                    onSelect={goToPass}
+                    onShowAll={showAllPasses}
+                    trips={passTrips}
+                    verticalAlignment="top" />
+            {/if}
         {:else if !$isLandscape || pageHeight}
             <!-- landscape: the zones are made when the page is measured, a pager does not follow the sizes which change after it was made (Android) -->
             <scrollview id="cardScroll" clipToBounds={bleed === 0} on:scroll={onCardScroll}>
@@ -1306,13 +1360,10 @@
         {#if __ANDROID__ && nbSelected === 0 && !$isLandscape}
             <stacklayout class="fabHolder" marginBottom={Math.min(60, $windowInset.bottom)} orientation="horizontal">
                 {#if isPKPassDocument}
-                    <uifloatingactionbutton
-                        class="editFab"
-                        backgroundColor={passColors.foregroundColor}
-                        color={passColors.backgroundColor}
-                        src={appIcon('export')}
-                        text={lc('export')}
-                        on:tap={showExportMenu} />
+                    {#if canBeExportedToPDF}
+                        <uibutton class="addFab" backgroundColor={passColors.foregroundColor} color={passColors.backgroundColor} {...{ src: appIcon('export') }} variant="contained" on:tap={showExportMenu} />
+                    {/if}
+                    <uifloatingactionbutton class="editFab" backgroundColor={passColors.foregroundColor} color={passColors.backgroundColor} src={appIcon('edit')} text={lc('edit')} on:tap={openEdit} />
                 {:else}
                     {#if canBeExportedToPDF}
                         <uibutton class="addFab" backgroundColor={accent.container} color={accent.accent} {...{ src: appIcon('export') }} variant="contained" on:tap={showExportMenu} />

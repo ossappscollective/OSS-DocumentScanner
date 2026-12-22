@@ -62,6 +62,7 @@
         SETTINGS_FILE_NAME_USE_DOCUMENT_NAME,
         SETTINGS_FONT_CAM_MIRRORED,
         SETTINGS_FORCE_WHITE_BACKGROUND_QRCODE,
+        SETTINGS_PKPASS_LIGHT,
         SETTINGS_IMAGE_EXPORT_FORMAT,
         SETTINGS_IMAGE_EXPORT_QUALITY,
         SETTINGS_IMPORT_PDF_IMAGES,
@@ -594,6 +595,7 @@
                     ...(CARD_APP
                         ? [switchItem(SETTINGS_FORCE_WHITE_BACKGROUND_QRCODE, DEFAULT_FORCE_WHITE_BACKGROUND_QRCODE, lc('force_white_background_qrcode'), lc('force_white_background_qrcode_desc'))]
                         : []),
+                    ...(CARD_APP ? [switchItem(SETTINGS_PKPASS_LIGHT, false, lc('pkpass_light'), lc('pkpass_light_desc'))] : []),
                     ...(__ANDROID__
                         ? [
                               {
@@ -672,7 +674,7 @@
                 },
                 {
                     type: 'sectionheader',
-                    title: lc('settings')
+                    title: lc('settings.title')
                 },
                 {
                     id: 'export_settings',

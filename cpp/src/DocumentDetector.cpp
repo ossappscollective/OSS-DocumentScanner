@@ -1,6 +1,4 @@
 #include <DocumentDetector.h>
-#include <WhitePaperTransform.h>
-#include <WhitePaperTransform2.h>
 #include <ColorSimplificationTransform.h>
 #include <Utils.h>
 #include <jsoncons/json.hpp>
@@ -659,7 +657,7 @@ std::vector<std::string> split(const std::string& str, const std::string& token)
     return result;
 }
 
-void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool useRGB)
+void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool useRGB, CropColorLayout layout)
 {
     if (srcMat.empty() || transforms.empty()) {
         return;
@@ -672,21 +670,14 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
             std::string transform = transformArray[i];
             std::vector<std::string> options = split(transform, "_");
 
-            // use rfind(,0) instead of starts_with for wider compiler compatibility
-            if (transform.rfind("whitepaper2", 0) == 0)
+            if (!options.empty() && options[0] == "whitepaper")
             {
-                std::string opt = (options.size() > 1) ? options[1] : std::string();
-                try { whiteboardEnhance2(srcMat, srcMat, opt); }
-                catch (const std::exception &e) {
-                    // __android_log_print(ANDROID_LOG_WARN, TAG, "whitepaper2 failed: %s", e.what());
-                }
-            }
-            else if (transform.rfind("whitepaper", 0) == 0)
-            {
-                std::string opt = (options.size() > 1) ? options[1] : std::string();
-                try { whiteboardEnhance(srcMat, srcMat, opt); }
-                catch (const std::exception &e) {
-                    // __android_log_print(ANDROID_LOG_WARN, TAG, "whitepaper failed: %s", e.what());
+                if (options.size() <= 2) {
+                    try {
+                        cleanColorTransform(srcMat, options.size() == 2 ? options[1] : std::string(), useRGB, layout);
+                    } catch (const std::exception &) {
+                        // Ignore a malformed transform, as with the other filters.
+                    }
                 }
             }
             else if (transform.rfind("enhance", 0) == 0)

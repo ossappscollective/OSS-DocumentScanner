@@ -13,8 +13,6 @@
 #include <vector>
 #include <DocumentDetector.h>
 #include <ColorSimplificationTransform.h>
-#include <WhitePaperTransform.h>
-#include <WhitePaperTransform2.h>
 
 #include <Utils.h>
 #include <stack>
@@ -179,7 +177,6 @@ int useChannel = 0;                                                             
 int contoursApproxEpsilonFactor = docDetector.options.contoursApproxEpsilonFactor * 1000; // 53
 
 int whitepaper = 0;
-int whitepaper2 = 0;
 int enhance = 0;
 int enhanceAfter = 0;
 int process1 = 0;
@@ -197,10 +194,6 @@ int colorSpace = 0;
 int paletteColorSpace = 2;
 int paletteNbColors = 5;
 
-int dogKSize = 15;
-int dogSigma1 = 100.0;
-int dogSigma2 = 0.0;
-
 bool tesseractDemo = true;
 int actualTesseractDetect = 1;
 int desseractDetectContours = 1;
@@ -208,8 +201,6 @@ int desseractDetectContours = 1;
 int textDetectDilate = 40; // 0
 int textDetect1 = 70;      // 34
 int textDetect2 = 4;       // 12
-
-WhitePaperTransformOptions whitepaperOptions;
 
 inline uchar reduceVal(const uchar val)
 {
@@ -499,8 +490,6 @@ public:
     enum class Algorithm {
         NONE,
         WHITEPAPER,
-        WHITEPAPER2,
-        WHITEPAPER_FAST,
         ENHANCE,
         COLORS
     };
@@ -515,16 +504,12 @@ public:
     std::map<Algorithm, std::string> algorithmNames = {
         {Algorithm::NONE, "None"},
         {Algorithm::WHITEPAPER, "Whitepaper"},
-        {Algorithm::WHITEPAPER2, "Whitepaper 2"},
-        {Algorithm::WHITEPAPER_FAST, "Whitepaper Fast"},
         {Algorithm::ENHANCE, "Enhance"},
         {Algorithm::COLORS, "Colors"}
     };
     
     std::map<Algorithm, bool> algorithmEnabled = {
         {Algorithm::WHITEPAPER, false},
-        {Algorithm::WHITEPAPER2, false},
-        {Algorithm::WHITEPAPER_FAST, false},
         {Algorithm::ENHANCE, false},
         {Algorithm::COLORS, false}
     };
@@ -833,14 +818,7 @@ void updateImage()
         
         // Apply selected algorithm
         if (uiManager.algorithmEnabled[UIManager::Algorithm::WHITEPAPER]) {
-            string s;
-            encode_json(whitepaperOptions, s, jsoncons::indenting::no_indent);
-            detector::DocumentDetector::applyTransforms(warped, "whitepaper_" + s);
-        }
-        else if (uiManager.algorithmEnabled[UIManager::Algorithm::WHITEPAPER2]) {
-            string s;
-            encode_json(whitepaperOptions, s, jsoncons::indenting::no_indent);
-            detector::DocumentDetector::applyTransforms(warped, "whitepaper2_" + s);
+            detector::DocumentDetector::applyTransforms(warped, "whitepaper");
         }
         else if (uiManager.algorithmEnabled[UIManager::Algorithm::ENHANCE]) {
             detector::DocumentDetector::applyTransforms(warped, "enhance");
@@ -885,8 +863,6 @@ void on_trackbar_image(int, void *)
     updateSourceImage();
 }
 
-JSONCONS_N_MEMBER_TRAITS(WhitePaperTransformOptions, 0, csBlackPer, csWhitePer, gaussKSize, gaussSigma, gammaValue, cbBlackPer, cbWhitePer, dogKSize, dogSigma2);
-
 bool settingsVisible = true;
 
 void createSettingsWindow() {
@@ -918,17 +894,6 @@ void createSettingsWindow() {
     createTrackbar("Threshold", "Settings", &houghLinesThreshold, 500, on_trackbar);
     createTrackbar("Min Length", "Settings", &houghLinesMinLineLength, 500, on_trackbar);
     createTrackbar("Max Gap", "Settings", &houghLinesMaxLineGap, 500, on_trackbar);
-    
-    // === WHITEPAPER OPTIONS ===
-    createTrackbar("--- WHITEPAPER ---", "Settings", nullptr, 1, nullptr);
-    createTrackbar("dogKSize", "Settings", &whitepaperOptions.dogKSize, 100, on_trackbar);
-    createTrackbar("dogSigma1", "Settings", &whitepaperOptions.dogSigma1, 200, on_trackbar);
-    createTrackbar("dogSigma2", "Settings", &whitepaperOptions.dogSigma2, 100, on_trackbar);
-    createTrackbar("csBlackPer", "Settings", &whitepaperOptions.csBlackPer, 100, on_trackbar);
-    // createTrackbar("csWhitePer", "Settings", &whitepaperOptions.csWhitePer, 100, on_trackbar);
-    createTrackbar("gaussKSize", "Settings", &whitepaperOptions.gaussKSize, 100, on_trackbar);
-    // createTrackbar("gaussSigma", "Settings", &whitepaperOptions.gaussSigma, 100, on_trackbar);
-    // createTrackbar("gammaValue", "Settings", &whitepaperOptions.gammaValue, 100, on_trackbar);
     
     // === COLORS OPTIONS ===
     createTrackbar("--- COLORS ---", "Settings", nullptr, 1, nullptr);
@@ -969,16 +934,6 @@ void handleKeyPress(int key) {
         case 'w':
         case 'W':
             uiManager.toggleAlgorithm(UIManager::Algorithm::WHITEPAPER);
-            updateImage();
-            break;
-        case 'e':
-        case 'E':
-            uiManager.toggleAlgorithm(UIManager::Algorithm::WHITEPAPER2);
-            updateImage();
-            break;
-        case 'r':
-        case 'R':
-            uiManager.toggleAlgorithm(UIManager::Algorithm::WHITEPAPER_FAST);
             updateImage();
             break;
         case 't':
@@ -1079,8 +1034,6 @@ int main(int argc, char **argv)
     cout << "Algorithms:\n";
     cout << "  [Q] None\n";
     cout << "  [W] Whitepaper\n";
-    cout << "  [E] Whitepaper 2\n";
-    cout << "  [R] Whitepaper Fast\n";
     cout << "  [T] Enhance\n";
     cout << "  [Y] Colors\n\n";
     cout << "Navigation:\n";

@@ -168,6 +168,9 @@ function StoreButtons({ app }) {
                 <a href={app.obtainium} target="_blank" rel="noopener">
                     <Img path="/img/badges/obtainium.png" alt={translate({ id: 'homepage.store.obtainium.alt', message: 'Get it on Obtainium' })} height="40" width="134" />
                 </a>
+                <Link to={`${app.docsLink}#altstore`}>
+                    <Img path="/img/badges/altstore.svg" alt={translate({ id: 'homepage.store.altstore.alt', message: 'Add to AltStore / SideStore' })} height="40" width="160" />
+                </Link>
             </div>
         </div>
     );
