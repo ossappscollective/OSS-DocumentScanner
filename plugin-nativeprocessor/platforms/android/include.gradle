@@ -6,7 +6,21 @@ android {
             externalNativeBuild {
                 cmake {
                     cppFlags "-frtti -fexceptions"
-                    abiFilters 'armeabi-v7a', "arm64-v8a", 'x86', 'x86_64'
+                    // The standard native bundles omit 32-bit x86. Keep it available
+                    // for custom builds that provide both sets of archives.
+                    def targets = ['armeabi-v7a', 'arm64-v8a', 'x86_64']
+                    if (project.file('src/main/cpp/opencv/staticlibs/x86/libopencv_core.a').isFile() &&
+                        project.file('src/main/cpp/tesseract/staticlibs/x86/libtesseract.a').isFile()) {
+                        targets.add('x86')
+                    }
+                    def requested = project.findProperty('abiFilters')?.toString()?.tokenize(',')
+                    if (requested) {
+                        if (!targets.containsAll(requested)) {
+                            throw new GradleException("Unsupported native processor ABI. Available: ${targets}")
+                        }
+                        targets = requested
+                    }
+                    abiFilters(*targets)
                     // c++_shared: the NativeScript napi runtime already ships libc++_shared.so
                     // for every ABI, so a static STL would only duplicate it (~0.3MB per ABI)
                     def cmakeArguments = ["-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON", "-DANDROID_TOOLCHAIN=clang", "-DANDROID_STL=c++_shared"]
