@@ -45,6 +45,7 @@ export const SETTINGS_NB_COLUMNS_VIEW_LANDSCAPE = 'nb_columns_view_landscape';
 export const SETTINGS_SORT_ORDER = 'sort_order';
 export const SETTINGS_VIEW_STYLE = 'documents_list_view_style';
 export const SETTINGS_FOLDER_VIEW_STYLE = 'documents_list_folder_view_style';
+export const SETTINGS_DOCUMENT_VIEW_STYLE = 'document_view_style';
 export const SETTINGS_SHOW_EMPTY_FOLDERS = 'show_empty_folders';
 export const SETTINGS_ROOT_DATA_FOLDER = 'root_data_folder';
 export const SETTINGS_QUICK_TOGGLE_ENABLED = 'quick_toggle_enabled';
@@ -114,6 +115,7 @@ export const DEFAULT_COLORMATRIX = null;
 export const DEFAULT_SORT_ORDER = CARD_APP ? 'createdDate ASC' : 'createdDate DESC';
 export const DEFAULT_VIEW_STYLE = CARD_APP ? 'columns' : 'default';
 export const DEFAULT_FOLDER_VIEW_STYLE = 'horizontal';
+export const DEFAULT_DOCUMENT_VIEW_STYLE = 'grid';
 export const DEFAULT_FORCE_WHITE_BACKGROUND_QRCODE = false;
 export const DEFAULT_OCR_COPY_USE_SPACE = false;
 // tesseract PageIteratorLevel.RIL_TEXTLINE: one OCR block per text line.
