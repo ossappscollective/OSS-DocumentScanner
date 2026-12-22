@@ -250,6 +250,11 @@ int main(int argc, char **argv)
         if (!directory.empty()) {
             std::filesystem::create_directories(directory);
         }
+        cv::Mat scan(240, 320, CV_8UC4, cv::Scalar(165,165,165,255));
+        const auto original = scan.clone();
+        DocumentDetector::applyTransforms(scan, "bookcurve|bookspine|deshadow|cleanpaper|tablegrid|fingerfix|smartzoom", false, CropColorLayout::RGBA);
+        check(scan.size() == original.size() && scan.type() == original.type(), "preserve native destination format");
+        check(scan.at<Pixel>(40, 40)[0] > 220, "page transforms dispatched on RGBA");
         uniformPaper(directory);
         photoProtection(directory);
         mixedInk(directory);

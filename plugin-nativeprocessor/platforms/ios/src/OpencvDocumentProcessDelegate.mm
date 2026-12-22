@@ -372,9 +372,9 @@ uint32_t bitmapInfo = kCGImageAlphaPremultipliedLast;
       int newWidth = (cv::norm(leftTop-rightTop) + cv::norm(leftBottom-rightBottom)) / 2.0f;
       int newHeight = (cv::norm(leftTop-leftBottom) + cv::norm(rightTop-rightBottom)) / 2.0f;
       
-      if ([transforms isKindOfClass:[NSString class]] &&
-          [[transforms componentsSeparatedByString:@"|"] containsObject:@"smartzoom"] &&
-          (long long)newWidth * newHeight <= 2000000 && MAX(newWidth,newHeight) <= 6000) {
+      const bool detailed = [transforms isKindOfClass:[NSString class]] &&
+          [[transforms componentsSeparatedByString:@"|"] containsObject:@"smartzoom"];
+      if (detailed && (long long)newWidth * newHeight <= 2000000 && newWidth <= 6000 && newHeight <= 6000) {
           newWidth *= 2;
           newHeight *= 2;
       }
@@ -395,7 +395,7 @@ uint32_t bitmapInfo = kCGImageAlphaPremultipliedLast;
       dstTriangle.push_back(Point2f(newWidth, newHeight));
       
       Mat transform = getPerspectiveTransform(srcTriangle, dstTriangle);
-      cv::warpPerspective(srcBitmapMat, dstBitmapMat, transform, dstBitmapMat.size());
+      cv::warpPerspective(srcBitmapMat, dstBitmapMat, transform, dstBitmapMat.size(), detailed ? cv::INTER_CUBIC : cv::INTER_LINEAR);
       if (transforms != nil && ![transforms isEqual:[NSNull null]]) {
         std::string transformsStd = std::string([transforms UTF8String]);
         if (transformsStd.length() > 0)

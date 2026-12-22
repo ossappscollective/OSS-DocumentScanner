@@ -612,8 +612,9 @@ export class PageRepository extends BaseRepository<OCRPage, Page> {
             if (k === 'extra') {
                 toUpdate[k] = JSON.stringify(Object.assign(page.extra || {}, value));
             } else if (k === 'ocrData') {
-                toUpdate[k] = JSON.stringify(value);
-                toUpdate.ocrDataSearch = normalizeSearchString(value.text);
+                toUpdate[k] = value == null ? null : JSON.stringify(value);
+                toUpdate.ocrDataSearch = value == null ? null : normalizeSearchString(value.text);
+                if (value == null) Object.assign(toSave, { ocrDataSearch: null });
             } else if (k === 'name') {
                 toUpdate[k] = value;
                 toUpdate.nameSearch = normalizeSearchString(value);

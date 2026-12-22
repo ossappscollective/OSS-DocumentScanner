@@ -1,0 +1,23 @@
+# Offline page tools
+
+Keep the original image. Open a saved page in the editor and expand the image processing sheet. Under Transformations, enable one tool at a time and check the full page. Disable a tool to render again from the original. These controls are deliberately excluded from camera defaults. The order of switches matters. Remove fingers and flatten the page before lightening the binding, correcting shadows and cleaning paper.
+
+| Control | What to expect |
+| --- | --- |
+| Flatten book | Fits curved text baselines. Needs at least three long, consistent horizontal bands per page. For landscape spreads, a detected gutter separates the fits. It does not split the document. |
+| Detect spine | Locates a dark near-central vertical gutter and brightens it. May also detect a long vertical graphic. |
+| Reduce shadows | Estimates local paper brightness and lifts uneven lighting. |
+| Clean paper | Whitens near-neutral pixels close to the local paper tone. Check faint pencil marks before sharing. |
+| Detect tables | Strengthens ruled grids with four or more intersections. Does not infer borderless tables or export cells. |
+| Remove fingers | Repairs skin-colored patches touching the margins. It can affect colored art and cannot recover hidden text. |
+| Adaptive detail | Samples the original crop with cubic interpolation, then sharpens local edges. Doubles each side for crops up to 2 million pixels with neither side above 6000 pixels. Larger crops keep their dimensions. No trained model is used. |
+
+Native filters skip images over 16 million pixels, sides below 32 pixels or sides of 32767 pixels and above. Changing flattening, finger removal or adaptive detail clears stale OCR. Run recognition again before exporting searchable text. Keep an unmodified copy of important documents. All processing is local.
+
+## Implementation references
+
+The C++ implementation is original. Algorithm references include [Leptonica text line fitting](https://github.com/DanBloomberg/leptonica/blob/master/src/dewarp2.c), [Leptonica background estimation](https://github.com/DanBloomberg/leptonica/blob/master/src/adaptmap.c) and [OpenCV directional morphology](https://github.com/opencv/opencv/blob/4.x/samples/cpp/tutorial_code/ImgProc/morph_lines_detection/Morphology_3.cpp). Margin repair uses OpenCV Telea inpainting. No model files or new runtime libraries are required.
+
+## Verification
+
+Run CMake on cpp/tests with OpenCV core, imgproc, imgcodecs and photo installed. Use a Debug build for assertions and run ctest --output-on-failure in the build directory. For device checks, save and reopen a page, toggle each control, compare the dimensions of a 1000 by 1200 crop before and after adaptive detail, check a large crop, then run OCR again. Check both opaque and transparent PNG imports.

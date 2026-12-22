@@ -16,3 +16,24 @@ jobs:
       - run: cmake -S cpp/tests -B /tmp/scanner-tests -DCMAKE_BUILD_TYPE=Debug
       - run: cmake --build /tmp/scanner-tests --parallel 2
       - run: ctest --test-dir /tmp/scanner-tests --output-on-failure
+      - name: Check modified TypeScript and localization syntax
+        run: |
+          npm install --prefix /tmp/scan-check --ignore-scripts --no-audit --no-fund typescript@5.9.3
+          node <<'JS'
+          const fs = require('node:fs');
+          const ts = require('/tmp/scan-check/node_modules/typescript');
+          const read = path => fs.readFileSync(path, 'utf8');
+          const labels = read('app/utils/localized_constant.ts');
+          for (const lang of ['en', 'fa']) {
+            const dict = JSON.parse(read('app/i18n/' + lang + '.json'));
+            for (const [,key] of labels.split('export const PAGE_TRANSFORMS')[1].split('];')[0].matchAll(/lc\('([^']+)'\)/g)) {
+              if (!dict[key]) throw Error(lang + ' missing ' + key);
+            }
+          }
+          for (const file of ['app/services/documents.ts','app/models/OCRDocument.ts','app/utils/localized_constant.ts','app/components/widgets/ImageProcessingSettingsBottomSheet.svelte']) {
+            const raw = read(file);
+            const code = file.endsWith('.svelte') ? raw.split('<script lang="ts">')[1].split('</script>')[0] : raw;
+            const errors = ts.createSourceFile(file + '.ts', code, ts.ScriptTarget.Latest).parseDiagnostics;
+            if (errors.length) throw Error(file + errors.map(e => e.messageText).join());
+          }
+          JS

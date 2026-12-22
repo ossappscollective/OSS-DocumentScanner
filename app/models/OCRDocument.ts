@@ -714,15 +714,16 @@ export class OCRDocument extends Observable implements Document {
             });
             const image = images[0];
             if (image) {
+                const previous = (page.transforms || '').split('|');
+                const next = (transforms || '').split('|');
+                const invalidateOCR = ['bookcurve', 'smartzoom', 'fingerfix'].some((id) => previous.includes(id) !== next.includes(id));
                 await this.updatePage(
                     pageIndex,
                     {
                         transforms,
                         width: image.width,
                         height: image.height,
-                        ...([page.transforms, transforms].some((value) => value?.split('|').some((id) => ['bookcurve', 'smartzoom', 'fingerfix'].includes(id)))
-                            ? { ocrData: null, ocrDataSearch: null }
-                            : {}),
+                        ...(invalidateOCR ? { ocrData: null } : {}),
                         size: file.size,
                         ...optionalUpdates
                     },
