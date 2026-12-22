@@ -1,16 +1,32 @@
+import dayjs from 'dayjs';
+import localizedFormat from 'dayjs/plugin/localizedFormat';
 import { describe, expect, it } from 'vitest';
+import { DOCUMENT_NAME_FORMAT } from '~/utils/constants';
+import { getFormatedDateForFilename } from '~/utils/utils.common';
 import { getInfoPill, getSyncDots, getSyncedServices, getTileRadius, isAutoName } from './documentCell';
 
+dayjs.extend(localizedFormat);
+
 describe('isAutoName', () => {
+    const createdDate = Date.UTC(2026, 11, 18, 17, 59, 41);
+    const defaultName = getFormatedDateForFilename(createdDate, DOCUMENT_NAME_FORMAT, false);
+
     it('is true without a name', () => {
-        expect(isAutoName(undefined)).toBe(true);
-        expect(isAutoName('')).toBe(true);
+        expect(isAutoName(undefined, createdDate)).toBe(true);
+        expect(isAutoName('', createdDate)).toBe(true);
     });
-    it('is true for the default timestamp name', () => {
-        expect(isAutoName('10/27/2026 11:39:12 PM')).toBe(true);
+    it('is true for the default name of the document', () => {
+        expect(defaultName).toMatch(/\d+:\d+:\d+/);
+        expect(isAutoName(defaultName, createdDate)).toBe(true);
     });
     it('is false for a user name', () => {
-        expect(isAutoName('Rental contract')).toBe(false);
+        expect(isAutoName('Rental contract', createdDate)).toBe(false);
+    });
+    it('is false for the default name followed by a user text', () => {
+        expect(isAutoName(defaultName + " People's Daily", createdDate)).toBe(false);
+    });
+    it('is false for a user text followed by a time', () => {
+        expect(isAutoName('Receipt 17:59:41', createdDate)).toBe(false);
     });
 });
 

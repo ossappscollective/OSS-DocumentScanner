@@ -23,7 +23,7 @@
     $: ({ colorOnSurface, colorOnSurfaceVariant, colorPrimary } = $colors);
 
     $: created = dayjs(item.doc.createdDate);
-    $: title = isAutoName(item.doc.name) ? created.format('L LT') : item.doc.name;
+    $: title = isAutoName(item.doc.name, item.doc.createdDate) ? created.format('L LT') : item.doc.name;
     $: details = created.format('ll') + ' · ' + formatStorageSizes(computeStorageSizes(item.doc.pages));
 </script>
 

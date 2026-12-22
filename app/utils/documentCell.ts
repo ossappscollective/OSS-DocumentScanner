@@ -1,6 +1,10 @@
-/** the default name of a document is a timestamp: a cell shows its date instead */
-export function isAutoName(name?: string) {
-    return !name || /\d+:\d+:\d+/.test(name);
+import { ApplicationSettings } from '@nativescript/core';
+import { DOCUMENT_NAME_FORMAT, SETTINGS_DOCUMENT_NAME_FORMAT } from '~/utils/constants';
+import { getFormatedDateForFilename } from '~/utils/utils.common';
+
+/** the default name of a document is its creation date: a cell shows its date instead. Any text added to it is a custom name */
+export function isAutoName(name: string | undefined, createdDate: number) {
+    return !name || name === getFormatedDateForFilename(createdDate, ApplicationSettings.getString(SETTINGS_DOCUMENT_NAME_FORMAT, DOCUMENT_NAME_FORMAT), false);
 }
 
 /** the colors of the sync services of a document: the first `max`, then a count of the others */
