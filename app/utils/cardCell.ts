@@ -23,7 +23,7 @@ export function getCardVariant(item?: Item): CardVariant {
 export function getCardDisplay(item: Item) {
     const { doc } = item;
     const page = getCurrentPassPage(doc.pages) ?? doc.pages[0];
-    const autoName = isAutoName(doc.name);
+    const autoName = isAutoName(doc.name, doc.createdDate);
     return {
         page,
         hasImage: !!page?.imagePath,

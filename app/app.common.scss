@@ -329,6 +329,12 @@ textfield,
     vertical-align: middle;
 }
 
+// a chip with a text on several lines grows with it
+.cardChipWrap {
+    height: auto;
+    min-height: 22;
+}
+
 .cardsEmptyIcon {
     border-radius: 42;
     height: 84;

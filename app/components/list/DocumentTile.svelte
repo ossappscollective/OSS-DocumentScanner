@@ -23,7 +23,7 @@
 
     $: color = __IOS__ ? colorOnSurface : colorOnPrimaryContainer;
     $: page = item.doc.pages[0];
-    $: autoName = isAutoName(item.doc.name);
+    $: autoName = isAutoName(item.doc.name, item.doc.createdDate);
     $: label = autoName ? dayjs(item.doc.createdDate).format('ll') : item.doc.name;
     $: pill = getInfoPill(item.doc.pages.length, item.doc.favorite === 1);
 </script>
@@ -49,7 +49,7 @@
             item={page}
             sharedTransitionTag="document_{item.doc.id}_{page?.id}"
             stretch="aspectFill" />
-        <CardChip fontWeight={autoName ? '500' : '600'} horizontalAlignment="left" margin={8} marginRight={8} text={label} verticalAlignment="bottom" />
+        <CardChip fontWeight={autoName ? '500' : '600'} horizontalAlignment="left" margin={8} marginRight={8} maxLines={autoName ? 1 : 3} text={label} verticalAlignment="bottom" />
         <stacklayout horizontalAlignment="right" margin={8} verticalAlignment="top">
             <uisurface class="cardChip" horizontalAlignment="right" visibility={pill.visible ? 'visible' : 'collapsed'}>
                 <stacklayout orientation="horizontal">
