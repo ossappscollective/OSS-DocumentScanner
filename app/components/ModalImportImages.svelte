@@ -4,6 +4,7 @@
     import { Pager } from '@nativescript-community/ui-pager';
     import { AndroidActivityBackPressedEventData, Application, Dialogs, GridLayout, Page } from '@nativescript/core';
     import { getJSONDocumentCornersFromFile, type Quads } from 'plugin-nativeprocessor';
+    import { bookCrops } from '~/utils/bookScan';
     import { showError } from '@shared/utils/showError';
     import { closeModal } from '@shared/utils/svelte/ui';
     import { onDestroy, onMount } from 'svelte';
@@ -25,6 +26,7 @@
     const visualState = isEInk ? colorBackground : 'black';
     const textColor = isEInk ? colorOnBackground : 'white';
 
+    export let allowBookSplit = !CARD_APP;
     export let items: ImportImageData[] = [];
     function onTapFinish() {
         closeModal(items);
@@ -89,6 +91,7 @@
                 cancelButtonText: lc('cancel'),
                 actions: previous.has(item) ? [left, right, restore] : [left, right]
             });
+            if (!pager?.nativeView || item !== items[currentIndex]) return;
             if (choice === restore && previous.has(item)) {
                 replaceCrops(item, previous.get(item));
                 previous.delete(item);
@@ -102,20 +105,10 @@
             }
             const detected = await getJSONDocumentCornersFromFile(item.imagePath, { splitBook: true, resizeThreshold: 1000, borderSize: 0 });
             if (!pager?.nativeView || item !== items[currentIndex]) return;
-            const rotated = (item.imageRotation || 0) % 180 !== 0;
-            const w = rotated ? item.imageHeight : item.imageWidth;
-            const h = rotated ? item.imageWidth : item.imageHeight;
-            if (!w || !h) return;
-            // With no clear gutter, offer a midpoint split for manual adjustment.
-            const cut = (x: number) => Math.round(x > w / 5 && x < 4 * w / 5 ? x : w / 2);
-            const a = cut(detected?.length === 2 ? detected[0][1][0] : 0);
-            const b = cut(detected?.length === 2 ? detected[0][2][0] : 0);
-            const pages: Quads = [
-                [[0, 0], [a, 0], [b, h], [0, h]],
-                [[a, 0], [w, 0], [w, h], [b, h]]
-            ];
+            const pages = bookCrops(item.imageWidth, item.imageHeight, item.imageRotation, detected, choice === right);
+            if (!pages.length) return;
             previous.set(item, item.quads);
-            replaceCrops(item, choice === right ? pages.reverse() : pages);
+            replaceCrops(item, pages);
         } catch (error) {
             showError(error);
         } finally {
@@ -125,7 +118,7 @@
 
     function resetCrop() {
         const item = items[currentIndex];
-        const shouldInverse = item.imageRotation % 180 !== 0;
+        const shouldInverse = (item.imageRotation || 0) % 180 !== 0;
         const imageWidth = shouldInverse ? item.imageHeight : item.imageWidth;
         const imageHeight = shouldInverse ? item.imageWidth : item.imageHeight;
         DEV_LOG && console.log('resetCrop', item);
@@ -183,8 +176,10 @@
             verticalAlignment="center"
             visibility={currentIndex < items.length - 1 ? 'visible' : 'hidden'}
             on:tap={() => changePage(1)} />
-        <uibutton colSpan={3} color={textColor} horizontalAlignment="left" marginLeft={10} row={4}
-            isEnabled={!splitting} text={lc('book_split')} variant="text" on:tap={splitBook} />
+        {#if allowBookSplit}
+            <uibutton colSpan={3} color={textColor} horizontalAlignment="left" marginLeft={10} row={4}
+                isEnabled={!splitting} text={lc('book_split')} variant="text" on:tap={splitBook} />
+        {/if}
         <uibutton isEnabled={!splitting} class="fab" colSpan={3} elevation={0} horizontalAlignment="center" row={4} text="mdi-check" variant="text" on:tap={onTapFinish} />
         <uibutton
             class="icon-btn"

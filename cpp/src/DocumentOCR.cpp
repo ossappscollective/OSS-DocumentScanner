@@ -242,21 +242,28 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
     vector<OCRData> ocr_data;
     Rect lastBoundRect;
     int boundRectsCount = boundRects.size();
-    int boundRectDone = 0;
-
-    std::optional<tesseract::ETEXT_DESC> monitor;
-    int16_t lastProgress = 0;
-    if (progressLambda != std::nullopt) {
-        auto progressCallback = [&] (tesseract::ETEXT_DESC* monitor, int left, int right, int top, int bottom) -> bool {
-            int16_t progress = monitor->progress;
-            if (progress > lastProgress) {
-                progressLambda.value()(boundRectDone + progress/boundRectsCount);
-                lastProgress = progress;
+    // Stock Tesseract requires a function pointer. Keep the callback state
+    // on this recognition's monitor so concurrent scans cannot share it.
+    struct ProgressMonitor : tesseract::ETEXT_DESC {
+        const std::function<void(int)>* notify;
+        int region = 0;
+        int countRegions = 1;
+        int last = 0;
+    };
+    std::optional<ProgressMonitor> monitor;
+    if (progressLambda && boundRectsCount > 0) {
+        auto& state = monitor.emplace();
+        state.notify = &progressLambda.value();
+        state.countRegions = boundRectsCount;
+        state.progress_callback2 = [](tesseract::ETEXT_DESC* desc, int, int, int, int) -> bool {
+            auto& state = *static_cast<ProgressMonitor*>(desc);
+            const int percent = (100 * state.region + state.progress) / state.countRegions;
+            if (percent > state.last && percent < 100) {
+                (*state.notify)(percent);
+                state.last = percent;
             }
             return true;
         };
-        monitor = tesseract::ETEXT_DESC();
-        monitor->progress_callback2 = progressCallback;
     }
     for (int i = 0; i < boundRectsCount; i++)
     {
@@ -266,6 +273,8 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
         api->SetImage(group_img.data, group_img.size().width, group_img.size().height,
                       group_img.channels(), group_img.step1());
         if (monitor != std::nullopt) {
+            monitor->region = i;
+            monitor->progress = 0;
             api->Recognize(&monitor.value());
         } else {
             api->Recognize(0);
@@ -370,7 +379,6 @@ std::optional<DocumentOCR::OCRResult> DocumentOCR::detectTextImpl(const Mat &ima
         {
             lastBoundRect = boundRects[i];
         }
-        boundRectDone++;
     }
     api->End();
     delete api;

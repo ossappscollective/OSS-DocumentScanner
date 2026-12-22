@@ -414,7 +414,6 @@ uint32_t bitmapInfo = kCGImageAlphaPremultipliedLast;
         }
         NSString* imagePath = [saveInFolder stringByAppendingPathComponent:name];
         if ([compressFormat isEqualToString:@"jpg"]) {
-          NSError *error = nil;
           //          std::vector<int> compression_params;
           //          compression_params.push_back(IMWRITE_JPEG_QUALITY);
           //          compression_params.push_back(compressQuality);

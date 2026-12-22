@@ -263,6 +263,33 @@ int main(int argc, char **argv)
         DocumentDetector::applyTransforms(scan, "bookcurve|bookspine|deshadow|cleanpaper|tablegrid|fingerfix|smartzoom", false, CropColorLayout::RGBA);
         check(scan.size() == original.size() && scan.type() == original.type(), "preserve native destination format");
         check(scan.at<Pixel>(40, 40)[0] > 220, "page transforms dispatched on RGBA");
+        for (const auto* chain : {"color|deshadow", "smartzoom|enhance|cleanpaper", "whitepaper|color|fingerfix"}) {
+            cv::Mat mixed(100, 180, CV_8UC4, cv::Scalar(210, 75, 30, 255));
+            mixed.at<Pixel>(10, 10)[3] = 120;
+            DocumentDetector::applyTransforms(mixed, chain, false, CropColorLayout::RGBA);
+            check(mixed.type() == CV_8UC4, "mixed page filters must keep RGBA");
+            check(mixed.at<Pixel>(10,10)[3] == 120, "mixed page filters must preserve alpha");
+            const auto sample = mixed.at<Pixel>(40,40);
+            check(sample[0] > sample[2], "mixed page filters must preserve RGB order");
+        }
+        // Test both orders of all ten filters, including the three existing tools.
+        const std::vector<std::string> filters = {"whitepaper", "enhance", "color", "bookcurve", "bookspine",
+                                                  "deshadow", "cleanpaper", "tablegrid", "fingerfix", "smartzoom"};
+        for (const auto& first : filters) {
+            for (const auto& second : filters) {
+                if (first == second) continue;
+                cv::Mat pair(96, 128, CV_8UC4, cv::Scalar(201, 174, 155, 213));
+                cv::line(pair, {64,0}, {64,95}, cv::Scalar(90,80,60,213), 3);
+                DocumentDetector::applyTransforms(pair, first + "|" + second, false, CropColorLayout::RGBA);
+                check(pair.type() == CV_8UC4 && pair.size() == cv::Size(128,96), "filter pair changed crop layout");
+                cv::Mat alpha;
+                cv::extractChannel(pair, alpha, 3);
+                check(cv::countNonZero(alpha != 213) == 0, "filter pair changed constant alpha");
+            }
+        }
+        cv::Mat opaque(80, 100, CV_8UC4, cv::Scalar(150,150,150,0));
+        DocumentDetector::applyTransforms(opaque, "cleanpaper", false, CropColorLayout::RGBX);
+        check(opaque.at<Pixel>(20,20)[3] == 255, "opaque crop must remain visible");
         uniformPaper(directory);
         photoProtection(directory);
         mixedInk(directory);

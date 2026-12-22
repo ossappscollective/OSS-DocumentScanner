@@ -852,21 +852,19 @@ constructor(
                         val outputName = if (fileName != null && jsonArray.length() > 1) "${index}_$name" else name
                         val imagePath = "$saveInFolder/$outputName"
                         FileOutputStream(imagePath).use { out ->
-                            cropBitmap.compress(
-                                ImageUtil.getTargetFormat(compressFormat),
-                                compressQuality,
-                                out
-                            )
+                            if (!cropBitmap.compress(ImageUtil.getTargetFormat(compressFormat), compressQuality, out)) {
+                                throw IOException("Could not encode crop $index")
+                            }
                         }
                         var result = JSONObject()
                         result.put("imagePath", imagePath)
                         result.put("width", cropBitmap.width)
                         result.put("height", cropBitmap.height)
                         jsonResult.put(result)
-                    } catch (e: IOException) {
-                        e.printStackTrace()
+                    } finally {
+                        // Propagate write errors instead of returning a partial, misindexed spread.
+                        cropBitmap.recycle()
                     }
-                    cropBitmap.recycle()
                 } else {
                     bitmaps.add(cropBitmap)
                 }

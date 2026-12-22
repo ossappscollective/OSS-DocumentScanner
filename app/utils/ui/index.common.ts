@@ -1995,11 +1995,13 @@ export async function processCameraImage({
                 animated: true,
                 fullscreen: true,
                 props: {
-                    items
+                    items,
+                    allowBookSplit: !onlyForOCR && !CARD_APP
                 }
             });
-            quads = items?.[0]?.quads;
             onAfterModalImport?.();
+            if (!items?.length) return false;
+            quads = items[0].quads;
         }
     }
 

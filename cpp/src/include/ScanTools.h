@@ -284,6 +284,15 @@ inline bool apply(Mat& source,const std::string& id,bool rgbOrder) {
         id!="tablegrid" && id!="fingerfix" && id!="smartzoom") return false;
     if (source.depth()!=CV_8U || source.rows<32 || source.cols<32 ||
         source.rows>=32767 || source.cols>=32767 || source.total()>16000000) return true;
+    // Remap the alpha plane together with the text on transparent scans.
+    if (id=="bookcurve" && source.channels()==4) {
+        Mat gray;
+        if (source.cols>source.rows) cvtColor(source,gray,rgbOrder?COLOR_RGBA2GRAY:COLOR_BGRA2GRAY);
+        int x=gray.empty() ? -1 : spine(gray);
+        if (x<0) flatten(source);
+        else { flatten(source.colRange(0,x)); flatten(source.colRange(x,source.cols)); }
+        return true;
+    }
     Mat rgb;
     if (source.channels()==4) cvtColor(source,rgb,rgbOrder?COLOR_RGBA2RGB:COLOR_BGRA2RGB);
     else if (source.channels()==3 && rgbOrder) rgb=source.clone();

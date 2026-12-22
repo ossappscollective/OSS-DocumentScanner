@@ -2,7 +2,7 @@
 
 ## Split a book spread
 
-In the crop preview for a camera capture or imported photo, tap **Split book**. Choose right page first for Persian books or left page first for English books. Review the two outlines before confirming. The detector looks for a continuous dark fold near the center, including tilted folds. If uncertain it starts at the midpoint. Adjust the corners manually to exclude the table or background. Tap **Split book** again to change reading order or restore the previous crop. Changing layouts clears the crop undo history. If the camera skips the preview, enable the option to always prompt for cropping.
+In Document Scanner, open the crop preview for a camera capture or imported photo and tap **Split book**. Choose right page first for Persian books or left page first for English books. Review the two outlines before confirming. The detector looks for a continuous dark fold near the center, including tilted folds. If uncertain it starts at the midpoint. Adjust the corners manually to exclude the table or background. Tap **Split book** again to change reading order or restore the previous crop. Changing layouts clears the crop undo history. Quick camera OCR processes one crop, so use the document capture flow to recognize both pages. If the camera skips the preview, enable the option to always prompt for cropping.
 
 ## Saved page filters
 
@@ -25,5 +25,7 @@ Native filters skip images over 16 million pixels, sides below 32 pixels or side
 The C++ implementation is original. Algorithm references include [Leptonica text line fitting](https://github.com/DanBloomberg/leptonica/blob/master/src/dewarp2.c), [Leptonica background estimation](https://github.com/DanBloomberg/leptonica/blob/master/src/adaptmap.c) and [OpenCV directional morphology](https://github.com/opencv/opencv/blob/4.x/samples/cpp/tutorial_code/ImgProc/morph_lines_detection/Morphology_3.cpp). Margin repair uses OpenCV Telea inpainting. No model files or new runtime libraries are required.
 
 ## Verification
+
+The Android app uses NDK 29.0.14206865 for the OpenMP symbols required by the prebuilt OpenCV Mobile 4.13 libraries. The minimum Android API remains 24.
 
 Run CMake on cpp/tests with OpenCV core, imgproc, imgcodecs and photo installed. Use a Debug build for assertions and run ctest --output-on-failure in the build directory. For device checks, save and reopen a page, toggle each control, compare the dimensions of a 1000 by 1200 crop before and after adaptive detail, check a large crop, then run OCR again. Check both opaque and transparent PNG imports.

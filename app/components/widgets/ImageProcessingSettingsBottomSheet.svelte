@@ -250,7 +250,8 @@
     const switchRowTap = createSwitchRowTap();
     function onCheckedChanged(item, event) {
         switchRowTap.cancel();
-        addOrRemoveTransform(item.id);
+        // Recycled rows also fire checkedChange while binding the model.
+        if (event.object.checked !== transforms.includes(item.id)) addOrRemoveTransform(item.id);
     }
     function onTransformTap(item, event) {
         const checkboxView: CheckBox | Switch = (event.object as View).getViewById('checkbox');
@@ -334,7 +335,7 @@
         if (showTransforms) {
             addGroup(
                 lc('transformations'),
-                (pageMode ? [...TRANSFORMS, ...PAGE_TRANSFORMS] : TRANSFORMS).map((transform) => ({ ...transform, type: 'switch' }))
+                (pageMode && !CARD_APP ? [...TRANSFORMS, ...PAGE_TRANSFORMS] : TRANSFORMS).map((transform) => ({ ...transform, type: 'switch' }))
             );
         }
         addGroup(

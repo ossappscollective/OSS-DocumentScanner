@@ -23,7 +23,8 @@ ext {
     kotlinCoroutine = "1.6.4"
     okHttpVersion = "4.12.0"
     lottieVersion = "6.2.0"
-    ndkVersion = "27.3.13750724"
+    // OpenCV Mobile 4.13 uses __kmpc_dispatch_deinit from the newer OpenMP runtime.
+    ndkVersion = "29.0.14206865"
     licenseReporterVersion = "2.4"
     sentryVersion = "8.52.0"
     sentryGradleVersion = "6.18.0"

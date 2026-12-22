@@ -16,6 +16,7 @@ import type {
 } from '~/services/documents';
 import type { MatricesTypes, Matrix } from '~/utils/color_matrix';
 import { recycleImages } from '~/utils/images.common';
+import { invalidatesOCR } from '~/utils/bookScan';
 import { canFillFirstPage } from '~/utils/pageFill';
 import { getFormatedDateForFilename } from '~/utils/utils.common';
 import {
@@ -677,6 +678,7 @@ export class OCRDocument extends Observable implements Document {
             pageIndex,
             {
                 crop: quad,
+                ocrData: null,
                 width: image.width,
                 height: image.height,
                 size: file.size
@@ -714,9 +716,7 @@ export class OCRDocument extends Observable implements Document {
             });
             const image = images[0];
             if (image) {
-                const previous = (page.transforms || '').split('|');
-                const next = (transforms || '').split('|');
-                const invalidateOCR = ['bookcurve', 'smartzoom', 'fingerfix'].some((id) => previous.includes(id) !== next.includes(id));
+                const invalidateOCR = image.width !== page.width || image.height !== page.height || invalidatesOCR(page.transforms, transforms);
                 await this.updatePage(
                     pageIndex,
                     {
