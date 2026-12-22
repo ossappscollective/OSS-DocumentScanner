@@ -512,6 +512,8 @@
     "picture_size": "Rozmiar obrazu",
     "pkpass_expired": "To hasło wygasło",
     "pkpass_expires_at": "Wygasa: %1$s",
+    "pkpass_light": "brak ciemnych przejść",
+    "pkpass_light_desc": "pokaż ciemne przejścia w kolorze białym z czarnym tekstem, co pasuje do ekranów e-ink",
     "pkpass_voided": "To hasło zostało unieważnione",
     "please_choose_export_folder": "Proszę wybrać folder eksportu",
     "please_choose_export_folder_again": "Proszę wybrać folder eksportu ponownie. To pytanie nie powinno się pojawić ponownie",
