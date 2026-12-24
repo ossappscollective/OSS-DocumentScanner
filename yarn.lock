@@ -161,9 +161,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@akylas/nativescript@npm:9.2.0":
-  version: 9.2.0
-  resolution: "@akylas/nativescript@npm:9.2.0"
+"@akylas/nativescript@npm:9.2.3":
+  version: 9.2.3
+  resolution: "@akylas/nativescript@npm:9.2.3"
   dependencies:
     "@csstools/css-calc": "npm:~2.1.4"
     "@csstools/css-color-parser": "npm:^3.0.10"
@@ -178,7 +178,7 @@ __metadata:
     source-map: "npm:0.7.6"
     source-map-js: "npm:^1.2.1"
     tslib: "npm:^2.0.0"
-  checksum: 10/eab36ebdd51d98282e82fa824b1a61386d1b847a55f13b70f17c86c547a2c5c7b243ed5f834cf2d8faa5eadb82304643f67180b6148aaf09ba145b6bd17613b1
+  checksum: 10/8b9f191a4c11194f004ba66e9b837347e86d031fa7aa724790abd8a0341116ba83960f01c1d501b5f672447ca4e65a8c172fac5436a9d12e8c96f092969490c9
   languageName: node
   linkType: hard
 
@@ -1116,12 +1116,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nativescript-community/gesturehandler@npm:2.3.0":
-  version: 2.3.0
-  resolution: "@nativescript-community/gesturehandler@npm:2.3.0"
+"@nativescript-community/gesturehandler@npm:2.3.1":
+  version: 2.3.1
+  resolution: "@nativescript-community/gesturehandler@npm:2.3.1"
   dependencies:
     "@nativescript-community/observable": "npm:^2.0.10"
-  checksum: 10/47e304b1b7bc2c23e0e3abea24421296727b74b62173ef05853e12ef33e3e1af45e4e90d089f0ea36e106a1b5eac49d3c11d9d577559872b994df97e239c81a1
+  checksum: 10/447818b0041cd3e8c1d2fe3a95bc660da408f106cbc48da4dc977baf0f79c1981685d787d8bd7216d475f5ae31b7a6adfa36d88a575d6d2a34ab8888a34c8ffe
   languageName: node
   linkType: hard
 
@@ -1398,22 +1398,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nativescript-community/ui-canvas@npm:4.7.1, @nativescript-community/ui-canvas@npm:^4.7.1":
-  version: 4.7.1
-  resolution: "@nativescript-community/ui-canvas@npm:4.7.1"
+"@nativescript-community/ui-canvas@npm:4.7.2, @nativescript-community/ui-canvas@npm:^4.7.2":
+  version: 4.7.2
+  resolution: "@nativescript-community/ui-canvas@npm:4.7.2"
   dependencies:
     "@nativescript-community/arraybuffers": "npm:^1.1.5"
-  checksum: 10/fc43e74143720d7574b6413dac2f4e6fdd0f421963f395babac081822fb190d8fde1fdf53e4183873fb4842adc5f42693a6730ed799f2d784bceaff79d209a2e
+  checksum: 10/48fc93d21acc1235aa8470871bb0e396f5eb72947128690fc992537a47321807431d286186c8052ffa5470b53d201ba116b393192f287a163453450eda2b3096
   languageName: node
   linkType: hard
 
-"@nativescript-community/ui-canvaslabel@npm:1.3.1":
-  version: 1.3.1
-  resolution: "@nativescript-community/ui-canvaslabel@npm:1.3.1"
+"@nativescript-community/ui-canvaslabel@npm:1.3.2":
+  version: 1.3.2
+  resolution: "@nativescript-community/ui-canvaslabel@npm:1.3.2"
   dependencies:
     "@nativescript-community/text": "npm:^1.6.24"
-    "@nativescript-community/ui-canvas": "npm:^4.7.1"
-  checksum: 10/18a7591e98f27e6ad7b0bf281aca6b40bcdf3422a41b62234c801c66f447fa6ec704144b798c9dae19c5a0bb13049feb86779011e77e9de27d9a661ccddfbd87
+    "@nativescript-community/ui-canvas": "npm:^4.7.2"
+  checksum: 10/770c364d8382afbf9f7c888bc19fe19724419e459fe7cb9881ebc64a6291a35e8ee8a481cdaf971d60e0ad0aa6c377f9c36f2b9f5ea250bc644c7f65a2316608
   languageName: node
   linkType: hard
 
@@ -1629,12 +1629,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nativescript-community/ui-svg@npm:0.2.31":
-  version: 0.2.31
-  resolution: "@nativescript-community/ui-svg@npm:0.2.31"
+"@nativescript-community/ui-svg@npm:0.2.32":
+  version: 0.2.32
+  resolution: "@nativescript-community/ui-svg@npm:0.2.32"
   dependencies:
-    "@nativescript-community/ui-canvas": "npm:^4.7.1"
-  checksum: 10/f2e59e0c130b4ed4fa5e7dd2b489772a0c2373fe77afb6c90056d878d8a1e374e797567fa48204949e5f296c1088f5ce2c443c9c81a6f6f2315d54cf20cead9c
+    "@nativescript-community/ui-canvas": "npm:^4.7.2"
+  checksum: 10/b8f3f0a17183cbef0fea66cfefc14ae4c3d47a99ed899488204b9aab48a619c5a08e02f056b516c00cdeb40d5e82b772a1f7809068f8a9c3a0d93372d5c01123
   languageName: node
   linkType: hard
 
@@ -9262,7 +9262,7 @@ __metadata:
   resolution: "root-workspace-0b6124@workspace:."
   dependencies:
     "@akylas/kiss-orm": "npm:2.1.14"
-    "@akylas/nativescript": "npm:9.2.0"
+    "@akylas/nativescript": "npm:9.2.3"
     "@akylas/nativescript-app-tools": "file:tools"
     "@akylas/nativescript-app-utils": "npm:2.2.15"
     "@akylas/nativescript-inapp-purchase": "npm:0.0.5"
@@ -9275,7 +9275,7 @@ __metadata:
     "@nativescript-community/arraybuffers": "npm:1.1.5"
     "@nativescript-community/css-theme": "npm:1.2.14"
     "@nativescript-community/extendedinfo": "npm:1.3.1"
-    "@nativescript-community/gesturehandler": "npm:2.3.0"
+    "@nativescript-community/gesturehandler": "npm:2.3.1"
     "@nativescript-community/https": "npm:4.3.0"
     "@nativescript-community/l": "npm:4.3.12"
     "@nativescript-community/licenses": "npm:2.0.9"
@@ -9292,8 +9292,8 @@ __metadata:
     "@nativescript-community/ui-bottomsheet": "npm:1.13.0"
     "@nativescript-community/ui-button": "npm:1.13.0"
     "@nativescript-community/ui-cameraview": "npm:0.9.1"
-    "@nativescript-community/ui-canvas": "npm:4.7.1"
-    "@nativescript-community/ui-canvaslabel": "npm:1.3.1"
+    "@nativescript-community/ui-canvas": "npm:4.7.2"
+    "@nativescript-community/ui-canvaslabel": "npm:1.3.2"
     "@nativescript-community/ui-checkbox": "npm:1.13.0"
     "@nativescript-community/ui-collectionview": "npm:6.5.0"
     "@nativescript-community/ui-collectionview-swipemenu": "npm:6.5.0"
@@ -9317,7 +9317,7 @@ __metadata:
     "@nativescript-community/ui-slider": "npm:1.13.0"
     "@nativescript-community/ui-snackbar": "npm:1.13.0"
     "@nativescript-community/ui-surface": "npm:1.13.0"
-    "@nativescript-community/ui-svg": "npm:0.2.31"
+    "@nativescript-community/ui-svg": "npm:0.2.32"
     "@nativescript-community/ui-switch": "npm:1.13.0"
     "@nativescript-community/ui-textfield": "npm:1.13.0"
     "@nativescript-community/ui-textview": "npm:1.13.0"
