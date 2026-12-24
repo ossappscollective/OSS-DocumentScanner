@@ -20,6 +20,7 @@ import { groupByArray } from '@shared/utils';
 import { missingFolderAncestors } from '~/services/folderUtils';
 import { StorageSizes } from '~/utils/originals';
 import { basename } from '~/utils/path';
+import { sortPagesByPassDate } from '~/utils/pkpass';
 import DatabaseInterface from 'kiss-orm/dist/Databases/DatabaseInterface';
 import QueryIdentifier from 'kiss-orm/dist/Queries/QueryIdentifier';
 export const sql = SqlQuery.createFromTemplateString;
@@ -940,6 +941,12 @@ LEFT JOIN
                         Object.keys(images).map((key) => (images[key] = path.join(pkpassFolder.path, images[key])));
                         // DEV_LOG && console.log('loading pkpass1', images, pkpassFolder.path);
                     }
+                }
+                // cards imported before the passes were sorted by date keep their import order
+                const sortedPages = sortPagesByPassDate(pages);
+                if (pages.every((page) => page.pkpass) && sortedPages.some((page, index) => page !== pages[index])) {
+                    document.pages = sortedPages;
+                    await document.save({ pagesOrder: sortedPages.map((page) => page.id) }, false, false);
                 }
             }
         }
