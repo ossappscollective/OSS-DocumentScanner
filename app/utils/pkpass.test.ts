@@ -27,21 +27,27 @@ describe('getBarcodeSVG', () => {
     const barcode = { format: PKBarcodeFormat.QR, message: 'Café', messageEncoding: 'iso-8859-1' };
     beforeEach(() => vi.mocked(getSVGFromQRCode).mockReset());
 
-    it('draws with the encoding of the pass', async () => {
+    it('draws a UTF-8 pass with its encoding', async () => {
+        vi.mocked(getSVGFromQRCode).mockResolvedValue('<svg/>');
+        expect(await getBarcodeSVG({ barcode: { ...barcode, messageEncoding: 'utf-8' }, foregroundColor: '#000000' })).toBe('<svg/>');
+        expect(getSVGFromQRCode).toHaveBeenCalledTimes(1);
+        expect(getSVGFromQRCode).toHaveBeenCalledWith('Café', 'QRCode', 300, expect.objectContaining({ eci: 'UTF-8' }));
+    });
+    it('draws an ISO-8859-1 pass without saying so: the writer would add an ECI that the operator app does not', async () => {
         vi.mocked(getSVGFromQRCode).mockResolvedValue('<svg/>');
         expect(await getBarcodeSVG({ barcode, foregroundColor: '#000000' })).toBe('<svg/>');
         expect(getSVGFromQRCode).toHaveBeenCalledTimes(1);
-        expect(getSVGFromQRCode).toHaveBeenCalledWith('Café', 'QRCode', 300, expect.objectContaining({ eci: 'ISO-8859-1' }));
+        expect(vi.mocked(getSVGFromQRCode).mock.calls[0][3].eci).toBeUndefined();
     });
     it('draws again without encoding when the text does not fit it', async () => {
         vi.mocked(getSVGFromQRCode).mockResolvedValueOnce('').mockResolvedValueOnce('<svg/>');
-        expect(await getBarcodeSVG({ barcode: { ...barcode, message: '€5' }, foregroundColor: '#000000' })).toBe('<svg/>');
+        expect(await getBarcodeSVG({ barcode: { ...barcode, messageEncoding: 'utf-8', message: '€5' }, foregroundColor: '#000000' })).toBe('<svg/>');
         expect(getSVGFromQRCode).toHaveBeenCalledTimes(2);
-        expect(vi.mocked(getSVGFromQRCode).mock.calls[1][3]).not.toHaveProperty('eci', 'ISO-8859-1');
+        expect(vi.mocked(getSVGFromQRCode).mock.calls[1][3]).not.toHaveProperty('eci', 'UTF-8');
     });
     it('gives no barcode when drawing again fails too', async () => {
         vi.mocked(getSVGFromQRCode).mockResolvedValueOnce('').mockRejectedValueOnce(new Error('native'));
-        expect(await getBarcodeSVG({ barcode: { ...barcode, message: '€5' }, foregroundColor: '#000000' })).toBeUndefined();
+        expect(await getBarcodeSVG({ barcode: { ...barcode, messageEncoding: 'utf-8', message: '€5' }, foregroundColor: '#000000' })).toBeUndefined();
     });
     it('draws once without encoding when the pass has none the app offers', async () => {
         vi.mocked(getSVGFromQRCode).mockResolvedValue('<svg/>');

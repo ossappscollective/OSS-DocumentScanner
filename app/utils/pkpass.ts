@@ -664,7 +664,9 @@ export async function getBarcodeSVG({ barcode, foregroundColor, width = 300 }: {
     try {
         const color = new Color(foregroundColor);
         const draw = (eci?: BarcodeEncoding) => getSVGFromQRCode(barcode.message, barcodeFormat, width, { color: color instanceof Color ? color.hex : color, eci });
-        const encoding = toBarcodeEncoding(barcode.messageEncoding);
+        // ISO-8859-1 is what a pass code is when nothing is said: saying it makes the writer add an ECI to the code (2 more codewords in an Aztec), a code that the
+        // app of the operator does not draw and that its controllers' readers may refuse. Only UTF-8 needs to be asked for
+        const encoding = toBarcodeEncoding(barcode.messageEncoding) === 'UTF-8' ? 'UTF-8' : undefined;
         // an encoding the text does not fit gives an empty svg: draw it again as before
         return (encoding && (await draw(encoding))) || (await draw());
     } catch (error) {
