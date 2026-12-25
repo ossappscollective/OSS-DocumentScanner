@@ -346,10 +346,15 @@ static jobject generateQRCode(JNIEnv *env, jobject type, jstring text_, jstring 
     std::string format{jstringToString(env, format_)};
     std::string options{jstringToString(env, options_)};
     std::string text{jstringToString(env, text_)};
-    Mat resultMat = generateQRCode(text, format, width, height, options);
-    jobject outBitmap = createBitmap(env, resultMat.cols, resultMat.rows);
-    mat_to_bitmap(env, resultMat, outBitmap);
-    return outBitmap;
+    // zxing throws on a text the format can not encode: an exception crossing JNI aborts the app
+    try {
+        Mat resultMat = generateQRCode(text, format, width, height, options);
+        jobject outBitmap = createBitmap(env, resultMat.cols, resultMat.rows);
+        mat_to_bitmap(env, resultMat, outBitmap);
+        return outBitmap;
+    } catch (const std::exception&) {
+        return nullptr;
+    }
 #else
     return nullptr;
 #endif
