@@ -131,6 +131,7 @@
         "merge-properties-files": "1.1.6",
         "mini-css-extract-plugin": "2.10.0",
         "svelte-loader": "3.2.4",
+        "vite": "8.4.6",
         "vitest": "5.1.0"
     },
     "commitlint": {
