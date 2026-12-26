@@ -62,6 +62,7 @@ namespace detector {
             double expectedMaxCosine = 0.4;
             double expectedOptimalMaxCosine = 0.3;
             double expectedAreaFactor = 0.20;
+            bool splitBook = false;
             double areaScaleMinFactor = 0.04;
             double minDistanceFromBorderFactor = 0.0;
 

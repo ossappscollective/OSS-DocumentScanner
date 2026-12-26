@@ -1,3 +1,4 @@
+#include <ScanTools.h>
 #include <DocumentDetector.h>
 #include <ColorSimplificationTransform.h>
 #include <Utils.h>
@@ -46,6 +47,7 @@ void DocumentDetector::updateOptions(std::string _options) {
     if (!_options.empty()) {
         jsoncons::json j = jsoncons::json::parse(_options);
 
+        if (j.contains("splitBook")) options.splitBook = j["splitBook"].as<bool>();
         if (j.contains("areaScaleMinFactor")) {
              options.areaScaleMinFactor = j["areaScaleMinFactor"].as<double>();
         }
@@ -487,6 +489,18 @@ vector<vector<cv::Point>> DocumentDetector::scanPoint(Mat &edged, Mat &image, bo
         }
     }
 
+    if (options.splitBook) {
+        int pad = static_cast<int>(options.borderSize);
+        if (pad < 0 || pad >= image.cols/2 || pad >= image.rows/2) return {};
+        Mat spread = image(Rect(pad,pad,image.cols-2*pad,image.rows-2*pad));
+        Mat gray = spread.channels()==1 ? spread : scan_tools::luminance(spread);
+        auto fold = scan_tools::gutter(gray);
+        if (fold.top < 0) return {};
+        double factor = resizeScale * scale;
+        int w=cvRound(spread.cols*factor), h=cvRound(spread.rows*factor);
+        int a=cvRound(fold.top*factor), b=cvRound(fold.bottom*factor);
+        return {{{0,0},{a,0},{b,h},{0,h}},{{a,0},{w,0},{w,h},{b,h}}};
+    }
     Size size = image.size();
     double width = size.width;
     double height = size.height;
@@ -664,10 +678,36 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
     }
 
     try {
+        // Legacy OpenCV filters consume BGR and may replace a four-channel
+        // destination with three channels. Keep the native bitmap layout intact.
+        const bool rgbOrder = useRGB || layout != CropColorLayout::Standalone;
+        if (layout == CropColorLayout::RGBX && srcMat.channels() == 4) {
+            Mat opaque(srcMat.size(), CV_8U, Scalar(255));
+            insertChannel(opaque, srcMat, 3);
+        }
+        auto applyBgr = [&](auto filter) {
+            Mat bgr;
+            if (srcMat.channels() == 4)
+                cvtColor(srcMat, bgr, rgbOrder ? COLOR_RGBA2BGR : COLOR_BGRA2BGR);
+            else if (srcMat.channels() == 3 && rgbOrder)
+                cvtColor(srcMat, bgr, COLOR_RGB2BGR);
+            else if (srcMat.channels() == 3)
+                bgr = srcMat.clone();
+            else return;
+            filter(bgr);
+            int mapping[] = {0, rgbOrder ? 2 : 0, 1, 1, 2, rgbOrder ? 0 : 2};
+            mixChannels(&bgr, 1, &srcMat, 1, mapping, 3);
+        };
         std::vector<std::string> transformArray = split(transforms, "|");
         for (size_t i = 0; i < transformArray.size(); i++)
         {
             std::string transform = transformArray[i];
+            try {
+                if (scan_tools::apply(srcMat, transform, rgbOrder)) continue;
+            } catch (const std::exception&) {
+                // An unsupported filter must not suppress subsequent transforms.
+                continue;
+            }
             std::vector<std::string> options = split(transform, "_");
 
             if (!options.empty() && options[0] == "whitepaper")
@@ -682,7 +722,10 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
             }
             else if (transform.rfind("enhance", 0) == 0)
             {
-                try { cv::detailEnhance(srcMat, srcMat, 10, 0.15); }
+                try {
+                    if (srcMat.channels() == 3) cv::detailEnhance(srcMat, srcMat, 10, 0.15);
+                    else applyBgr([](Mat& bgr) { cv::detailEnhance(bgr, bgr, 10, 0.15); });
+                }
                 catch (const std::exception &e) {
                     // __android_log_print(ANDROID_LOG_WARN, TAG, "detailEnhance failed: %s", e.what());
                 }
@@ -705,7 +748,10 @@ void DocumentDetector::applyTransforms(Mat &srcMat, std::string transforms, bool
                     // __android_log_print(ANDROID_LOG_WARN, TAG, "color transform parse failed: %s", e.what());
                 }
                 try {
-                    colorSimplificationTransform(srcMat, srcMat, useRGB, resizeThreshold, colorsFilterDistanceThreshold, distanceThreshold, paletteNbColors, colorSpace, paletteColorSpace);
+                    applyBgr([&](Mat& bgr) {
+                        colorSimplificationTransform(bgr, bgr, false, resizeThreshold, colorsFilterDistanceThreshold,
+                                                     distanceThreshold, paletteNbColors, colorSpace, paletteColorSpace);
+                    });
                 } catch (const std::exception &e) {
                     // __android_log_print(ANDROID_LOG_WARN, TAG, "colorSimplificationTransform failed: %s", e.what());
                 }

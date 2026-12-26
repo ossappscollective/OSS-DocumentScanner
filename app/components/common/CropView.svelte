@@ -168,6 +168,12 @@
         for (let index = 0; index < quads.length; index++) {
             const quad = mappedQuads[index];
             const length = quad.length;
+            // Split pages initially share both gutter handles. Break distance
+            // ties in favor of the page on the touched side, even in RTL order.
+            const touchedSide = (x: number) => {
+                const center = quad.reduce((sum, p) => sum + p[0], 0) / length;
+                return (center - x) * (point1[0] - x) > 0;
+            };
             let minX, maxX, minY, maxY;
             for (let j = 0; j < length; j++) {
                 const point = quad[j];
@@ -178,13 +184,13 @@
                 maxY = point[1] > maxY || maxY == null ? point[1] : maxY;
                 const handleCenter = [(nextPoint[0] + point[0]) / 2, (nextPoint[1] + point[1]) / 2] as QuadPoint;
                 const hdist = distance(point1, handleCenter);
-                if (hdist < minHandleDist) {
+                if (hdist < minHandleDist || (hdist === minHandleDist && minHandleIndex !== index && touchedSide(handleCenter[0]))) {
                     minHandleCorners = [j, (j + 1) % length];
                     minHandleDist = hdist;
                     minHandleIndex = index;
                 }
                 const dist = distance(point1, point);
-                if (dist < minDist) {
+                if (dist < minDist || (dist === minDist && minIndex !== index && touchedSide(point[0]))) {
                     minCorner = j;
                     minDist = dist;
                     minIndex = index;

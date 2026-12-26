@@ -1,4 +1,27 @@
 {
+    "auto_book_split": "Automatic book splitting",
+    "auto_book_split_desc": "With cropping on, split landscape photos at a detected spine.",
+    "auto_book_rtl": "Right page first",
+    "auto_book_rtl_desc": "Turn off for left-to-right books.",
+    "ocr_fas_eng": "Persian + English",
+    "book_split": "Split book",
+    "book_right_first": "Right page first",
+    "book_left_first": "Left page first",
+    "book_restore": "Restore previous crop",
+    "bookcurve": "Flatten book",
+    "bookcurve_desc": "Straighten curved text lines",
+    "bookspine": "Detect spine",
+    "bookspine_desc": "Lighten the binding on a two-page scan",
+    "deshadow": "Reduce shadows",
+    "deshadow_desc": "Balance uneven lighting",
+    "cleanpaper": "Clean paper",
+    "cleanpaper_desc": "Whiten neutral backgrounds. Check faint writing.",
+    "tablegrid": "Detect tables",
+    "tablegrid_desc": "Strengthen intersecting grid lines",
+    "fingerfix": "Remove fingers",
+    "fingerfix_desc": "Repair skin tones at edges. Check for lost content.",
+    "smartzoom": "Adaptive detail",
+    "smartzoom_desc": "2× up to 2 MP and 6000 px per side. Sharpen larger scans.",
     "$com.akylas.cardwallet": {
         "app": {
             "name": "OSS Card Wallet"
