@@ -1,0 +1,13 @@
+Features:
+- add clean color document transform
+- open PDFs from other apps via VIEW intent
+- replace whitepaper transform with clean color
+- show the document pages as a list with an in place reorder
+
+Bug fixes:
+- keep existing files when exporting images
+- keep existing files when exporting images to a folder path
+- export action fix
+- keep the selection bar readable with monochrome dynamic colors
+- complete Turkish translations and fix missing UI locale keys
+- resume an interrupted model downl
