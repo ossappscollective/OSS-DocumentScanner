@@ -1,0 +1,15 @@
+Features:
+- add clean color document transform
+- choose the encoding of a barcode
+- replace whitepaper transform with clean color
+- sort the passes of a card by date
+- show the next pass of a card in the list
+- setting to show the dark passes light
+- edit button on pass cards
+- offer CardWallet for files shared without a type
+- browse the passes of a card by trip
+- show the document pages as a list with an in place reorder
+
+Bug fixes:
+- keep existing files when exporting images
+- keep existing f
