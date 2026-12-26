@@ -58,6 +58,11 @@ on:
                 default: false
                 required: true
                 type: boolean
+            runner:
+                description: 'Build iOS on the self-hosted macOS runner'
+                default: false
+                required: false
+                type: boolean
 
 jobs:
     release-documentscanner-android:
@@ -103,6 +108,7 @@ jobs:
             publish: ${{ github.event.inputs.publish }}
             github: ${{ github.event.inputs.github }}
             sentry: ${{ github.event.inputs.sentry }}
+            runner: ${{ github.event.inputs.runner }}
         secrets: inherit
 
     release-cardwallet-ios:
@@ -116,4 +122,5 @@ jobs:
             publish: ${{ github.event.inputs.publish }}
             github: ${{ github.event.inputs.github }}
             sentry: ${{ github.event.inputs.sentry }}
+            runner: ${{ github.event.inputs.runner }}
         secrets: inherit
