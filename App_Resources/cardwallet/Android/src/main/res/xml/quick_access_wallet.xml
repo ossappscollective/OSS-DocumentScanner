@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<quickaccesswallet-service xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.akylas.cardwallet.MainActivity"
+    android:targetActivity="com.akylas.cardwallet.MainActivity"
+    android:shortcutShortLabel="@string/app_name"
+    android:shortcutLongLabel="@string/app_name" />

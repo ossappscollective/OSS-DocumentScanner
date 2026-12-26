@@ -19,6 +19,7 @@
     import { backupWorkerService } from '~/services/backupWorker';
     import { DocumentsService, documentsService } from '~/services/documents';
     import { securityService } from '~/services/security';
+    import { disableWalletCards, enableWalletCards, isWalletRoleAvailable, openDefaultAppsSettings, writeWalletSnapshot } from '~/services/wallet';
     import {
         ALWAYS_PROMPT_CROP_EDIT,
         AUTO_SCAN_DELAY,
@@ -81,6 +82,8 @@
         SETTINGS_TRANSFORM_BATCH_SIZE,
         SETTINGS_TRASH_ENABLED,
         SETTINGS_TRASH_REMEMBERED_DELETE_MODE,
+        SETTINGS_WALLET_CARDS,
+        SETTINGS_WALLET_FAVORITES_ONLY,
         TRANSFORM_BATCH_SIZE,
         USE_SYSTEM_CAMERA
     } from '~/utils/constants';
@@ -197,6 +200,22 @@
 
     function getSubSettings(id: string) {
         switch (id) {
+            case 'wallet':
+                return [
+                    {
+                        type: 'switch',
+                        id: SETTINGS_WALLET_CARDS,
+                        title: lc('wallet_cards'),
+                        description: securityService.biometricEnabled ? lc('wallet_cards_app_lock') : lc('wallet_cards_desc'),
+                        value: ApplicationSettings.getBoolean(SETTINGS_WALLET_CARDS, false) && !securityService.biometricEnabled
+                    },
+                    switchItem(SETTINGS_WALLET_FAVORITES_ONLY, false, lc('wallet_favorites_only')),
+                    {
+                        id: 'wallet_default_app',
+                        title: lc('wallet_default_app'),
+                        description: lc('wallet_default_app_desc')
+                    }
+                ];
             case 'ocr':
                 return [
                     switchItem(SETTINGS_OCR_COPY_USE_SPACE, DEFAULT_OCR_COPY_USE_SPACE, lc('use_space_when__ocr_copy_text'), lc('use_space_when__ocr_copy_text_desc')),
@@ -642,6 +661,7 @@
                     title: lc('appearance')
                 },
                 ...(__ANDROID__ || securityService.biometricsAvailable ? [subSettingsItem('security', 'mdi-fingerprint', lc('security'), lc('security_settings'))] : []),
+                ...(isWalletRoleAvailable() ? [subSettingsItem('wallet', 'mdi-wallet', lc('system_wallet'), lc('system_wallet_settings'))] : []),
                 { type: 'sectionheader', title: lc('scan') },
                 ...($hasCamera ? [subSettingsItem('camera', 'mdi-camera', lc('camera'), lc('camera_settings'))] : []),
                 subSettingsItem('document_detection', 'mdi-text-box-search', lc('document_detection'), lc('document_detection_settings')),
@@ -810,6 +830,9 @@
                     break;
                 case 'theme':
                     await selectTheme();
+                    break;
+                case 'wallet_default_app':
+                    openDefaultAppsSettings();
                     break;
                 case 'color_theme':
                     await selectColorTheme();
@@ -982,6 +1005,39 @@
                 }
                 return true;
             }
+            case SETTINGS_WALLET_CARDS: {
+                const checkboxView = event.object as CheckBox;
+                try {
+                    if (!value) {
+                        await disableWalletCards();
+                        return true;
+                    }
+                    // the codes would be visible without unlocking the app
+                    if (securityService.biometricEnabled) {
+                        checkboxView.checked = item.value = false;
+                        showSnack({ message: lc('wallet_cards_app_lock') });
+                        return true;
+                    }
+                    const confirmed = await confirm({
+                        title: lc('wallet_cards'),
+                        message: lc('wallet_cards_warning'),
+                        okButtonText: lc('ok'),
+                        cancelButtonText: lc('cancel')
+                    });
+                    if (confirmed) {
+                        await enableWalletCards();
+                    } else {
+                        checkboxView.checked = item.value = false;
+                    }
+                } catch (error) {
+                    showError(error);
+                }
+                return true;
+            }
+            case SETTINGS_WALLET_FAVORITES_ONLY:
+                ApplicationSettings.setBoolean(item.id, value);
+                writeWalletSnapshot().catch(showError);
+                return true;
             case SETTINGS_ENABLE_CRASH_REPORT: {
                 ApplicationSettings.setBoolean(item.key || item.id, value);
                 if (value) {
