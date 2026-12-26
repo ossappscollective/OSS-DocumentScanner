@@ -114,7 +114,7 @@ end
 desc 'Setup'
 lane :setup do |params| 
   options = params[:options]
-  if (ENV["GITHUB_ACTIONS"] == 'true')
+  if (ENV["GITHUB_ACTIONS"] == 'true' && ENV["RUNNER_ENVIRONMENT"] != 'self-hosted')
     setup_ci
     # create_keychain(
     #   name: "action_keychain",
