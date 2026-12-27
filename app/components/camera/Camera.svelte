@@ -373,7 +373,7 @@
                 }
             } else {
                 await theDocument.addPages(pagesToAdd);
-                await theDocument.save({}, false);
+                await theDocument.save({}, true);
             }
             DEV_LOG && console.log('saveCurrentDocument done ', startOnCam, newDocument, !!theDocument);
             if (theDocument) {
