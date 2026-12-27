@@ -161,7 +161,15 @@
 
     export let title = null;
     export let id = 'settingsPage';
-    const optionsMenu = [{ title: lc('send_feedback'), onSelect: () => onTap({ id: 'feedback' }, null) }];
+    const optionsMenu = [
+        ...(__IOS__
+            ? [
+                  { title: 'GitHub', icon: appIcon('github'), onSelect: () => onTap({ id: 'github' }, null) },
+                  { title: lc('share'), icon: appIcon('share'), onSelect: () => onTap({ id: 'share' }, null) }
+              ]
+            : []),
+        { title: lc('send_feedback'), onSelect: () => onTap({ id: 'feedback' }, null) }
+    ];
     export let subSettingsOptions: string = null;
     export let searchable: boolean = null;
     export let searchItemsProvider: (items: any[], filter: string) => any[] = null;
@@ -1033,9 +1041,9 @@
         {#if __ANDROID__}
             <appBarSearchField><textfield backgroundColor="transparent" floating={false} fontSize={16} hint={lc('search')} returnKeyType="search" variant="none" /></appBarSearchField>
             <navigationButton {...{ 'android.systemIcon': 'ic_menu_back' }} on:tap={() => goBack()} />
+            <appBarItem icon={appIcon('github')} text="GitHub" on:tap={() => onTap({ id: 'github' }, null)} />
+            <appBarItem icon={appIcon('share')} text={lc('share')} on:tap={() => onTap({ id: 'share' }, null)} />
         {/if}
-        <appBarItem icon={appIcon('github')} ios.position="right" text="GitHub" on:tap={() => onTap({ id: 'github' }, null)} />
-        <appBarItem icon={appIcon('share')} ios.position="right" text={lc('share')} on:tap={() => onTap({ id: 'share' }, null)} />
         <appBarItem icon={appIcon('more')} ios.position="right" menu={optionsMenu} />
     </appBar>
 
