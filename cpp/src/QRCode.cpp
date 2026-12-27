@@ -249,6 +249,10 @@ std::string generateQRCodeSVG(std::string text, std::string format, int size_hin
       //            wOpts = wOpts.setMargin(j["margin"].as<int>());
       //        }
     }
+    // the text parameter comes from a C string, so it stops at the first NUL: a binary text is also given escaped in the options
+    if (j != nullptr && j.contains("text")) {
+      text = j["text"].as<string>();
+    }
     if (text.empty()) {
       throw std::runtime_error("error");
     }

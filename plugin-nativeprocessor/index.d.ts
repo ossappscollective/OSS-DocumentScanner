@@ -107,6 +107,8 @@ export interface GenerateQRCodeOptions {
     fallbackColor?: string | Color;
     /** forces the encoding of the text: the drawing is empty when the text does not fit it */
     eci?: 'ISO-8859-1' | 'UTF-8';
+    /** the text to draw instead of the text parameter, for a text with NUL characters (the parameter is cut at the first one) */
+    text?: string;
 }
 export interface PDFImportOptions extends LoadImageOptions {
     importPDFImages?: boolean;
