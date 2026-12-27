@@ -39,6 +39,18 @@ describe('getBarcodeSVG', () => {
         expect(getSVGFromQRCode).toHaveBeenCalledTimes(1);
         expect(vi.mocked(getSVGFromQRCode).mock.calls[0][3].eci).toBeUndefined();
     });
+    // a NUL ends the C string the native side reads the text from (iOS UTF8String) and Java makes it 0xC0 0x80 (Android), so the text goes in the JSON options too
+    it('gives the whole text in the options when it has NUL and C1 control characters', async () => {
+        vi.mocked(getSVGFromQRCode).mockResolvedValue('<svg/>');
+        const message = '\u0001UeP\u0000J \u0000P\b$hp\u00C0\u0080\u009F\u0000end';
+        await getBarcodeSVG({ barcode: { format: PKBarcodeFormat.Aztec, message, messageEncoding: 'iso-8859-1' }, foregroundColor: '#000000' });
+        expect(vi.mocked(getSVGFromQRCode).mock.calls[0][3].text).toBe(message);
+    });
+    it('does not repeat a text without NUL in the options', async () => {
+        vi.mocked(getSVGFromQRCode).mockResolvedValue('<svg/>');
+        await getBarcodeSVG({ barcode, foregroundColor: '#000000' });
+        expect(vi.mocked(getSVGFromQRCode).mock.calls[0][3]).not.toHaveProperty('text');
+    });
     it('draws again without encoding when the text does not fit it', async () => {
         vi.mocked(getSVGFromQRCode).mockResolvedValueOnce('').mockResolvedValueOnce('<svg/>');
         expect(await getBarcodeSVG({ barcode: { ...barcode, messageEncoding: 'utf-8', message: '€5' }, foregroundColor: '#000000' })).toBe('<svg/>');
