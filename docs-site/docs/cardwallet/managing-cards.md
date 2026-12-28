@@ -86,6 +86,26 @@ Quickly find cards using the search feature:
 For frequently used cards:
 
 - **Shortcuts**: Latest seen cards will appear as shortcut (Android)
+- **System wallet**: Open your cards from the power button, the lock screen and Quick Settings (Android 15 and later)
+
+### System Wallet (Android)
+
+CardWallet can be the default wallet app of the phone, so that your cards open with a double press of the power button, the wallet button of the lock screen or the Wallet tile of Quick Settings.
+
+1. Go to Settings > **System wallet**
+2. Turn on **show cards in the system wallet** and confirm
+3. Choose CardWallet as the default wallet app when Android asks
+4. Turn on **only favorite cards** to keep the other cards out of the system wallet
+
+Your cards open as a stack: tap a card to show its barcode, tap it again or go back to see all the cards. The Wallet tile shows your first card and opens it directly. The phone has to be unlocked first.
+
+:::warning
+The default wallet app also decides which app makes contactless payments. CardWallet cannot make payments: becoming the default wallet app can stop contactless payments with your current payment app. Use **default wallet app** in the same settings to choose another app again.
+:::
+
+:::info
+The cards are not shown in the system wallet while the app lock is on.
+:::
 
 ### Brightness Boost
 

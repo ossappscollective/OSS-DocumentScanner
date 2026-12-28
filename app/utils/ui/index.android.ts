@@ -1,7 +1,8 @@
 import { lc } from '@nativescript-community/l';
-import { AndroidActivityNewIntentEventData, Application, Color, Utils, View } from '@nativescript/core';
+import { AndroidActivityNewIntentEventData, Application, Color, Frame, Utils, View } from '@nativescript/core';
 import { throttle } from '@nativescript/core/utils';
 import { showError } from '@shared/utils/showError';
+import { navigate } from '@shared/utils/svelte/ui';
 import { documentsService } from '~/services/documents';
 import { ocrService } from '~/services/ocr';
 import { securityService } from '~/services/security';
@@ -102,9 +103,17 @@ async function innerOnAndroidIntent(event: AndroidActivityNewIntentEventData) {
                             DEV_LOG && console.log('intent android.intent.action.MAIN view', id);
                             if (id) {
                                 const document = await documentsService.documentRepository.get(id);
-                                if (document) {
+                                // a wallet card or a shortcut can outlive its card
+                                if (document && !document.trashedDate) {
                                     goToDocumentView(document);
                                 }
+                            }
+                            break;
+                        case 'wallet':
+                            // from the system wallet: the card the user picked there, if any. Once more from the wallet page keeps it
+                            if (CARD_APP && Frame.topmost()?.currentPage?.id !== 'walletView') {
+                                const page = (await import('~/components/wallet/WalletView.svelte')).default;
+                                navigate({ page, props: { selectedId: extras.getString('id') } });
                             }
                             break;
                     }

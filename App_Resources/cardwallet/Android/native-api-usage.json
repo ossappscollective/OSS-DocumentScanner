@@ -5,6 +5,7 @@
         "androidx.core.content.pm:ShortcutManagerCompat",
         "androidx.core.content.pm:ShortcutInfoCompat",
         "androidx.core.content.pm:ShortcutInfoCompat.Builder",
-        "androidx.core.graphics.drawable:IconCompat"
+        "androidx.core.graphics.drawable:IconCompat",
+        "com.akylas.cardwallet.wallet:WalletRole"
     ]
 }

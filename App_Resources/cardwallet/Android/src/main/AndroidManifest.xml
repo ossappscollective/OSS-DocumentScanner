@@ -56,5 +56,19 @@
             <meta-data android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+        <!-- cards in the system wallet: enabled from the settings (app/services/wallet.ts) -->
+        <service android:name="com.akylas.cardwallet.wallet.CardWalletQuickAccessService"
+            android:label="@string/app_name" android:icon="@drawable/ic_qs_tile"
+            android:permission="android.permission.BIND_QUICK_ACCESS_WALLET_SERVICE"
+            android:enabled="false" android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.quickaccesswallet.QuickAccessWalletService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data android:name="android.quickaccesswallet"
+                android:resource="@xml/quick_access_wallet" />
+            <meta-data android:name="android.quickaccesswallet.tile"
+                android:resource="@drawable/ic_qs_tile" />
+        </service>
     </application>
 </manifest>

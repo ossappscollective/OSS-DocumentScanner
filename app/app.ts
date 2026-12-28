@@ -29,6 +29,7 @@ import { ocrService } from '~/services/ocr';
 import { prefs } from '@shared/services/preferences';
 import { securityService } from '~/services/security';
 import { syncService } from '~/services/sync';
+import { startWalletSnapshotUpdates } from '~/services/wallet';
 import ZoomOutTransformer from '~/transformers/ZoomOutTransformer';
 import { EVENT_DOCUMENT_PAGE_UPDATED, SETTINGS_APP_VERSION, SETTINGS_ENABLE_CRASH_REPORT, SETTINGS_SYNC_ON_START } from '~/utils/constants';
 import { startOnCam } from './variables';
@@ -157,6 +158,7 @@ try {
             });
             await Promise.all([networkService.start(), securityService.start(), syncService.start(), ocrService.start(getCurrentISO3Language()), documentsService.start()]);
             Application.servicesStarted = true;
+            startWalletSnapshotUpdates();
             // DEV_LOG && console.log('servicesStarted');
             Application.notify({ eventName: 'servicesStarted' });
             if (ApplicationSettings.getBoolean(SETTINGS_SYNC_ON_START, false)) {
