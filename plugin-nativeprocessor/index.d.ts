@@ -77,6 +77,7 @@ export interface CropOptions extends LoadImageOptions {
     compressQuality?: number;
 }
 export interface CornersOptions extends LoadImageOptions {
+    splitBook?: boolean;
     imageRotation?: number;
     borderSize?: number;
     medianBlurValue?: number;

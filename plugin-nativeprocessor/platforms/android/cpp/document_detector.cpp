@@ -312,10 +312,12 @@ static void native_crop(JNIEnv *env, jobject type, jobject srcBitmap, jstring po
     dstTriangle.emplace_back((float)newWidth, (float)newHeight);
 
     Mat transform = getPerspectiveTransform(srcTriangle, dstTriangle);
-    warpPerspective(srcBitmapMat, dstBitmapMat, transform, dstBitmapMat.size());
+    std::string transformsStd{jstringToString(env, transforms)};
+    const bool detailed = ("|" + transformsStd + "|").find("|smartzoom|") != std::string::npos;
+    warpPerspective(srcBitmapMat, dstBitmapMat, transform, dstBitmapMat.size(),
+                    detailed ? cv::INTER_CUBIC : cv::INTER_LINEAR);
 //    __android_log_print(ANDROID_LOG_INFO,     TAG, "native_crop %d ms\n", duration_cast<std::chrono::milliseconds>(std::chrono::high_resolution_clock::now() - t_start).count());
 
-    std::string transformsStd{jstringToString(env, transforms)};
     if (!transformsStd.empty())
     {
         detector::DocumentDetector::applyTransforms(dstBitmapMat, transformsStd, false, detector::CropColorLayout::RGBA);

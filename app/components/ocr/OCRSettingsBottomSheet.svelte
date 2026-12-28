@@ -28,6 +28,13 @@
     export let showDownloadButton = false;
     export let showQualityTitle = true;
     export let dataType: string = ocrService.dataType;
+    function usePersianEnglish() {
+        if (downloading) return;
+        // One Tesseract initialization for both scripts, with Persian as the primary language.
+        ocrService.languages = 'fas+eng';
+        languages = ocrService.languagesArray;
+    }
+
     async function addLanguages(event) {
         try {
             const SearchModal = (await import('~/components/ocr/SelectOCRLanguaguesModal.svelte')).default;
@@ -145,6 +152,7 @@
                 <uibutton class="icon-btn" col={1} marginRight={16} text="mdi-plus" variant="text" verticalAlignment="bottom" on:tap={addLanguages} />
             </gridlayout>
             <stacklayout backgroundColor={colorSurfaceContainerLow} margin="0 16 0 16" padding="14 16 14 16" {...getRowCorners('only', __IOS__)}>
+                <uibutton variant="outline" isEnabled={!downloading && languages.join('+') !== 'fas+eng'} text={lc('ocr_fas_eng')} on:tap={usePersianEnglish} />
                 <wraplayout>
                     {#each languages as language (language)}
                         <Chip rightIcon={downloaded.indexOf(language) !== -1 ? 'mdi-download' : null} text={localizedLanguage(language, OCRLanguages)} on:tap={() => removeLanguage(language)} />
@@ -187,6 +195,7 @@
                     <label color={colorOnSurfaceVariant} fontSize={__IOS__ ? 13 : 14} margin="0 16 0 16" text={__IOS__ ? lc('languages').toUpperCase() : lc('languages')} verticalAlignment="middle" />
                     <uibutton col={1} height={32} padding="0 12" text={`+ ${lc('add')}`} variant="outline" on:tap={addLanguages} />
                 </gridlayout>
+                <uibutton variant="outline" isEnabled={!downloading && languages.join('+') !== 'fas+eng'} text={lc('ocr_fas_eng')} on:tap={usePersianEnglish} />
                 <wraplayout marginTop={8}>
                     {#each languages as language (language)}
                         <Chip rightIcon={downloaded.indexOf(language) !== -1 ? 'mdi-download' : null} text={localizedLanguage(language, OCRLanguages)} on:tap={() => removeLanguage(language)} />

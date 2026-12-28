@@ -426,12 +426,16 @@
                     await document.updatePageTransforms(currentIndex, currentTransforms.join(TRANSFORMS_SPLIT));
                 }
             }
-            transforms = currentTransforms;
         } catch (error) {
             showError(error);
         } finally {
+            // The collection rows only read switch state when bound. Rebind
+            // from the saved page after success, failure or a page change.
+            transforms = items.getItem(currentIndex)?.transforms?.split(TRANSFORMS_SPLIT) || [];
+            await tick();
             updatingTransform = false;
             hideLoading();
+            adjustSheet?.refresh();
         }
     }
 

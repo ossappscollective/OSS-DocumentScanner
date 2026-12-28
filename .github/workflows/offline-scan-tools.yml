@@ -1,0 +1,65 @@
+name: Offline scan tools
+on:
+  push:
+    branches: [feature/offline-scan-tools]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libopencv-dev
+      - run: cmake -S cpp/tests -B /tmp/scanner-tests -DCMAKE_BUILD_TYPE=Debug
+      - run: cmake --build /tmp/scanner-tests --parallel 2
+      - run: ctest --test-dir /tmp/scanner-tests --output-on-failure
+      - name: Check modified TypeScript and localization syntax
+        run: |
+          npm install --prefix /tmp/scan-check --ignore-scripts --no-audit --no-fund typescript@5.9.3
+          node <<'JS'
+          const fs = require('node:fs');
+          const ts = require('/tmp/scan-check/node_modules/typescript');
+          const read = path => fs.readFileSync(path, 'utf8');
+          const labels = read('app/utils/localized_constant.ts');
+          for (const lang of ['en', 'fa']) {
+            const dict = JSON.parse(read('app/i18n/' + lang + '.json'));
+            for (const [,key] of labels.split('export const PAGE_TRANSFORMS')[1].split('];')[0].matchAll(/lc\('([^']+)'\)/g)) {
+              if (!dict[key]) throw Error(lang + ' missing ' + key);
+            }
+          }
+          for (const file of ['app/components/settings/Settings.svelte','app/components/ModalImportImages.svelte','app/utils/ui/index.common.ts','app/components/ocr/OCRSettingsBottomSheet.svelte','app/services/documents.ts','app/models/OCRDocument.ts','app/utils/localized_constant.ts','app/components/widgets/ImageProcessingSettingsBottomSheet.svelte']) {
+            const raw = read(file);
+            const code = file.endsWith('.svelte') ? raw.split('<script lang="ts">')[1].split('</script>')[0] : raw;
+            const errors = ts.createSourceFile(file + '.ts', code, ts.ScriptTarget.Latest).parseDiagnostics;
+            if (errors.length) throw Error(file + errors.map(e => e.messageText).join());
+          }
+          JS
+  book-and-ocr:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Check automatic crops and OCR selection
+        run: |
+          mkdir -p /tmp/book-check
+          cp app/utils/bookScan{,.test}.ts /tmp/book-check/
+          cd /tmp/book-check
+          npm install --ignore-scripts --no-audit --no-fund vitest@3.2.6
+          ./node_modules/.bin/vitest run bookScan.test.ts
+      - name: Recognize both scripts in one Tesseract invocation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr-eng tesseract-ocr-fas tesseract-ocr pango1.0-tools fonts-dejavu-core
+          pair=$(sed -n "s/.*ocrService.languages = '\([^']*\)';/\1/p" app/components/ocr/OCRSettingsBottomSheet.svelte)
+          test "$pair" = fas+eng
+          pango-view --no-display --font="DejaVu Sans 32" --margin=40 --text=$'سلام ایران\nEnglish document' --output=/tmp/bilingual.png
+          tesseract /tmp/bilingual.png stdout -l "$pair" --psm 6 | tee /tmp/result.txt
+          grep -E 'سلام|ایران' /tmp/result.txt
+          grep -iE 'English|document' /tmp/result.txt
